@@ -1,0 +1,97 @@
+.tool-steps {
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: max(13px, calc(var(--message-size, 1rem) - 2px));
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: start;
+}
+.tool-steps-live,
+.tool-steps summary,
+.tool-steps a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  width: fit-content;
+  max-width: 100%;
+}
+.tool-steps-live span {
+  overflow-wrap: anywhere;
+}
+.tool-steps svg {
+  flex: none;
+}
+.tool-steps summary {
+  list-style: none;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.tool-steps summary::-webkit-details-marker {
+  display: none;
+}
+.tool-steps[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.tool-steps ol {
+  list-style: none;
+  margin: 0 0 8px 7px;
+  padding: 2px 0 2px 12px;
+  border-inline-start: 1px solid var(--edge);
+}
+.tool-steps li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.tool-steps li + li {
+  margin-top: 9px;
+}
+.tool-steps li > div {
+  min-width: 0;
+}
+.tool-steps li > svg {
+  margin-top: 0.2em;
+}
+.tool-steps a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+.tool-steps :is(summary, a):focus-visible,
+.tool-steps a:active {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+/* Under an answer in the chat. */
+.turn > .tool-steps {
+  padding-inline-start: 13px;
+}
+.turn:has(.turn-bot) > .tool-steps {
+  padding-inline-start: 45px;
+}
+@media (pointer: fine) {
+  .tool-steps summary,
+  .tool-steps a {
+    min-height: 28px;
+  }
+}
+@media (hover: hover) {
+  .tool-steps summary:hover {
+    color: var(--text);
+  }
+}
+@media (max-width: 699px) {
+  .tool-steps {
+    font-size: max(14px, calc(var(--message-size, 1rem) - 1px));
+  }
+  .tool-steps a,
+  .tool-steps summary,
+  .tool-steps-live {
+    min-height: 46px;
+  }
+}

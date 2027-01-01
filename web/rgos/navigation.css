@@ -1,0 +1,135 @@
+.chat-head .who {
+  padding: 2px 7px 2px 2px;
+  gap: 0;
+}
+.who .who-avatar,
+.who .who-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 30px;
+  min-height: 32px;
+  flex-shrink: 0;
+  color: inherit;
+}
+.who .who-avatar {
+  width: 33px;
+}
+.who .who-toggle {
+  gap: 7px;
+  min-width: 0;
+  flex-shrink: 1;
+  padding: 0 4px;
+}
+.who .who-toggle > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.who .who-toggle[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.who .who-avatar:hover,
+.who .who-toggle:hover {
+  background: var(--hover);
+}
+.who .who-toggle:focus-visible,
+.who .who-avatar:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.rg-keys {
+  display: grid;
+  gap: 20px;
+}
+.rg-keys h3,
+.rg-keys p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 2px 6px;
+}
+.rg-keys h3 {
+  font-weight: 500;
+}
+.rg-keys section > div,
+.rg-keys section > div span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.rg-keys section > div {
+  justify-content: space-between;
+  min-height: 37px;
+  border-bottom: 1px solid var(--rp-stroke);
+}
+.rg-keys section > div:last-child {
+  border: none;
+}
+.rg-keys kbd {
+  font-weight: 500;
+  line-height: 1.2;
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  min-width: 23px;
+  text-align: center;
+  padding: 4px 5px;
+  border: 1px solid var(--rp-stroke);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+.finder-bar .rg-search-scope {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 32px;
+  white-space: nowrap;
+  background: var(--surface);
+  padding-inline: 9px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.finder-bar .rg-search-scope:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+@media (max-width: 500px) {
+  .chat-head .who {
+    padding: 2px 4px 2px 2px;
+  }
+  .who .who-toggle {
+    gap: 3px;
+  }
+  .who .who-avatar,
+  .who .who-toggle {
+    min-height: 36px;
+  }
+  .finder-bar .rg-search-scope {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+}
+
+.rg-skill-hint {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+.rg-skill-hint .schedule-hint {
+  margin-bottom: 0;
+  min-width: 0;
+}
+.rg-skill-hint > .icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+
+/* A source can be excluded from another client while Quote opens. Do
+   not keep the hidden menu observing the changing transcript during exit. */
+.menu.rg-message-actions[data-ending-style] {
+  transition: none;
+}

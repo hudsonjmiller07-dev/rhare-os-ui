@@ -1,0 +1,24 @@
+.sa-section .rp-row {
+  overflow-wrap: anywhere;
+}
+.sa-section .pill {
+  flex: none;
+}
+.sa-problem {
+  color: var(--danger);
+}
+@media (max-width: 699px) {
+  .sa-section .pill {
+    min-height: 44px;
+  }
+}
+.sa-section .sa-field {
+  display: block;
+}
+.sa-section .sa-field .rp-input {
+  width: 100%;
+  margin-top: 6px;
+}
+.sa-section .rp-tip:empty {
+  display: none;
+}

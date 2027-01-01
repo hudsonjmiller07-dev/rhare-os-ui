@@ -1,0 +1,208 @@
+.sp-review,
+.sp-select,
+.sp-final,
+.sp-field,
+.sp-shared {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.sp-review {
+  gap: 16px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.sp-review:focus {
+  outline: none;
+}
+.sp-review :is(p, h3) {
+  margin: 0;
+}
+.sp-review p,
+.sp-back,
+.sp-who span:not(.avatar) {
+  color: var(--muted);
+  font-size: 13px;
+}
+.sp-review strong,
+.sp-title,
+.sp-review h3,
+.sp-shared strong,
+.sp-intro bdi {
+  font-weight: 550;
+  color: var(--text);
+}
+.sp-review h3 {
+  font-size: 15px;
+  letter-spacing: -0.24px;
+}
+.sp-review small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+  font-weight: 400;
+}
+.sp-title,
+.sp-review h3,
+.sp-intro,
+.sp-who,
+.sp-choice,
+.sp-back,
+.sp-models,
+.sp-models span,
+.sp-shared strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.sp-title small,
+.sp-review h3 small {
+  margin-left: auto;
+  letter-spacing: 0;
+}
+.sp-title {
+  justify-content: space-between;
+}
+.sp-field textarea.rp-input {
+  min-height: 100px;
+  height: min(18dvh, 160px);
+  line-height: 1.48;
+}
+.sp-intro {
+  gap: 12px;
+}
+.sp-intro .avatar,
+.sp-who .avatar,
+.sp-models .provider-logo,
+.sp-choice input,
+.sp-review svg {
+  flex: none;
+}
+.sp-back {
+  width: fit-content;
+  min-height: 36px;
+  margin-block: -7px;
+}
+.sp-back:hover {
+  color: var(--text);
+}
+.sp-card,
+.sp-shared,
+.sp-copy {
+  background: var(--surface);
+  border: 1px solid var(--rp-stroke);
+  border-radius: 15px;
+}
+.sp-choices {
+  max-height: clamp(188px, 33dvh, 320px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 4px;
+}
+.sp-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  cursor: pointer;
+  gap: 5px 9px;
+  padding: 11px 14px;
+}
+.sp-choice > span {
+  grid-column: 1;
+  font-size: 12px;
+  color: var(--muted);
+  padding-left: 42px;
+}
+.sp-choice > input {
+  grid-area: 1 / 2;
+  height: 18px;
+  width: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+  cursor: inherit;
+}
+.sp-choice:has(:disabled) {
+  cursor: default;
+}
+.sp-choice:has(:enabled):hover {
+  background: var(--hover);
+}
+.sp-choice:has(:checked) {
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+}
+.sp-choice + .sp-choice,
+.sp-who + .sp-who {
+  border-top: 1px solid var(--rp-stroke);
+}
+.sp-who {
+  gap: 10px;
+}
+.sp-who > div {
+  flex: 1;
+  min-width: 0;
+}
+.sp-who :is(strong, span:not(.avatar), small) {
+  display: block;
+}
+.sp-who small {
+  margin-top: 2px;
+}
+.sp-shared,
+.sp-copy,
+.sp-card > .sp-who,
+.sp-card > p {
+  padding: 12px 14px;
+}
+.sp-shared {
+  gap: 8px;
+}
+.sp-shared strong {
+  font-size: 13px;
+}
+.sp-models {
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.sp-models span {
+  font-size: 13px;
+  gap: 5px;
+}
+.sp-copy {
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+  unicode-bidi: plaintext;
+}
+.sp-review .pill {
+  justify-self: end;
+  height: auto;
+  min-height: 42px;
+  line-height: 1.4;
+  white-space: normal;
+  padding-block: 10px;
+}
+.sp-search {
+  position: relative;
+}
+.sp-search svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 12px;
+  color: var(--muted);
+}
+.sp-search input.rp-input {
+  padding-left: 36px;
+}
+@media (max-width: 360px) {
+  .sp-choice,
+  .sp-shared,
+  .sp-copy,
+  .sp-card > .sp-who {
+    padding-inline: 10px;
+  }
+  .sp-review .pill {
+    width: 100%;
+  }
+}

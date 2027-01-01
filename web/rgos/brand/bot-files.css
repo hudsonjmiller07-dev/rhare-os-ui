@@ -1,0 +1,153 @@
+.bot-files {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.bot-files + .msg:not(:empty) {
+  margin-top: 8px;
+}
+/* The picture itself is the message, so it reaches the edge of its bubble. */
+:root .turn article:not(.is-typing) .bubble:has(> .bot-files .bf-pictures) {
+  width: fit-content;
+  max-width: min(100%, 540px);
+}
+.bf-pictures.many {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.bf-picture {
+  position: relative;
+  width: min(512px, calc(var(--shape, 1) * 62dvh));
+  max-width: 100%;
+  margin: 0;
+}
+.many > .bf-picture {
+  width: 100%;
+}
+.bf-picture > .shared-photo,
+.bf-picture img {
+  max-height: none;
+  border-radius: 12px;
+}
+.many > .bf-picture > .shared-photo,
+.many > .bf-picture img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.bf-picture > .shared-photo:disabled {
+  cursor: default;
+}
+.bf-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.bf-picture > .bf-actions {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  gap: 6px;
+}
+.bf-actions > .icon {
+  width: 34px;
+  height: 34px;
+}
+@media (pointer: coarse) {
+  .bf-actions > .icon {
+    width: 44px;
+    height: 44px;
+  }
+}
+.bf-picture > .bf-actions > .icon {
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(0 0 0 / 0.55);
+}
+.bf-card {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 340px;
+  max-width: 100%;
+  min-width: 0;
+}
+.bf-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.bf-sheet {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 46px;
+  border-radius: 6px 12px 6px 6px;
+  color: #fff;
+  background: #5b6068;
+  font-size: 11px;
+}
+[data-kind='pdf'] .bf-sheet {
+  background: #c23b34;
+}
+[data-kind='word'] .bf-sheet {
+  background: #2b5fb8;
+}
+[data-kind='sheet'] .bf-sheet {
+  background: #1f7a46;
+}
+[data-kind='slides'] .bf-sheet {
+  background: #c1502b;
+}
+.bf-sheet > [data-one] {
+  font-size: 17px;
+}
+.bf-name {
+  min-width: 0;
+}
+.bf-name > :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bf-name > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 540;
+  overflow-wrap: anywhere;
+}
+.bf-name > small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.bf-open:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.bf-card > .bf-actions > .icon {
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .bf-picture > .bf-actions {
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+  .bf-picture:is(:hover, :focus-within) > .bf-actions {
+    opacity: 1;
+  }
+}
+@media (max-width: 699px) {
+  /* A tap on the card saves it. The name needs the room. */
+  .bf-card > .bf-actions > a {
+    display: none;
+  }
+}

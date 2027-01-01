@@ -1,0 +1,72 @@
+.rail-list .chat-link {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+.rs-hidden {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+}
+.rs-hidden .rs-head {
+  gap: 2px;
+}
+.rs-hidden .rs-toggle,
+.rs-hidden .rs-head button.icon {
+  min-height: 38px;
+  color: var(--muted);
+}
+.rs-hidden .rs-head :is(button:hover, button:focus-visible),
+.rs-hidden .rs-toggle[data-selected] {
+  color: var(--text);
+}
+.workspace:not(.expanded) .rs-hidden .rs-toggle {
+  gap: 2px;
+  padding-inline: 2px;
+  width: 37px;
+}
+.workspace:not(.expanded) .rs-hidden .rs-head button.icon {
+  width: 25px;
+}
+.workspace:not(.expanded) .rs-hidden .rs-wait {
+  bottom: -1px;
+  right: -1px;
+}
+.expanded .rs-hidden .rail-text small {
+  padding-right: 68px;
+}
+.rs-hidden .rs-unhide {
+  position: absolute;
+  top: 27px;
+  right: 38px;
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+}
+.rs-chat-menu [role='menuitem'][aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.rs-copied {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 3px 10px #0002;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  padding: 12px 18px;
+  border-radius: 25px;
+  z-index: 75;
+}
+@media (pointer: coarse) {
+  .rs-chat-menu [role='menuitem'],
+  .rs-hidden .rs-toggle,
+  .rs-hidden .rs-head button.icon {
+    min-height: 42px;
+  }
+}

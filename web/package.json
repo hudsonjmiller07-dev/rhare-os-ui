@@ -1,0 +1,44 @@
+{
+  "name": "rgos-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Shared dependencies for the standalone RGOS app. Run setup and tests from rgos.",
+  "scripts": {
+    "build": "vite build --config rgos.config.ts",
+    "typecheck": "tsc --noEmit -p rgos/tsconfig.json",
+    "test": "npm --prefix ../rgos test"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@tanstack/react-query": "^5.108.3",
+    "lucide-react": "^1.77.0",
+    "openapi-fetch": "^0.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "workbox-core": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "vite-plugin-pwa": "^2.0.0",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
+  },
+  "overrides": {
+    "dompurify": "3.5.0",
+    "workbox-build": {
+      "glob": "14.0.9"
+    }
+  }
+}

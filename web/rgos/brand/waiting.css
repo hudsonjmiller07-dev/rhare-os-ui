@@ -1,0 +1,202 @@
+.waiting-files {
+  display: grid;
+  gap: 6px;
+}
+.waiting-files > small {
+  opacity: 0.75;
+}
+.waiting-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.waiting-file > b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  white-space: normal;
+}
+.waiting-file > small {
+  flex: none;
+  opacity: 0.75;
+}
+.unsent {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: 12px;
+}
+.unsent > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+}
+.unsent > button:hover {
+  color: inherit;
+}
+@media (max-width: 699px) {
+  .unsent > button {
+    min-height: 44px;
+  }
+}
+
+/* A bot at work. Its character shows first, turns into three dots, and comes
+   back every few seconds. The light moves along the dots: the brightest is the
+   largest and sits a little higher, and the two behind it fade. */
+.at-work {
+  --mark: 30px;
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--mark);
+  height: var(--mark);
+}
+.at-work-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.at-work-dots {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.at-work-dots i {
+  position: absolute;
+  top: 34.65%;
+  left: 0;
+  width: 30.7%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+}
+.at-work-dots i:nth-child(2) {
+  left: 34.65%;
+}
+.at-work-dots i:nth-child(3) {
+  left: 69.3%;
+}
+:root[data-theme='light'] .at-work-dots {
+  color: color-mix(in srgb, currentColor 78%, #000);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .at-work:has(~ .live-task[data-quiet]) .at-work-face {
+    animation: work-face 5.4s linear infinite;
+  }
+  .at-work:has(~ .live-task[data-quiet]) .at-work-dots {
+    animation: work-dots 5.4s linear infinite;
+  }
+  .at-work:has(~ .live-task[data-quiet]) .at-work-dots i {
+    animation: work-step 1.05s linear infinite;
+  }
+  .at-work .at-work-dots i:nth-child(2) {
+    animation-delay: -0.7s !important;
+  }
+  .at-work .at-work-dots i:nth-child(3) {
+    animation-delay: -0.35s !important;
+  }
+}
+@keyframes work-face {
+  0%,
+  24% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  29% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  95% {
+    opacity: 0;
+    transform: scale(0.35);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes work-dots {
+  0%,
+  26% {
+    opacity: 0;
+    transform: scale(0.5);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  31%,
+  93% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes work-step {
+  0% {
+    opacity: 1;
+    transform: translateY(-13%);
+  }
+  33.3% {
+    opacity: 0.66;
+    transform: scale(0.9);
+  }
+  66.6% {
+    opacity: 0.56;
+    transform: scale(0.8);
+  }
+  84% {
+    opacity: 0.5;
+    transform: scale(0.78);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-13%);
+  }
+}
+/* The dots say enough: the words stay for screen readers, and for anyone who
+   turned motion off. The whole mark opens the task. */
+@media (min-width: 700px) {
+  .at-work ~ .live-task {
+    min-height: 32px;
+  }
+  :root .stream.stream:has(.at-work) {
+    padding-bottom: 13px;
+  }
+}
+.at-work ~ .live-task[data-quiet] {
+  position: relative;
+  min-width: 14px;
+}
+.at-work ~ .live-task[data-quiet]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -40px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .at-work ~ .live-task[data-quiet] .task-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

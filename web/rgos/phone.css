@@ -1,0 +1,120 @@
+.ph-setup {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+}
+.ph-setup strong,
+.ph-setup form,
+.ph-address,
+.ph-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.ph-setup strong {
+  font-weight: 550;
+}
+.ph-setup .pill {
+  justify-self: start;
+}
+.ph-setup .pill,
+.ph-screen .pill {
+  min-height: 39px;
+  padding-inline: 17px;
+}
+.ph-actions {
+  gap: 16px;
+}
+.ph-actions a {
+  color: var(--text);
+  font-size: 13px;
+  text-underline-offset: 3px;
+}
+.ph-setup [role='alert'],
+.ph-screen [role='alert'] {
+  color: var(--danger);
+  font-size: 13px;
+}
+.ph-scan {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.ph-scan > div {
+  flex: 1 1 145px;
+}
+.ph-scan .rp-detail {
+  margin-top: 6px;
+}
+.ph-qr {
+  display: block;
+  background: white;
+  border-radius: 12px;
+  width: min(150px, 100%);
+  height: auto;
+}
+.ph-address {
+  word-break: break-all;
+  justify-content: space-between;
+  background: var(--panel);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  text-align: left;
+  user-select: text;
+}
+.ph-address span {
+  min-width: 0;
+  flex: 1;
+}
+.ph-check {
+  color: var(--green);
+}
+.ph-setup input {
+  border-radius: 12px;
+  padding: 10px 13px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2em;
+  width: 136px;
+  min-width: 0;
+  color: var(--text);
+}
+.ph-screen {
+  overflow: auto;
+  align-items: center;
+  justify-content: flex-start;
+}
+.ph-screen > .signin {
+  margin: auto;
+  padding: 30px 0;
+  line-height: 1.5;
+}
+.ph-icon {
+  width: 70px;
+  height: 70px;
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.ph-screen .pill {
+  min-height: 46px;
+  font-size: 15px;
+  padding-inline: 23px;
+}
+.ph-code {
+  padding: 12px 16px 12px 23px;
+  border-radius: 18px;
+  font-size: clamp(26px, 8vw, 34px);
+  letter-spacing: 0.2em;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}

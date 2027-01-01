@@ -1,0 +1,1456 @@
+/* Rhare bot characters, the bot dialogs and the bot details.
+   Only branded builds use these class names, so this is harmless elsewhere. */
+:root .avatar.bot-character {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  outline: 0;
+  overflow: visible;
+}
+.bot-character-art {
+  display: block;
+  overflow: visible;
+}
+:root[data-theme='light'] .bot-character-art {
+  filter: drop-shadow(0 0 0.7px #0007);
+}
+.bot-character-art,
+.bot-character-face,
+.bot-character-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.bot-character-art {
+  transform-origin: 50% 92%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bot-character-art[data-state] .bot-character-eyes {
+    animation: bc-blink 5.6s linear infinite;
+  }
+  .bot-character-art[data-state='idle'] .bot-character-face {
+    animation: bc-look 11s ease-in-out infinite;
+  }
+  .bot-character-art[data-state='working'] {
+    animation: bc-sway 2.4s ease-in-out infinite;
+  }
+  .bot-character-art[data-state='working'] .bot-character-face {
+    animation: bc-scan 2.4s ease-in-out infinite;
+  }
+  .bot-character-art[data-state='waiting'] {
+    animation: bc-lean 3.6s ease-in-out infinite;
+  }
+  .bot-character-art[data-state='waiting'] .bot-character-face {
+    transform: translate(-0.8px, -1.2px);
+  }
+  .bot-character-art[data-state='done'] {
+    animation: bc-hop 0.7s cubic-bezier(0.3, 0.7, 0.4, 1) 1;
+  }
+}
+@keyframes bc-blink {
+  0%, 95%, 100% { transform: scaleY(1); }
+  97.5% { transform: scaleY(0.1); }
+}
+/* The eyes already sit to the right, so they look further left to stay inside. */
+@keyframes bc-look {
+  0%, 40%, 74%, 100% { transform: none; }
+  45%, 54% { transform: translateX(-2.6px); }
+  60%, 69% { transform: translateX(0.4px); }
+}
+@keyframes bc-scan {
+  0%, 100% { transform: translateX(-2.6px); }
+  50% { transform: translateX(0.4px); }
+}
+@keyframes bc-sway {
+  0%, 100% { transform: rotate(-3.5deg); }
+  25%, 75% { transform: scaleY(0.97); }
+  50% { transform: rotate(3.5deg); }
+}
+@keyframes bc-lean {
+  0%, 20%, 80%, 100% { transform: none; }
+  35%, 65% { transform: rotate(7deg); }
+}
+@keyframes bc-hop {
+  0%, 100% { transform: none; }
+  20% { transform: scale(1.06, 0.92); }
+  50% { transform: translateY(-9%) scale(0.97, 1.04); }
+  80% { transform: scale(1.03, 0.97); }
+}
+
+/* Create and edit */
+@media (min-width: 700px) {
+:root .rp-popup:has(.rb-form) {
+  width: min(440px, 100%);
+  border-radius: 24px;
+  --rp-gutter: 16px;
+}
+:root .rp-popup:has(.rb-form) > .rp-heading {
+  padding: 20px 48px 0;
+  text-align: center;
+}
+:root .rp-popup:has(.rb-form) > .rp-heading .rp-title {
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+:root .rp-popup:has(.rb-form) > .rp-close {
+  top: 14px;
+  right: 14px;
+}
+}
+:root .rp-form.rb-form {
+  gap: 0;
+}
+.rb-preview {
+  display: grid;
+  place-items: center;
+  padding: 26px 0 15px;
+}
+.rb-form .rb-label {
+  display: block;
+  margin: 0 0 6px 12px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.rb-form .rb-name {
+  min-height: 38px;
+  padding-block: 8px;
+  margin-bottom: 14px;
+}
+.rb-card {
+  border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.rb-characters {
+  padding: 8px 13px 8px;
+}
+.rb-faces,
+.rb-paints {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+}
+.rb-paints {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+  margin-top: 6px;
+  padding-top: 8px;
+}
+.rb-faces button {
+  width: 43px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  border: 1.5px solid transparent;
+}
+.rb-faces button:hover {
+  background: var(--hover);
+}
+.rb-faces button[aria-pressed='true'] {
+  border-color: var(--muted);
+}
+.rb-paints button {
+  width: 100%;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+.rb-paints span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+:root[data-theme='light'] .rb-paints span {
+  box-shadow: inset 0 0 0 1px #0004;
+}
+.rb-paints button:hover span {
+  transform: scale(1.12);
+}
+.rb-paints button[aria-pressed='true'] span {
+  outline: 1.5px solid var(--text);
+  outline-offset: 2.5px;
+}
+.rb-styles,
+.rb-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  margin: 6px auto 0;
+  padding: 0 12px;
+  border-radius: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rb-styles:hover,
+.rb-more > summary:hover {
+  color: var(--text);
+}
+.rb-styles svg,
+.rb-more > summary svg {
+  transition: transform 0.13s;
+}
+.rb-styles[aria-expanded='true'] svg,
+.rb-more[open] > summary svg {
+  transform: rotate(180deg);
+}
+.rb-form > .av-editor {
+  margin: 4px 0 8px;
+}
+.rb-more {
+  margin-bottom: 14px;
+}
+.rb-more > summary {
+  width: max-content;
+  margin-top: 0;
+  cursor: pointer;
+  list-style: none;
+}
+.rb-more > summary::-webkit-details-marker {
+  display: none;
+}
+.rb-more > summary:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.rb-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 10px 0 4px;
+}
+.rb-more-body .av-sync {
+  margin-top: 0;
+}
+:root .rb-form .rp-submit {
+  background: var(--rb-ground, var(--panel));
+  box-shadow: none;
+  padding-top: 8px;
+  margin-top: 0;
+}
+.rb-form .rb-submit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+:root .rb-form .rb-submit button {
+  min-height: 34px;
+  border-radius: 17px;
+  font-weight: 500;
+}
+:root .rb-form .rb-submit button:first-child {
+  background: var(--chip);
+  color: var(--text);
+}
+@media (max-width: 699px) {
+  .rb-form .rb-name {
+    min-height: 46px;
+  }
+  .rb-paints {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .rb-paints button {
+    height: 44px;
+  }
+  .rb-paints span {
+    width: 24px;
+    height: 24px;
+  }
+  .rb-styles,
+  .rb-more > summary {
+    min-height: 44px;
+  }
+  :root .rb-form .rb-submit button {
+    min-height: 46px;
+    border-radius: 23px;
+    font-size: 16px;
+  }
+  /* The bar reaches the sheet's edge, so nothing shows below the button. */
+  :root .rb-form .rp-submit {
+    bottom: calc(0px - var(--sheet-bottom));
+    margin-bottom: calc(0px - var(--sheet-bottom));
+    padding-bottom: max(16px, calc(env(safe-area-inset-bottom) - 4px));
+  }
+  :root .rp-popup .rb-form .rb-submit button {
+    min-height: 48px;
+    border-radius: 24px;
+  }
+  :root[data-theme='dark'] .rp-popup .rb-form .rb-submit button:disabled {
+    opacity: 0.53;
+  }
+}
+/* With the keyboard open, the button sits right above it. */
+@media (max-width: 699px) and (max-height: 520px) {
+  :root .rb-form .rp-submit {
+    padding-bottom: 12px;
+  }
+}
+@keyframes rb-rise {
+  from { transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb-styles svg,
+  .rb-more > summary svg {
+    transition: none;
+  }
+}
+
+/* Details: a side panel on desktop, a full page on phones */
+:root .workspace:has(> .details-pane .rb-details) {
+  overflow-x: clip;
+}
+/* The same margins open and closed, or the messages jump sideways as the panel starts. */
+:root .workspace:has(> .details-pane) .chat {
+  --inset: 24px;
+}
+:root .details-pane:has(.rb-details) {
+  max-width: none;
+  background: var(--bg);
+  border-left-color: var(--border);
+}
+:root .dt-inner:has(.rb-details) {
+  padding: 0;
+  background: var(--bg);
+}
+:root .details-pane:has(.rb-details) > .dt-resize:not(:hover, :focus-visible, :active)::before {
+  opacity: 0;
+}
+.rb-details {
+  --rb-toggle: #3671d1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--text);
+}
+.rb-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.rb-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: none;
+  padding: 12px 12px 0;
+  height: 48px;
+}
+.rb-round {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+  transition: background 0.13s;
+}
+.rb-round:hover {
+  background: var(--hover);
+}
+.rb-details :is(button, summary):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.rb-details .rb-card :is(.dt-row, .rb-line):focus-visible {
+  outline-offset: -3px;
+}
+.rb-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  padding: 20px 20px 0;
+  text-align: center;
+}
+.rb-portrait {
+  display: grid;
+  border-radius: 20px;
+}
+.rb-profile h3 {
+  margin: 20px 0 0;
+  max-width: 100%;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rb-profile p {
+  margin: 1px 0 0;
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.rb-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  flex: none;
+  padding: 19px 12px 0;
+}
+.rb-tabs button {
+  height: 25px;
+  padding: 0 8px;
+  border-radius: 13px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rb-tabs button:hover {
+  color: var(--text);
+}
+.rb-tabs button[aria-selected='true'] {
+  background: var(--chip);
+  color: var(--text);
+}
+.rb-view {
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+  padding: 0 16px 20px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.rb-view:hover {
+  scrollbar-color: var(--line) transparent;
+}
+.rb-view:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+:root .rb-details .dt-section {
+  border: 0;
+  padding: 11px 0 5px;
+}
+:root .rb-details .dt-heading {
+  min-height: 18px;
+  margin: 0 12px 8px;
+}
+:root .rb-details .dt-heading h3 {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted);
+}
+:root .rb-details .dt-link,
+:root .rb-details .bot-voice .dt-heading button {
+  min-height: 18px;
+  color: var(--muted);
+  font-weight: 400;
+}
+:root .rb-details .dt-link:hover {
+  color: var(--text);
+}
+.rb-details .rb-card,
+:root .rb-details .bot-voice-list {
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--text) 5%, transparent);
+  overflow: hidden;
+}
+:root .rb-details .rb-card .dt-row {
+  width: 100%;
+  min-height: 54px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 0;
+}
+:root .rb-details .dt-row:hover:not(:disabled),
+.rb-details button.rb-line:hover {
+  background: var(--hover);
+}
+:root .rb-details .rb-card .dt-symbol {
+  width: 20px;
+  height: 20px;
+  background: none;
+}
+:root .rb-details .dt-caption strong {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  -webkit-line-clamp: 1;
+}
+:root .rb-details .dt-caption small {
+  margin-top: 0;
+  line-height: 17px;
+}
+:root .rb-details .rb-card .dt-empty {
+  margin: 0;
+  padding: 11px 12px;
+}
+:root .rb-details .dt-more {
+  color: var(--muted);
+  font-weight: 400;
+}
+.rb-card > :is(.dt-row, .rb-line, .rb-machine) + :is(.dt-row, .rb-line) {
+  position: relative;
+}
+.rb-card > :is(.dt-row, .rb-line, .rb-machine) + :is(.dt-row, .rb-line)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 43px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+}
+.rb-line {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  text-align: left;
+}
+.rb-line > svg {
+  flex: none;
+  color: var(--muted);
+}
+.rb-line > span {
+  flex: 1;
+  min-width: 0;
+}
+.rb-line > small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rb-routine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-right: 12px;
+}
+:root .rb-routine .dt-row {
+  flex: 1;
+  min-width: 0;
+}
+.rb-routine .dt-row > svg {
+  display: none;
+}
+.rb-routine [role='alert'],
+.rb-alerts > p {
+  margin: 6px 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.rb-details [role='alert'] {
+  color: var(--danger);
+}
+.rb-routine [role='alert'] {
+  flex-basis: 100%;
+}
+:root .rb-details .rp-switch[aria-checked='true'] {
+  background: var(--rb-toggle);
+}
+:root .rb-details .rp-switch[aria-checked='true'] span {
+  background: #fff;
+}
+.rb-details .rp-switch:disabled {
+  opacity: 0.5;
+}
+.rb-about {
+  padding: 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.rb-about p {
+  margin: 0;
+  max-height: 90px;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rb-about p[data-open] {
+  max-height: none;
+}
+.rb-about[data-cut] p {
+  mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
+}
+.rb-about button {
+  display: block;
+  margin: 10px auto 0;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+  border-radius: 10px;
+}
+.rb-about button:first-child {
+  margin-top: 0;
+}
+.rb-about button:hover {
+  color: var(--text);
+}
+:root .rb-details .rb-card.dt-models {
+  padding: 11px 12px;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--text);
+}
+:root .rb-details .bot-voice p {
+  margin-inline: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .details-pane:has(.rb-details) {
+    /* One frame in: the first picture already shows the panel's edge. */
+    animation: rb-slide 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) -16ms;
+  }
+  :root .details-pane[data-leaving]:has(.rb-details) {
+    animation: rb-slide-out 0.2s ease-in forwards;
+  }
+  :root .dt-dialog:has(.rb-details) {
+    animation: rb-side 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) -16ms;
+  }
+}
+@keyframes rb-slide {
+  from { margin-right: -300px; }
+}
+@keyframes rb-slide-out {
+  to { margin-right: -300px; }
+}
+@keyframes rb-fall {
+  to { transform: translateY(100%); }
+}
+@keyframes rb-side {
+  from { transform: translateX(100%); }
+}
+
+@media (max-width: 699px) {
+  :root .dt-dialog:has(.rb-details) {
+    width: 100vw;
+    background: #1e1e1e;
+  }
+  :root[data-theme='light'] .dt-dialog:has(.rb-details) {
+    background: var(--rail);
+  }
+  :root .dt-dialog .rb-portrait .mosaic {
+    --behind: #1e1e1e;
+  }
+  :root[data-theme='light'] .dt-dialog .rb-portrait .mosaic {
+    --behind: var(--rail);
+  }
+  :root .dt-inner:has(.rb-page) {
+    background: none;
+  }
+  .rb-page .rb-bar {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    height: auto;
+    padding: max(12px, env(safe-area-inset-top)) 16px 10px;
+    pointer-events: none;
+  }
+  .rb-page .rb-bar > * {
+    pointer-events: auto;
+  }
+  .rb-page .rb-round {
+    width: 44px;
+    height: 44px;
+    list-style: none;
+    background: #3b3b3b;
+    border-color: #4a4a4a;
+  }
+  :root[data-theme='light'] .rb-page .rb-round {
+    background: var(--panel);
+    border-color: var(--line);
+  }
+  .rb-page .rb-round > .lucide-ellipsis {
+    fill: currentColor;
+  }
+  .rb-page .rb-round > .lucide-x {
+    width: 25px;
+    height: 25px;
+    stroke-width: 2;
+  }
+  .rb-page .rb-bar h2:not(.rb-hidden) {
+    position: absolute;
+    inset-inline: 70px;
+    margin: 0;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .rb-page .rb-view {
+    margin: 0;
+    padding: calc(max(12px, env(safe-area-inset-top)) + 52px) 16px max(24px, env(safe-area-inset-bottom));
+  }
+  .rb-page .rb-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(#1e1e1e 55%, #1e1e1e00);
+    pointer-events: none;
+  }
+  :root[data-theme='light'] .rb-page .rb-bar::before {
+    background: linear-gradient(var(--rail) 55%, transparent);
+  }
+  .rb-page .rb-profile {
+    padding: 21px 0 24px;
+  }
+  .rb-page .rb-portrait > * {
+    transform: scale(1.13);
+  }
+  .rb-page .rb-profile h3 {
+    margin-top: 7px;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 600;
+  }
+  .rb-page .rb-profile p {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .rb-edit {
+    position: relative;
+    margin-top: 12px;
+    min-width: 52px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 19px;
+    background: #333335;
+    font-size: 15px;
+  }
+  .rb-edit::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  :root .rb-page .rb-card,
+  :root .rb-page .bot-voice-list {
+    border-radius: 17px;
+    border: 0;
+    background: #2c2c2e;
+  }
+  :root[data-theme='light'] .rb-page :is(.rb-card, .bot-voice-list, .rb-edit) {
+    background: var(--panel);
+  }
+  .rb-page .rb-line {
+    min-height: 52.33px;
+    padding: 0 16px 0 20px;
+    gap: 15px;
+    font-size: 17px;
+  }
+  .rb-page .rb-line:first-child {
+    min-height: 54.33px;
+    padding-top: 2px;
+  }
+  .rb-page .rb-line > svg:first-child {
+    width: 19px;
+    height: 19px;
+    margin: 0 -2px 0 1px;
+  }
+  .rb-page .rb-line > .lucide-chevron-right {
+    width: 22px;
+    height: 22px;
+    margin-left: -7px;
+  }
+  :root[data-theme='dark'] .rb-page .rb-line > :is(svg, small) {
+    color: #98989f;
+  }
+  :root[data-theme='dark'] :is(.rb-page, .rb-start) .rb-line > .lucide-chevron-right {
+    color: #7a7a7f;
+  }
+  :root[data-theme='dark'] .rb-page .rb-card > :where(:not(:first-child))::before {
+    border-color: #363638;
+  }
+  :root[data-theme='dark'] .rb-page :is(.dt-heading h3, .rb-alerts > p),
+  :root[data-theme='dark'] .rb-start .rb-label {
+    color: #8a8a8f;
+  }
+  .rb-page .rb-line > small {
+    font-size: 17px;
+  }
+  .rb-page .rb-card > :where(:not(:first-child))::before {
+    left: 53px !important;
+  }
+  :root .rb-page .dt-section {
+    padding: 24px 0 0;
+  }
+  :root .rb-page .dt-heading {
+    margin: 0 18px 9px;
+  }
+  :root .rb-page .dt-heading h3 {
+    font-size: 14px;
+  }
+  :root .rb-page :is(.dt-link, .dt-more),
+  :root .rb-page .bot-voice .dt-heading button {
+    min-height: 44px;
+    margin-block: -13px;
+    font-size: 15px;
+  }
+  :root .rb-page .dt-caption strong {
+    font-size: 16px;
+  }
+  :root .rb-page .dt-caption small {
+    font-size: 14px;
+  }
+  .rb-page .rb-about,
+  :root .rb-page .rb-card.dt-models {
+    padding: 14px 16px;
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .rb-page .rb-about p:not([data-open]) {
+    max-height: 105px;
+  }
+  .rb-page .rb-about button {
+    min-height: 44px;
+    margin-block: 4px -10px;
+    font-size: 15px;
+  }
+  .rb-alerts {
+    margin-top: 28px;
+  }
+  .rb-page .rb-alerts > p {
+    margin: 9px 18px;
+    font-size: 14px;
+  }
+  .rb-page .rb-last {
+    margin-top: 28px;
+  }
+  .rb-page .rb-alerts .rp-switch {
+    width: 64px;
+    height: 28px;
+  }
+  .rb-page .rb-alerts .rp-switch span {
+    width: 36px;
+    height: 24px;
+    border-radius: 12px;
+  }
+  .rb-page .rb-alerts .rp-switch[aria-checked='true'] span {
+    transform: translateX(24px);
+  }
+  :root .rb-page .rb-alerts .rp-switch[aria-checked='true'] {
+    background: color-mix(in srgb, var(--rb-toggle) 84%, #000);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root .dt-dialog:has(.rb-details) {
+      animation: rb-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) -16ms;
+    }
+    :root .dt-dialog[data-leaving]:has(.rb-details) {
+      animation: rb-fall 0.2s ease-in forwards;
+    }
+  }
+}
+
+/* Routines, library, computer and members */
+:root .rb-routine .dt-row {
+  min-height: 48px !important;
+  padding-block: 4px !important;
+}
+.rb-card:has(> .rb-routine) {
+  padding-block: 4px;
+}
+@media (hover: hover) {
+  .dt-section:not(:hover, :focus-within) .rb-quiet {
+    opacity: 0;
+  }
+}
+:root .rb-routine .rp-switch {
+  position: relative;
+  width: 32px;
+  height: 20px;
+}
+:root .rb-routine .rp-switch span {
+  width: 16px;
+  height: 16px;
+}
+:root .rb-routine .rp-switch[aria-checked='true'] span {
+  transform: translateX(12px);
+}
+.rb-routine .rp-switch::after {
+  content: '';
+  position: absolute;
+  inset: -12px -10px;
+}
+.rb-show {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rb-show:hover {
+  color: var(--text);
+}
+.rb-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  margin: 8px 0 12px;
+  padding: 0 12px;
+  border-radius: 17px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--muted);
+}
+.rb-search:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+:root .rb-search input {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  background: none;
+  border: 0;
+  outline: none;
+  font-size: 14px;
+}
+.rb-search input::placeholder {
+  color: var(--muted);
+}
+.rb-shelf {
+  padding-block: 4px;
+}
+.rb-shelf > button:not(.rb-show) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 13px;
+}
+.rb-shelf > button:enabled:not(.rb-show):hover,
+.rb-machine:hover {
+  background: var(--hover);
+}
+.rb-shelf :is(img, svg) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+  color: var(--muted);
+}
+.rb-shelf svg {
+  padding: 2px;
+}
+.rb-shelf span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rb-shelf small {
+  color: var(--muted);
+}
+.rb-none {
+  margin: 28px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rb-machine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 62px;
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 19px;
+}
+.rb-machine small {
+  display: block;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--muted);
+}
+.rb-machine i {
+  display: grid;
+  place-items: center;
+  width: 69px;
+  height: 44px;
+  border-radius: 8px;
+  background: linear-gradient(#6b6b6b, #454545);
+}
+.rb-machine .avatar {
+  filter: grayscale(1) opacity(0.6);
+}
+:root .rb-details .rb-card.dt-models {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}
+.rb-details .dt-models span {
+  gap: 4px;
+  white-space: nowrap;
+}
+:root .rb-details .bot-voice-list select {
+  appearance: none;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 26px 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23999' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center;
+  font-size: 13px;
+}
+.rb-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  text-align: left;
+  font-size: 14px;
+}
+button.rb-member:first-child {
+  margin-top: 8px;
+}
+button.rb-member:enabled:hover {
+  background: var(--surface);
+}
+.rb-member > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .rb-details .dt-members {
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+}
+:root .rb-details .dt-members:not(:has(select)) {
+  display: none;
+}
+:root .rb-details .dt-member .rb-member {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* A pick bursts into dots and comes back as the new character */
+.rb-preview {
+  position: relative;
+}
+.rb-start {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rb-burst .avatar {
+    animation: rb-form 0.52s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .rb-burst::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin: -5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0;
+    animation: rb-dots 0.42s ease-out;
+  }
+}
+@keyframes rb-form {
+  0%, 30% { transform: scale(0); }
+  100% { transform: scale(1); }
+}
+@keyframes rb-dots {
+  0% {
+    opacity: 1;
+    transform: scale(1.6);
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  60% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: scale(0.7) rotate(40deg);
+    box-shadow: 34px -26px 0 -1px currentColor, -40px -8px 0 0 currentColor, 24px 36px 0 -2px currentColor, -22px 32px 0 -1px currentColor, -8px -44px 0 -2px currentColor;
+  }
+}
+@media (max-width: 699px) {
+  /* Name, then loose shapes and dots without a card */
+  .rb-form > .rb-label {
+    display: none;
+  }
+  .rb-form .rb-name {
+    min-height: 58px;
+    border-radius: 16px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 28px;
+  }
+  .rb-form .rb-characters {
+    border: 0;
+    background: none;
+    padding: 12px 0 4px;
+  }
+  .rb-form .rb-faces {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 300px;
+    max-width: 100%;
+    margin: auto;
+  }
+  .rb-form .rb-faces button {
+    width: 20%;
+    height: 60px;
+    aspect-ratio: auto;
+    border: 0;
+    position: relative;
+  }
+  .rb-form .rb-faces button::after {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 26px);
+    border-radius: 50%;
+    border: 2px solid transparent;
+  }
+  .rb-form .rb-faces button:hover {
+    background: none;
+  }
+  .rb-form .rb-faces button[aria-pressed='true']::after {
+    border-color: var(--muted);
+  }
+  .rb-form .rb-faces svg {
+    width: 45px;
+    height: 45px;
+  }
+  .rb-form .rb-paints {
+    border: 0;
+    margin: 16px auto 0;
+    padding: 0;
+    width: 336px;
+    max-width: 100%;
+  }
+  .rb-form .rb-paints span {
+    width: 27px;
+    height: 27px;
+  }
+  :root .rb-form .rb-paints button[aria-pressed='true'] span {
+    outline-width: 2px;
+    outline-offset: 2px;
+  }
+  :root[data-theme='dark'] .rb-form .rb-paints button[aria-pressed='true'] span {
+    outline-color: #575757;
+  }
+  :root[data-theme='dark'] .rb-form .bot-character-ring * {
+    stroke: #575757;
+  }
+  .rb-start {
+    display: block;
+    margin: 23px 0 2px;
+  }
+  .rb-form .rb-start .rb-label {
+    margin: 0 18px 8px;
+    font-size: 14px;
+  }
+  .rb-start .rb-line {
+    background: var(--surface);
+    min-height: 55px;
+    padding: 0 15px 0 18px;
+    border-radius: 17px;
+  }
+  .rb-start + .rb-more {
+    margin-top: 10px;
+  }
+  .rb-start .rb-line + .rb-line {
+    margin-top: 8px;
+  }
+  .rb-start .rb-line > svg {
+    width: 22px;
+    height: 22px;
+  }
+  :root[data-theme='dark'] .rb-start .rb-line {
+    border-color: #303032;
+  }
+  .rb-start .rb-line span {
+    font-size: 17px;
+  }
+  .rb-form:has(.rb-start) .rb-submit {
+    grid-template-columns: 1fr;
+    padding-inline: 14px;
+  }
+  .rb-form:has(.rb-start) .rb-submit button:first-child {
+    display: none;
+  }
+  :root .rp-popup:has(.rb-form) > .rp-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .rb-form {
+    flex: 1 0 auto;
+  }
+  :root .rb-form .rp-submit {
+    margin-top: auto;
+  }
+  .rb-search {
+    height: 44px;
+    border-radius: 22px;
+  }
+  :root .rb-search input {
+    font-size: 17px;
+  }
+  .rb-shelf > button:not(.rb-show) {
+    height: 48px;
+    padding-inline: 16px;
+    font-size: 16px;
+  }
+  .rb-show {
+    min-height: 44px;
+  }
+  :root .rb-page .bot-voice-list select {
+    height: 44px;
+    font-size: 16px;
+  }
+}
+:root .rb-details .rb-card.dt-models {
+  letter-spacing: 0;
+  padding-inline: 10px;
+}
+@media (max-width: 699px) {
+  :root .rb-page .rb-card.dt-models {
+    padding: 14px 16px;
+    font-size: 14px;
+  }
+  :root .rb-page .rb-view > .dt-more {
+    margin-top: 6px;
+  }
+}
+.rb-machine .avatar {
+  filter: grayscale(1) brightness(1.5) opacity(0.75);
+}
+.rb-alerts .rp-switch:disabled {
+  opacity: 1;
+}
+.rb-last {
+  margin-top: 24px;
+}
+
+@media (min-width: 700px) {
+  .rb-faces {
+    grid-auto-rows: 57px;
+    align-items: center;
+  }
+  .rb-faces svg {
+    width: 41px;
+    height: 41px;
+  }
+  .rb-search {
+    margin-top: 12px;
+  }
+  button.rb-member:first-child,
+  :root .rb-details .dt-members {
+    margin-top: 11px;
+  }
+  .rb-paints span {
+    width: 23px;
+    height: 23px;
+  }
+  .rb-form .rb-name {
+    margin-bottom: 9px;
+  }
+  .rb-more {
+    margin-bottom: 0;
+  }
+  .rb-more > summary {
+    min-height: 34px;
+    margin-top: 4px;
+  }
+  :root .rb-form .rp-submit {
+    padding-top: 6px;
+  }
+}
+:root .rp-popup .rb-name.rb-name:focus-visible {
+  outline: 0;
+  border-color: var(--edge);
+}
+.rb-looks {
+  display: grid;
+}
+.rb-looks .rb-styles {
+  margin-top: 0;
+}
+@media (max-width: 699px) {
+  .rb-preview {
+    padding: 28px 0 37px;
+  }
+  :root .rp-popup .rb-name.rb-name {
+    min-height: 58px;
+    border-radius: 16px;
+    border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  }
+  @media (hover: none) {
+    :root[data-theme='dark'] .rp-popup .rb-name.rb-name {
+      border-color: #303032;
+    }
+  }
+  .rb-member {
+    min-height: 50px;
+    font-size: 17px;
+    gap: 13px;
+  }
+}
+
+/* Groups of three, or three and "+2": the bots sit close, each cut out of the one behind it */
+.mosaic:is(.count-3, .count-more) {
+  --behind: var(--bg);
+}
+:root .roster .mosaic {
+  --behind: var(--rail);
+}
+:root .roster .chat-link:is(:hover, [aria-current]) .mosaic {
+  --behind: var(--sb-row);
+}
+:root .roster .mosaic:is(.count-3, .count-more) .avatar {
+  scale: 1;
+}
+.mosaic:is(.count-3, .count-more) .avatar:nth-child(n + 2) .bot-character-art > path {
+  stroke: var(--behind);
+  stroke-width: 7;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+:root[data-theme='light'] .mosaic:is(.count-3, .count-more) .avatar:nth-child(n + 2),
+:root[data-theme='light'] .mosaic:is(.count-3, .count-more) .avatar:nth-child(n + 2) .bot-character-art {
+  filter: none;
+}
+.mosaic > b {
+  position: absolute;
+  top: 74%;
+  right: 3%;
+  translate: 0 -50%;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--muted);
+  -webkit-text-stroke: 3px var(--behind);
+  paint-order: stroke;
+}
+
+/* The chosen character's outline: a wide stroke with a gap punched into it */
+.bot-character-ring,
+.bot-character-gap {
+  stroke-linejoin: round;
+}
+.bot-character-ring * {
+  stroke: var(--muted);
+  stroke-width: 9.4;
+}
+.bot-character-gap * {
+  stroke: var(--rb-behind);
+  stroke-width: 6.2;
+}
+.bot-character-ring [fill='none'] {
+  stroke-width: 13;
+}
+.bot-character-gap [fill='none'] {
+  stroke-width: 9.8;
+}
+.rb-characters {
+  --rb-behind: var(--surface);
+}
+.rb-characters .rb-faces button[aria-pressed='true'],
+.rb-form .rb-faces button[aria-pressed='true'],
+.rb-form .rb-faces button[aria-pressed='true']::after {
+  border-color: transparent;
+  background: none;
+}
+
+/* Group alerts: one short line instead of the full explanation */
+.rb-details .dt-notices > p:not([role]) {
+  display: none;
+}
+.rb-hint {
+  margin: 8px 12px 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+:root .rb-page .dt-notices {
+  margin-top: 0;
+  padding-top: 10px;
+}
+:root .rb-page .dt-modes {
+  background: var(--surface);
+}
+:root .rb-page .dt-modes button[aria-pressed='true'] {
+  background: var(--chip);
+}
+.rb-page .dt-notices .dt-heading:not(:has(span:not(:empty))) {
+  display: none;
+}
+.rb-page .dt-notices .dt-heading h3 {
+  display: none;
+}
+
+@media (min-width: 700px) {
+  .rb-form {
+    position: relative;
+  }
+  .rb-preview {
+    height: 135px;
+    padding: 0;
+  }
+  .rb-form .rb-paints {
+    margin-top: 9px;
+    padding-top: 11px;
+  }
+  .rb-form .rb-characters {
+    padding-bottom: 11px;
+  }
+  .rb-form .rb-name {
+    margin-bottom: 10px;
+  }
+  /* "More options" shares the Avatar line, so it takes no room of its own. */
+  .rb-form .rb-more > summary {
+    position: absolute;
+    top: 201px;
+    right: 0;
+    min-height: 30px;
+    margin: 0;
+  }
+  :root .rb-form .rp-submit {
+    padding-top: 19px;
+  }
+}
+@media (max-width: 699px) {
+  :root .rp-popup .rb-name.rb-name {
+    font-size: 22px;
+  }
+  .rb-characters {
+    --rb-behind: var(--panel);
+  }
+}
+
+/* Room for the outline of a field at the very top of a scrolling dialog. */
+:root .rp-popup form > .rp-input:first-child {
+  margin-top: 2px;
+}

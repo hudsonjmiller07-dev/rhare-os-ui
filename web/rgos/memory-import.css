@@ -1,0 +1,182 @@
+.rp-editor:has(.mi-panel) {
+  width: min(520px, 100%);
+}
+.mi-panel,
+.mi-notes,
+.mi-note,
+.mi-item,
+.mi-receipt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mi-panel {
+  gap: 17px;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.mi-panel h3 {
+  font-size: 14px;
+  font-weight: 550;
+  margin-bottom: 9px;
+}
+.mi-panel .pill {
+  min-height: 42px;
+  white-space: normal;
+}
+.mi-list,
+.mi-note,
+.mi-prompt {
+  border-radius: 14px;
+  border: 1px solid var(--rp-stroke);
+  background: var(--surface);
+}
+.mi-actions,
+.mi-bot,
+.mi-options,
+.mi-help,
+.mi-add,
+.mi-prompt,
+.mi-options label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mi-prompt,
+.mi-actions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.mi-prompt {
+  padding: 13px;
+  gap: 12px;
+}
+.mi-prompt p {
+  flex: 1 1 204px;
+  font-size: 13px;
+}
+.mi-prompt .pill {
+  min-height: 36px;
+}
+.mi-prompt label {
+  width: 100%;
+}
+.mi-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px dashed var(--rp-stroke);
+}
+.mi-file .pill {
+  min-height: 38px;
+}
+.mi-dragging {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 9%, transparent);
+}
+.mi-help {
+  align-items: flex-start;
+}
+.mi-help svg {
+  margin-top: 2px;
+}
+.mi-notes {
+  gap: 9px;
+}
+.mi-note {
+  padding: 8px 11px 11px;
+  gap: 6px;
+}
+.mi-note .rp-input {
+  font-size: inherit;
+  padding: 6px 8px;
+  background: var(--panel);
+  border-radius: 8px;
+  min-height: 36px;
+}
+.mi-note textarea.rp-input {
+  min-height: 58px;
+}
+.mi-options label,
+.mi-add {
+  min-height: 40px;
+  cursor: pointer;
+}
+/* Keep "10" to "24" on one line beside the category menu. */
+.mi-options label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.mi-panel input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.mi-options select {
+  flex: auto;
+}
+.mi-panel select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.mi-options .icon:hover,
+.mi-note small {
+  color: var(--danger);
+}
+.mi-add {
+  color: var(--blue);
+  font-size: 13px;
+  gap: 5px;
+}
+.mi-bot,
+.mi-item {
+  padding: 11px 13px;
+}
+.mi-bot {
+  cursor: pointer;
+  gap: 11px;
+}
+.mi-bot bdi {
+  flex: 1;
+}
+.mi-item {
+  gap: 3px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mi-item p {
+  white-space: pre-wrap;
+}
+.mi-list > :where(:not(:first-child)) {
+  border-top: 1px solid var(--rp-stroke);
+}
+.mi-receipt {
+  justify-items: center;
+  text-align: center;
+  gap: 5px;
+  padding: 12px;
+}
+.mi-receipt svg {
+  color: var(--green);
+  margin-bottom: 5px;
+}
+.mi-receipt strong {
+  font-size: 16px;
+}
+@media (max-width: 600px) {
+  .mi-panel .rp-input {
+    font-size: 16px;
+  }
+  .mi-actions .pill {
+    flex: 1 1 auto;
+  }
+}
+@media (max-width: 360px) {
+  .mi-actions .pill {
+    padding-inline: 10px;
+  }
+}

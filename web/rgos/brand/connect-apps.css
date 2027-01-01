@@ -1,0 +1,777 @@
+/* Rhare OS layout: Connect apps. Loaded after dialogs.css and panels.css. */
+:root .overlay.connect.connect {
+  --cg-pill: #242424;
+  --cg-pill-hover: #303030;
+  --panel: #131313;
+  width: min(900px, calc(100vw - 20px));
+  max-width: none;
+  overflow: hidden;
+}
+:root[data-theme='light'] .overlay.connect.connect {
+  --cg-pill: #e5e5e5;
+  --cg-pill-hover: #d9d9d9;
+  --panel: #ffffff;
+}
+:root .connect.connect:has(.ca-reader) {
+  width: min(560px, calc(100vw - 20px));
+}
+
+/* ---------- Gallery ---------- */
+:root .cg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: min(698px, calc(100dvh - 22px));
+  padding-top: 53px;
+}
+:root .cg-close {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+:root .cg :is(.cg-head, .cg-bar, .cg-pills) {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin-inline: 32px;
+  gap: 8px;
+}
+:root .cg-head {
+  justify-content: space-between;
+  height: 30px;
+}
+:root .cg-head h2 {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 400;
+}
+:root .cg-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  margin-right: -6px;
+  padding: 0 10px 0 8px;
+  border-radius: 15px;
+  font-size: 14px;
+  color: var(--muted);
+  transition: 130ms;
+}
+:root .cg-count:is(:hover, [aria-pressed='true']) {
+  color: var(--text);
+  background: var(--cg-pill);
+}
+:root .cg-stack {
+  display: flex;
+  padding-right: 5px;
+}
+:root .cg-stack i {
+  margin-right: -5px;
+}
+:root .cg-stack i > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1.5px var(--panel);
+}
+:root[data-theme='light'] .cg-stack i > span {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 0 0 2px var(--panel);
+}
+:root .cg-stack :is(svg, img) {
+  width: 13px;
+  height: 13px;
+}
+:root .cg-bar {
+  margin-top: 16px;
+}
+:root .cg-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 33px;
+  padding: 0 12px;
+  border-radius: 17px;
+  color: var(--muted);
+  background: #1f1f1f;
+  box-shadow: inset 0 0 0 1px #2e2e2e;
+  cursor: text;
+}
+:root[data-theme='light'] .cg-search {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+:root .cg .cg-search:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+}
+:root .cg-search svg {
+  flex: none;
+}
+:root .cg-search input {
+  flex: 1;
+  width: 0;
+  height: 100%;
+  font-size: 14px;
+  color: var(--text);
+  outline: 0;
+}
+:root .cg-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+:root .cg-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--text);
+  background-color: var(--cg-pill);
+  transition: background-color 130ms;
+}
+:root .cg-pill:is(:hover, [data-popup-open]) {
+  background-color: var(--cg-pill-hover);
+}
+:root .cg-pill:is([aria-pressed='true'], [data-chosen]) {
+  color: var(--panel);
+  background-color: var(--text);
+}
+:root .cg-templates {
+  height: 33px;
+  padding: 0 12px 0 8px;
+  border-radius: 17px;
+}
+:root .cg-templates > svg:last-child,
+:root .cg-overflow svg {
+  color: var(--muted);
+}
+:root .cg-overflow[data-chosen] svg {
+  color: inherit;
+}
+:root .cg-pills {
+  margin-top: 12px;
+}
+:root .cg-inline {
+  display: none;
+}
+:root .cg .cg-menu {
+  min-width: 190px;
+}
+:root .cg-list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+  padding: 0 32px 24px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+:root .cg-list:hover {
+  scrollbar-color: var(--edge) transparent;
+}
+:root .cg-card {
+  display: none;
+}
+:root .cg-section {
+  padding-top: 17px;
+}
+:root .cg-section + .cg-section {
+  padding-top: 30px;
+}
+:root .cg-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+  margin-bottom: 12px;
+}
+:root .cg-title h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  color: var(--text);
+}
+:root .cg-title button {
+  margin-right: -8px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+:root .cg-title button:hover {
+  color: var(--text);
+}
+:root .cg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+}
+:root .cg-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 66px;
+  text-align: left;
+}
+:root .cg-row:focus-visible {
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+:root .cg-row > :is(.provider-tile, .ca-app-icon) {
+  border-radius: 9px;
+}
+:root .cg-words {
+  flex: 1;
+  min-width: 0;
+}
+:root .cg-words > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+:root .cg-words b {
+  font-size: 14px;
+  line-height: 19px;
+}
+:root .cg-words small {
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--muted);
+}
+:root .cg-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin-left: 2px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 18px;
+  background: var(--cg-pill);
+  transition: background-color 130ms;
+}
+:root .cg-row:hover .cg-cta {
+  background: var(--cg-pill-hover);
+}
+:root .cg-cta.busy {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--cg-pill) 70%, var(--panel));
+}
+:root .cg-more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 18px auto 0;
+  padding: 7px 12px;
+  border-radius: 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+:root .cg-more:hover {
+  color: var(--text);
+  background: var(--cg-pill);
+}
+:root .cg-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 96px 0 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+:root .cg-empty p {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+:root .cg-alert {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text);
+  background: var(--cg-pill);
+}
+:root .cg-alert button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root .cg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Pages inside the dialog ---------- */
+:root .connect .ca-shell {
+  height: min(698px, calc(100dvh - 22px));
+}
+:root .connect .ca-shell.ca-reader {
+  height: auto;
+}
+:root .connect .ca-top {
+  padding: 9px 9px 9px 23px;
+}
+:root .connect .ca-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 10px max(32px, calc((100% - 560px) / 2)) 32px;
+}
+:root .connect .ca-scroll.ca-directory:has(> .ca-search) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  column-gap: 32px;
+  padding-inline: 32px;
+  --ca-span: 1 / -1;
+}
+/* No :has() here: with a nameless target it restyles the whole app whenever a panel opens. */
+:root .connect .ca-directory > :not(.ca-row) {
+  grid-column: var(--ca-span, auto);
+}
+:root .connect .ca-reader .ca-scroll {
+  padding-inline: 24px;
+}
+:root .connect .ca-heading h2,
+:root .connect .ca-intro h2 {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 400;
+}
+:root .connect .ca-heading {
+  margin-bottom: 12px;
+}
+:root .connect .ca-scroll h3 {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text);
+}
+:root .connect .ca-search {
+  height: 33px;
+  padding-right: 4px;
+  border-radius: 17px;
+}
+:root .connect .ca-search .ca-cta {
+  min-height: 25px;
+  background: var(--cg-pill);
+}
+:root .connect .ca-tabs {
+  gap: 8px;
+  margin: 12px 0;
+}
+:root .connect .ca-tabs button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--cg-pill);
+}
+:root .connect .ca-tabs button:hover:not([aria-pressed='true']) {
+  background: var(--cg-pill-hover);
+}
+:root .connect .ca-tabs button[aria-pressed='true'] {
+  color: var(--panel);
+  background: var(--text);
+}
+:root .connect .ca-row {
+  width: 100%;
+  height: 66px;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+:root .connect .ca-row :is(b, small) {
+  font-weight: 400;
+  letter-spacing: inherit;
+}
+:root .connect .ca-cta {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-weight: 400;
+}
+:root .connect :is(.ca-note, .ca-error) {
+  border-radius: 12px;
+}
+:root .connect .ca-row > .ca-app-icon {
+  border-radius: 9px;
+}
+:root .connect .ca-row small {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  line-height: 19px;
+}
+:root .connect .ca-row .ca-cta {
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 13.5px;
+  background: var(--cg-pill);
+}
+:root .connect .ca-row:hover .ca-cta {
+  background: var(--cg-pill-hover);
+}
+
+/* ---------- Add from apps ---------- */
+:root .fa-body .fa-filters {
+  display: flex;
+  gap: 8px;
+  margin-inline: calc(var(--rp-gutter, 16px) * -1);
+  padding: 0 var(--rp-gutter, 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root .rp-popup .fa-filters.fa-filters button {
+  flex: none;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+  background-color: var(--chip);
+  box-shadow: none;
+}
+:root .rp-popup .fa-filters.fa-filters button:hover {
+  background-color: var(--hover);
+}
+:root .rp-popup .fa-filters.fa-filters button[aria-pressed='true'] {
+  color: var(--panel);
+  background-color: var(--text);
+}
+:root .fa-body .ca-app-icon {
+  border-radius: 9px;
+}
+
+/* ---------- Narrow windows ---------- */
+@media (max-width: 899px) {
+  :root .cg .cg-pills {
+    margin-inline: 0;
+    padding: 4px 32px;
+    scroll-padding-inline: 32px;
+    margin-block: 8px -4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  :root .cg-overflow {
+    display: none;
+  }
+  :root .cg-inline {
+    display: inline-flex;
+  }
+  :root .cg-grid {
+    column-gap: 24px;
+  }
+}
+
+/* ---------- Phone sheet ---------- */
+@media (max-width: 699px) {
+  :root .overlay.connect.connect,
+  :root .connect.connect:has(.ca-reader) {
+    --panel: #1e1e1e;
+    --cg-pill: #333335;
+    --cg-pill-hover: #414144;
+    width: 100vw;
+  }
+  :root[data-theme='light'] .overlay.connect.connect {
+    --panel: #efefef;
+    --cg-pill: #e0e0e0;
+    --cg-pill-hover: #d4d4d4;
+  }
+  :root .cg {
+    height: 100%;
+    padding-top: calc(var(--sheet-top) + 44px);
+  }
+  :root .cg-close {
+    top: var(--sheet-top);
+    left: 16px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--dl-line);
+  }
+  :root .cg-close svg {
+    width: 20px;
+    height: 20px;
+  }
+  :root .cg .cg-head {
+    position: absolute;
+    top: var(--sheet-top);
+    inset-inline: 70px;
+    justify-content: center;
+    height: 44px;
+    margin: 0;
+    pointer-events: none;
+  }
+  :root .cg-head h2 {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+  :root .cg-head .cg-count,
+  :root .cg-bar .cg-templates {
+    display: none;
+  }
+  :root .cg .cg-bar {
+    margin: 14px 16px 0;
+  }
+  :root .cg-search {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--dl-line);
+  }
+  :root .cg-search svg {
+    width: 18px;
+    height: 18px;
+  }
+  :root .cg-search input {
+    font-size: 17px;
+  }
+  :root .cg .cg-pills {
+    margin-block: 8px 0;
+    padding: 0 16px;
+    scroll-padding-inline: 16px;
+  }
+  /* A 36px pill inside a 44px target. */
+  :root .cg-pill {
+    height: 44px;
+    padding: 0 15px;
+    border: solid transparent;
+    border-width: 4px 0;
+    border-radius: 22px;
+    background-clip: padding-box;
+    font-size: 15px;
+  }
+  :root .cg-list {
+    margin-top: 6px;
+    padding: 0 16px var(--sheet-bottom);
+  }
+  :root .cg-card {
+    display: block;
+    margin-top: 8px;
+    border-radius: 17px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--dl-line);
+  }
+  :root .cg-card button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 53px;
+    padding: 0 14px;
+    font-size: 17px;
+    text-align: left;
+  }
+  :root .cg-card button + button {
+    box-shadow: inset 0 1px var(--dl-line);
+    width: calc(100% - 14px);
+    margin-left: 14px;
+    padding-left: 0;
+  }
+  :root .cg-card span {
+    margin-left: auto;
+    color: var(--muted);
+  }
+  :root .cg-card svg {
+    color: var(--muted);
+  }
+  :root .cg-title {
+    height: 44px;
+    margin: 0;
+  }
+  :root .cg-section.cg-section {
+    padding-top: 10px;
+  }
+  :root .cg-title h3 {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  :root .cg-title button {
+    height: 44px;
+    margin-right: -10px;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+  :root .cg-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root .cg-row {
+    height: 64px;
+    gap: 12px;
+  }
+  :root .cg-words b {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .cg-words small {
+    font-size: 14px;
+  }
+  :root .cg-cta {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 17px;
+    font-size: 15px;
+  }
+  :root .cg-more {
+    min-height: 44px;
+    border-radius: 22px;
+    font-size: 15px;
+  }
+  :root .cg-alert {
+    border-radius: 17px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  :root .cg-alert button {
+    min-height: 44px;
+    margin-block: -12px;
+    padding-inline: 4px;
+  }
+  :root .cg-empty {
+    padding-top: 64px;
+    font-size: 16px;
+  }
+
+  :root .connect .overlay-body {
+    overflow: hidden;
+  }
+  :root .connect .ca-shell {
+    height: 100%;
+    max-height: none;
+  }
+  :root .connect .ca-top {
+    flex: none;
+    min-height: 0;
+    padding: var(--sheet-top) 16px 14px;
+  }
+  :root .connect .ca-back {
+    min-height: 44px;
+    padding: 0 16px 0 12px;
+    border-radius: 22px;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--surface);
+  }
+  /* Inside a sentence the tap area grows, never the line. */
+  :root .connect .ca-plan {
+    position: relative;
+  }
+  :root .connect .ca-plan::after {
+    content: '';
+    position: absolute;
+    inset: -14px -8px;
+  }
+  :root .connect .ca-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  :root .connect .ca-scroll,
+  :root .connect .ca-reader .ca-scroll {
+    padding: 2px 16px var(--sheet-bottom);
+  }
+  :root .connect .ca-scroll.ca-directory:has(> .ca-search) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 16px;
+  }
+  :root .connect .ca-search {
+    height: 44px;
+    border-radius: 22px;
+    box-shadow: inset 0 0 0 1px var(--dl-line);
+  }
+  :root .connect .ca-search:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--faint);
+  }
+  :root .connect .ca-search input::placeholder {
+    font-size: 16px;
+  }
+  :root .connect .ca-search .ca-cta {
+    min-height: 36px;
+    font-size: 14px;
+  }
+  :root .connect .ca-tabs button {
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 18px;
+    font-size: 15px;
+  }
+  :root .connect .ca-row {
+    height: 64px;
+    gap: 12px;
+  }
+  :root .connect .ca-row b {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .connect .ca-row small {
+    font-size: 14px;
+  }
+  :root .connect .ca-row .ca-cta {
+    min-height: 34px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  :root .rp-popup .fa-filters.fa-filters button {
+    min-height: 44px;
+    padding: 0 15px;
+    border: solid transparent;
+    border-width: 4px 0;
+    border-radius: 22px;
+    background-clip: padding-box;
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.cg, .connect) * {
+    transition: none;
+  }
+}
+/* Pressed: the same small, quick answer as every other button. */
+:root .connect :is(.cg-close, .cg-count, .cg-pill, .cg-title button, .cg-more, .cg-alert button, .ca-tabs button, .ca-cta):not(:disabled):active,
+:root .connect :is(.cg-row, .ca-row):active :is(.cg-cta, .ca-cta),
+:root .rp-popup .fa-filters.fa-filters button:active {
+  filter: brightness(1.18);
+  transition: none;
+}
+:root[data-theme='light'] .connect :is(.cg-close, .cg-count, .cg-pill, .cg-title button, .cg-more, .cg-alert button, .ca-tabs button, .ca-cta):not(:disabled):active,
+:root[data-theme='light'] .connect :is(.cg-row, .ca-row):active :is(.cg-cta, .ca-cta),
+:root[data-theme='light'] .rp-popup .fa-filters.fa-filters button:active {
+  filter: brightness(0.9);
+}

@@ -1,0 +1,363 @@
+.workspace:has(> .pg-side) {
+  grid-template-columns: 68px minmax(0, 1fr) auto;
+}
+.workspace.expanded:has(> .pg-side) {
+  grid-template-columns: 260px minmax(0, 1fr) auto;
+}
+.workspace:has(> .pg-side) .chat {
+  min-width: 0;
+  --inset: clamp(14px, 1.5vw, 26px);
+}
+.pg-panel {
+  --pg-pad: clamp(22px, 3vw, 56px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  outline: none;
+  color: var(--text);
+  background: var(--bg);
+}
+.pg-side {
+  position: relative;
+  border-left: 1px solid var(--border);
+}
+.pg-resize {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  width: 13px;
+  touch-action: none;
+  cursor: col-resize;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+.pg-resize::before {
+  content: '';
+  width: 4px;
+  height: 48px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 24%, transparent);
+}
+.pg-resize:is(:hover, :focus-visible, :active)::before {
+  background: var(--blue);
+}
+.workspace:has(.pg-resize:active) {
+  cursor: col-resize;
+  user-select: none;
+}
+.rp-viewport.pg-viewport {
+  padding: 0;
+}
+.pg-wide {
+  width: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+.pg-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pg-bar,
+.pg-tools,
+.pg-footer,
+.pg-options,
+.pg-pick,
+.pg-compose {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pg-bar,
+.pg-tools {
+  padding: 6px 12px;
+  flex: none;
+}
+.pg-bar {
+  padding-left: var(--pg-pad);
+  min-height: 58px;
+}
+.pg-bar .page-glyph {
+  zoom: 0.55;
+}
+.pg-bar button.icon {
+  color: var(--muted);
+}
+.pg-bar button.icon:hover {
+  color: var(--text);
+}
+.pg-side .pg-bar,
+.pg-side .pg-tools {
+  padding-left: 20px;
+}
+.pg-panel .pg-bar {
+  min-height: 48px;
+}
+.pg-panel .pg-tools {
+  padding-bottom: 6px;
+}
+.pg-panel .pg-tools button {
+  min-height: 30px;
+}
+
+.pg-bar strong {
+  margin-left: 4px;
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pg-tools {
+  border-bottom: 1px solid var(--border);
+  padding-top: 0;
+}
+.pg-tools span {
+  flex: 1;
+}
+.pg-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-height: 34px;
+  min-width: 34px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.pg-tools button.pg-save {
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.pg-tools button:hover:enabled {
+  background: var(--hover);
+  color: var(--text);
+}
+.pg-reader {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  outline-offset: -3px;
+  scroll-padding-top: 24px;
+}
+.pg-reader:focus {
+  outline: none;
+}
+.pg-paper {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: var(--pg-pad) var(--pg-pad) 54px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-size: 16px;
+  user-select: text;
+}
+.pg-paper section + section {
+  margin-top: 20px;
+}
+.pg-paper [data-here] {
+  background: color-mix(in srgb, var(--blue) 6%, transparent);
+  box-shadow: 0 0 0 9px color-mix(in srgb, var(--blue) 6%, transparent);
+  border-radius: 4px;
+}
+.pg-paper .answer h1 {
+  font-size: 1.45em;
+  letter-spacing: -0.035em;
+}
+.pg-paper .answer h2 {
+  font-size: 1.25em;
+  letter-spacing: -0.02em;
+}
+.pg-footer {
+  gap: 10px;
+  width: min(calc(100% - 32px), 640px);
+  margin: 4px auto max(14px, env(safe-area-inset-bottom));
+  border: 1px solid var(--border);
+  padding: 8px 10px 8px 15px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 4px 18px #0001;
+  justify-content: space-between;
+  flex: none;
+  max-height: 48%;
+  overflow-y: auto;
+}
+.pg-footer small,
+.pg-note {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.pg-note {
+  padding: 8px var(--pg-pad);
+  background: var(--surface);
+}
+.pg-editor {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 720px);
+  margin: auto;
+}
+.pg-pick {
+  justify-content: space-between;
+}
+.pg-pick select {
+  color: inherit;
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  padding: 5px 8px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.pg-compose {
+  padding: 8px;
+  align-items: flex-end;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.pg-compose textarea {
+  flex: 1;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 3px;
+  color: inherit;
+  min-width: 0;
+  font: inherit;
+  line-height: 1.4;
+  font-size: 16px;
+}
+.pg-compose:focus-within {
+  outline: 1px solid var(--blue);
+}
+.pg-compose button.icon {
+  background: var(--text);
+  color: var(--panel);
+  border-radius: 50%;
+}
+.pg-options {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.pg-options .pill {
+  font-size: 13px;
+  padding: 7px 11px;
+}
+@media (max-width: 420px) {
+  .pg-tools {
+    gap: 3px;
+  }
+  .pg-bar {
+    gap: 3px;
+  }
+  .pg-options .pill {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .pg-footer > .pill {
+    flex: none;
+  }
+  .pg-pick select {
+    font-size: 16px;
+  }
+}
+@media (max-height: 490px) {
+  .pg-bar {
+    min-height: 0;
+    padding-block: 2px;
+  }
+  .pg-tools {
+    padding-block: 0;
+  }
+  .pg-footer {
+    padding-block: 6px;
+    align-items: flex-start;
+  }
+  .pg-editor {
+    gap: 4px;
+  }
+  .pg-compose textarea {
+    height: 36px;
+  }
+}
+@media print {
+  @page {
+    margin: 18mm;
+  }
+  /* Do not print the chat, other dialogs, or a private draft behind the page. */
+  body:has(.pg-panel) *:not(:has(.pg-panel)):not(.pg-panel):not(.pg-panel *),
+  .pg-panel > :not(.pg-reader),
+  .pg-reader .answer-tools button {
+    display: none !important;
+  }
+  html:has(.pg-panel),
+  body:has(.pg-panel),
+  body *:has(.pg-panel),
+  .pg-panel.pg-panel,
+  .pg-panel .pg-reader,
+  .pg-panel .pg-paper {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    transform: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: white !important;
+    color: black !important;
+    border: none !important;
+  }
+  .pg-panel {
+    --bg: white;
+    --reply: #f5f5f5;
+    --text: black;
+    --muted: #333;
+    --surface: #f5f5f5;
+    --panel: white;
+    --blue: #133e8c;
+    --border: #ddd;
+  }
+  .pg-paper [data-here] {
+    background: none;
+    box-shadow: none;
+  }
+  .pg-reader .answer-link {
+    display: inline;
+    color: inherit;
+    text-decoration: underline;
+  }
+  .pg-paper :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+  .pg-paper :is(pre, tr) {
+    break-inside: avoid;
+  }
+  .pg-paper pre {
+    white-space: pre-wrap;
+  }
+}

@@ -1,0 +1,172 @@
+.team-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.team-search,
+.team-create,
+.team-heading,
+.team-create button,
+.team-heading button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.team-search {
+  flex: 1 1 216px;
+  padding-left: 12px;
+  min-width: 0;
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--rp-stroke);
+}
+.team-search:focus-within {
+  outline: 2px solid var(--blue);
+}
+.rp-popup .team-search input {
+  background: none;
+  color: var(--text);
+  border: none;
+  min-width: 0;
+  flex: 1;
+  height: 44px;
+  padding: 0 6px 0 0;
+  font-size: 16px;
+  outline: none;
+}
+.team-search input::placeholder {
+  color: var(--muted);
+}
+.team-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.team-search button {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  width: 40px;
+  border-radius: 12px;
+}
+.team-create {
+  flex: 1 1 auto;
+}
+.team-create button {
+  flex: 1;
+  justify-content: center;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rp-stroke);
+  white-space: nowrap;
+}
+.team-tools button:hover,
+.team-heading button:hover {
+  background: var(--hover);
+}
+.team-heading {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.team-heading h3 {
+  margin-bottom: 0;
+}
+.team-heading button {
+  color: var(--muted);
+  font-size: 13px;
+  border-radius: 10px;
+  padding: 0 10px;
+  min-height: 36px;
+}
+.team-map {
+  padding: 4px;
+}
+.team-title {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  opacity: 0.84;
+}
+.team-map section {
+  padding: 10px;
+}
+.team-map section + section {
+  border-top: 1px solid var(--rp-stroke);
+}
+.team-map section > strong {
+  display: block;
+  padding: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.team-map button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.team-map button:hover {
+  background: var(--hover);
+}
+.team-map button svg {
+  flex-shrink: 0;
+}
+.team-map button > svg:last-child:not(:first-child) {
+  margin-left: auto;
+  color: var(--muted);
+}
+.team-map small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.team-map section > small {
+  margin: 0 6px 6px;
+}
+.team-map section > .team-review {
+  margin-top: -3px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.team-map button > span:not(.avatar) {
+  min-width: 0;
+}
+.team-map p {
+  padding: 10px 12px;
+}
+.team-map ul {
+  margin: 0;
+  list-style: none;
+  padding: 0 0 0 14px;
+}
+.team-map li {
+  position: relative;
+  padding-left: 14px;
+}
+.team-map li::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 1px solid var(--rp-stroke);
+}
+.team-map li:last-child::before {
+  bottom: 50%;
+}
+.team-map li::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 0;
+  width: 12px;
+  border-bottom: 1px solid var(--rp-stroke);
+}

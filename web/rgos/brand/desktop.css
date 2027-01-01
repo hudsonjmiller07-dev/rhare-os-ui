@@ -1,0 +1,294 @@
+/* Rhare OS on a computer: menus, hover labels, New bot and the details panel at
+   measured sizes. Loaded last; phones keep their own rules. */
+@media (min-width: 700px) {
+  :root[data-theme='dark'] {
+    --dl-line: #252525;
+  }
+  :root .rp-popup > .rp-close svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* ---------- Menus: a 1px edge and 5px around rows of 34 ---------- */
+  :root .menu.menu:is(.plus-menu, .quick-actions, .rg-message-actions, .model-menu, .sb-menu, .rs-chat-menu) {
+    padding: 5px;
+    border-color: #303030;
+  }
+  :root[data-theme='light'] .menu.menu:is(.plus-menu, .quick-actions, .rg-message-actions, .model-menu, .sb-menu, .rs-chat-menu) {
+    border-color: rgb(0 0 0/0.1);
+  }
+  :root .menu.menu:is(.plus-menu, .quick-actions, .rg-message-actions, .model-menu) [role='menuitem'] {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  :root .menu.menu.quick-actions {
+    width: 215px;
+  }
+  :root .menu.menu.rs-chat-menu {
+    min-width: 200px;
+  }
+  :root .menu.menu :is(.quick-reactions, .rs-reactions) [role='menuitem'] {
+    flex: 1;
+    width: auto;
+    min-height: 30px;
+    height: 30px;
+    padding: 0;
+    font-size: 14px;
+  }
+  :root .menu.menu:is(.quick-actions, .rg-message-actions, .rs-chat-menu, .sb-menu, .plus-menu) [role='separator'] {
+    margin: 5px 9px 4px;
+  }
+
+  :root .menu.menu .quick-reactions + [role='separator'] {
+    margin-bottom: 5px;
+  }
+
+  /* ---------- Selects ---------- */
+  :root .rp-menu.rp-menu {
+    padding: 5px;
+  }
+  :root[data-theme='dark'] .rp-menu.rp-menu {
+    border-color: #303030;
+  }
+  :root .rp-popup .rp-select {
+    gap: 3px;
+    padding-right: 4px;
+  }
+
+  /* ---------- Settings ---------- */
+  :root .rp-settings .rp-page .rp-title.rp-title {
+    padding-block: 31px 28px;
+  }
+  :root .rp-settings .rp-rail .pref-find-button.pref-find-button {
+    margin-bottom: 0;
+  }
+  :root .rp-settings .rp-section:not([data-setting='Workspace']) h3 {
+    margin-bottom: 7px;
+    padding-top: 1px;
+  }
+  :root .rp-settings .rp-section.rp-section[data-setting='Workspace'] h3 {
+    margin-bottom: 10px;
+  }
+  :root .rp-settings .rp-row:not(.dr-confirm) {
+    padding-block: 11px 12px;
+  }
+  :root .rp-settings .rp-row .rp-detail {
+    margin-top: 1px;
+  }
+  :root .rp-settings .rp-section[data-setting='Workspace'] .rp-detail {
+    margin-top: 2px;
+  }
+  :root .rg-settings-bar.rg-settings-bar {
+    height: 52px;
+  }
+
+  /* ---------- Hover labels ---------- */
+  :root .hover-label {
+    padding-inline: 9px;
+    column-gap: 8px;
+  }
+  :root .hover-label-keys > span {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 4px;
+    font-size: 10.5px;
+  }
+  :root[data-theme='dark'] .hover-label-keys > span {
+    background: #2d2d2d;
+  }
+
+  /* ---------- New bot ---------- */
+  :root .rp-popup:has(.rb-form) > .rp-heading {
+    padding-top: 23px;
+  }
+  :root .rp-popup:has(.rb-form) > .rp-close {
+    top: 17px;
+    right: 17px;
+  }
+  :root .rp-popup:has(.rb-form) > .rp-close svg {
+    width: 16px;
+    height: 16px;
+  }
+  :root[data-theme='dark'] .rp-popup .rb-name.rb-name:focus-visible {
+    border-color: #333;
+  }
+  .rb-preview.rb-preview {
+    height: 132px;
+    padding: 23px 0 0;
+  }
+  .rb-preview.rb-preview > * {
+    zoom: 0.9;
+  }
+  .rb-form .rb-label.rb-label {
+    margin: 0 0 5px 16px;
+    font-size: 12px;
+  }
+  :root .rb-form .rb-name.rb-name {
+    margin-bottom: 12px;
+    padding-inline: 15px;
+  }
+  .rb-form .rb-name ~ .rb-label.rb-label {
+    margin-bottom: 4px;
+  }
+  .rb-form .rb-characters {
+    padding-block: 9px 10px;
+  }
+  .rb-form .rb-paints.rb-paints {
+    padding-top: 12px;
+  }
+  :root .rb-form.rb-form .rp-submit {
+    padding-top: 21px;
+  }
+  /* The chosen character and color carry a quiet ring. */
+  :root[data-theme='dark'] .rb-form .rb-paints.rb-paints button[aria-pressed='true'] span {
+    outline-color: #545454;
+  }
+  :root[data-theme='dark'] .rb-form .bot-character-ring * {
+    stroke: #545454;
+  }
+  :root .rb-form .rb-submit.rb-submit button {
+    min-height: 32px;
+    border-radius: 16px;
+  }
+  :root .rb-form .rb-submit button:first-child {
+    background: var(--dl-active);
+  }
+
+  :root .rb-form .rb-submit.rb-submit button:last-child:disabled {
+    opacity: 1;
+    color: #161616;
+    background: #3f3f3f;
+  }
+  :root[data-theme='light'] .rb-form .rb-submit.rb-submit button:last-child:disabled {
+    color: #6b6b6b;
+    background: #dcdcdc;
+  }
+
+  /* ---------- Details ---------- */
+  :root .rb-details .rb-round {
+    border-color: var(--dl-line);
+  }
+  :root .rb-details .rb-bar {
+    padding-left: 11px;
+  }
+  :root .rb-details .rb-round svg {
+    width: 18px;
+    height: 18px;
+  }
+  :root .rb-details .rb-round .lucide-x {
+    width: 20px;
+    height: 20px;
+  }
+  :root .bot-page .bpg-close svg {
+    width: 20px;
+    height: 20px;
+  }
+  :root .rb-details .rb-tabs {
+    padding-top: 20px;
+  }
+  :root .rb-details .rb-tabs button[aria-selected='true'] {
+    background: var(--dl-active);
+  }
+  :root .rb-details .rb-view {
+    padding-left: 15px;
+  }
+  :root .rb-details .dt-section {
+    padding-bottom: 13px;
+  }
+  :root .rb-details .dt-heading {
+    margin-bottom: 7px;
+  }
+  :root .rb-details .rb-about {
+    padding: 10px 11px;
+  }
+  :root .rb-details .rb-about button {
+    margin-top: 13px;
+    font-size: 14px;
+  }
+  :root .rb-details .rb-about button:first-child {
+    margin-top: 0;
+  }
+  :root .rb-details .rb-routine .dt-caption strong {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :root .rb-details .rb-card .rb-show {
+    min-height: 33px;
+    font-size: 14px;
+  }
+  :root .rb-details .rb-search {
+    height: 36px;
+    margin: 11px 0 11px;
+    border-radius: 18px;
+  }
+  :root[data-theme='dark'] .rb-details .rb-search {
+    background: #161616;
+  }
+  :root .rb-details .rb-shelf > button:not(.rb-show) {
+    gap: 7px;
+  }
+  :root .rb-details .rb-shelf :is(img, svg) {
+    width: 24px;
+    height: 24px;
+  }
+  :root .rb-details .rb-shelf svg {
+    padding: 4px;
+  }
+
+  /* ---------- Bot page ---------- */
+  :root .bot-page .bpg-tabs button[aria-selected='true'] {
+    background: var(--dl-active);
+  }
+  :root .bot-page .bpg-label,
+  :root .bot-page .bot-voice .dt-heading {
+    margin: 0 11px 14px 15px;
+    padding-top: 1px;
+  }
+  :root .bot-page .bpg-row {
+    padding-block: 11px 12px;
+  }
+  :root .bot-page button.bpg-row:has(> .bpg-screen) {
+    padding-block: 10px 11px;
+  }
+  :root .bot-page button.bpg-row .bpg-text > small {
+    margin-top: 1px;
+  }
+
+  /* ---------- Search ---------- */
+  :root .finder .finder-bar.finder-bar {
+    height: 53px;
+    padding: 0 10px 2px 19px;
+    gap: 14px;
+  }
+  :root .finder .finder-bar.finder-bar > svg {
+    width: 16px;
+    height: 16px;
+    margin-inline: 1px;
+  }
+
+  /* ---------- Connect apps ---------- */
+  :root .cg .cg-overflow svg {
+    width: 16px;
+    height: 16px;
+  }
+  :root .overlay.connect.connect {
+    letter-spacing: 0;
+  }
+  :root .cg.cg,
+  :root .connect .ca-shell:not(.ca-reader) {
+    height: min(700px, calc(100dvh - 20px));
+  }
+  :root .cg .cg-title h3 {
+    letter-spacing: 0.25px;
+  }
+  :root .cg .cg-cta {
+    font-size: 13px;
+    letter-spacing: 0.15px;
+  }
+  :root .cg .cg-bar .cg-templates {
+    gap: 5px;
+    padding: 0 11px 0 7px;
+  }
+}

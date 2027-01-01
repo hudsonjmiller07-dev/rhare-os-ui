@@ -1,0 +1,122 @@
+.pu-section {
+  font-variant-numeric: tabular-nums;
+}
+.pu-plan {
+  margin: 0 16px;
+  padding: 7px 0 15px;
+  min-width: 0;
+}
+.pu-plan + .pu-plan {
+  border-top: 1px solid var(--rp-stroke);
+}
+.pu-top,
+.pu-line {
+  display: flex;
+  align-items: center;
+}
+.pu-top {
+  min-height: 38px;
+  gap: 8px;
+}
+.pu-section .pu-top h3 {
+  color: var(--text);
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.pu-top button,
+.pu-top a {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.pu-top a {
+  margin-left: -9px;
+}
+.pu-top button {
+  margin-left: auto;
+  margin-right: -9px;
+}
+.pu-top a:hover,
+.pu-top button:enabled:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.pu-meter {
+  padding-top: 5px;
+}
+.pu-meter + .pu-meter {
+  padding-top: 13px;
+}
+.pu-line {
+  gap: 3px 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+  line-height: 18px;
+}
+.pu-number {
+  white-space: nowrap;
+  margin-left: auto;
+}
+.pu-track {
+  height: 7px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  overflow: hidden;
+  margin-top: 7px;
+}
+.pu-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: light-dark(#4375cf, #83aaff);
+}
+.pu-meter time,
+.pu-empty,
+.pu-hold {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+.pu-hold {
+  color: var(--blue);
+  min-height: 32px;
+}
+@media (max-width: 480px) {
+  .pu-plan {
+    margin-inline: 12px;
+  }
+  .pu-top {
+    gap: 6px;
+  }
+  .pu-section .pu-top h3 {
+    font-size: 14px;
+  }
+  .pu-line {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pu-track > span {
+    transition: width 0.25s ease;
+  }
+  .pu-spin {
+    animation: pu-refresh 1.3s linear infinite;
+  }
+}
+@keyframes pu-refresh {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,139 @@
+/* Connect an app inside a chat: one row, the same surface as a bot's bubble.
+   The height never depends on the state, so nothing moves while signing in. */
+:root .connect-card {
+  container-type: inline-size;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(522px, 100%);
+  min-height: 76px;
+  padding: 0 16px;
+  border: 1px solid var(--reply-edge);
+  border-radius: 22px;
+  font-size: var(--message-size);
+  line-height: 20px;
+  text-align: left;
+  color: var(--text);
+  background: var(--reply-fill);
+}
+:root .connect-card > .ca-app-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #fff;
+}
+:root .connect-card > .ca-app-icon svg {
+  width: 24px;
+  height: 24px;
+}
+:root .cc-words {
+  flex: 1;
+  min-width: 0;
+}
+:root .cc-words > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .cc-words b {
+  font-weight: 400;
+}
+:root .cc-words small {
+  font-size: inherit;
+  color: var(--muted);
+}
+:root .connect-card .cc-pill {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 84px;
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--bg);
+  background-color: var(--text);
+  background-clip: padding-box;
+  transition:
+    background-color 130ms,
+    color 130ms,
+    opacity 130ms;
+}
+@media (pointer: coarse) {
+  :root .connect-card .cc-pill {
+    height: 44px;
+    border: solid transparent;
+    border-width: 6px 0;
+    border-radius: 16px / 22px;
+  }
+}
+:root .connect-card .cc-pill.quiet {
+  color: var(--text);
+  background-color: #333333;
+}
+:root[data-theme='light'] .connect-card .cc-pill.quiet {
+  background-color: #dcdcdc;
+}
+:root .connect-card .cc-pill > * {
+  grid-area: 1 / 1;
+}
+:root .connect-card .cc-pill[aria-disabled] {
+  cursor: default;
+  opacity: 0.55;
+}
+:root .connect-card .cc-pill:has(.spin) {
+  opacity: 1;
+  --words: 0;
+}
+:root .connect-card .cc-pill > span {
+  opacity: var(--words, 1);
+}
+:root .connect-card[data-unsure] .cc-pill {
+  visibility: hidden;
+}
+@media (hover: hover) {
+  :root .connect-card .cc-pill:not([aria-disabled], .quiet):hover {
+    background-color: color-mix(in srgb, var(--text) 86%, var(--bg));
+  }
+  :root .connect-card .cc-pill.quiet:not([aria-disabled]):hover {
+    background-color: #404040;
+  }
+  :root[data-theme='light'] .connect-card .cc-pill.quiet:not([aria-disabled]):hover {
+    background-color: #d0d0d0;
+  }
+}
+:root .connect-card .cc-pill:not([aria-disabled]):active {
+  filter: brightness(0.86);
+  transition: none;
+}
+
+/* Narrow cards let the second line wrap inside the same height. */
+@container (max-width: 380px) {
+  :root .connect-card .cc-words small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: 14px;
+    line-height: 17px;
+    white-space: normal;
+    text-wrap: pretty;
+  }
+}
+@media (max-width: 699px) {
+  :root .connect-card {
+    padding: 0 14px;
+    border-radius: 24px;
+  }
+  :root .connect-card .cc-pill {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .connect-card .cc-pill {
+    transition: none;
+  }
+}

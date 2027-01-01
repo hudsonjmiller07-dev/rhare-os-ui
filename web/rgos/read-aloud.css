@@ -1,0 +1,45 @@
+.aloud-player {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  color: var(--text);
+  padding: 5px 6px 5px 15px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  margin: 0 0 7px;
+  font-size: 13px;
+}
+.aloud-info,
+.aloud-player [role='alert'] {
+  margin: 0 6px 0 11px;
+  flex: 1;
+  min-width: 0;
+}
+.aloud-info > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.aloud-info strong {
+  font-weight: 550;
+}
+.aloud-info :is(small, span) {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.aloud-player button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
+  border-radius: 50%;
+}
+.aloud-player button:is(:hover, :focus-visible) {
+  background: var(--hover);
+}

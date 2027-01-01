@@ -1,0 +1,9 @@
+{
+  "palette": ["lagoon", "orchid", "tangerine", "lemon", "rose", "mint", "cobalt", "ember", "midnight", "pearl", "copper", "jade", "graphite", "aurora", "sand", "iris"],
+  "shell": ["capsule", "box", "cat", "dome", "bubble", "bear", "bunny", "headset", "armor", "retro", "fox", "panda", "frog"],
+  "eyes": ["bright", "happy", "star", "wink", "focused", "heart", "curious", "sleepy", "visor", "pixel", "rings", "arrows"],
+  "crown": ["beacon", "sprout", "halo", "wings", "none", "tiara", "flower", "satellite", "fin", "antenna"],
+  "mouth": ["smile", "flat", "surprised", "wave", "none", "grin", "speaker"],
+  "badge": ["heart", "bolt", "star", "diamond", "moon", "plus", "signal", "code"],
+  "pattern": ["sparkles", "sun", "stripes", "bubbles", "plain", "grid", "orbit", "rays", "stars"]
+}

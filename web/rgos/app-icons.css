@@ -1,0 +1,39 @@
+.ca-app-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  box-shadow: 0 0 0 1px #80808026 inset;
+  color: #7046e7;
+  background: #f1edff;
+}
+.ca-app-icon.red {
+  color: #c8373f;
+  background: #ffeef0;
+}
+.ca-app-icon.indigo {
+  color: #4c4bba;
+  background: #eeefff;
+}
+.ca-app-icon.coral {
+  color: #bd3154;
+  background: #ffe7ef;
+}
+.ca-app-icon.green {
+  color: #087749;
+  background: #e1f8ed;
+}
+.ca-app-icon.blue {
+  color: #2565cf;
+  background: #e5f1ff;
+}
+.ca-app-icon.amber {
+  color: #a65b00;
+  background: #fff2d4;
+}
+.ca-app-icon.gray {
+  color: #303038;
+  background: #f4f5f8;
+}

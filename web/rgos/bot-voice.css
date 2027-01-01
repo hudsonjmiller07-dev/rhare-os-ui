@@ -1,0 +1,54 @@
+.bot-voice-list {
+  background: var(--surface);
+  border-radius: 14px;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+}
+.bot-voice .dt-heading button {
+  min-height: 32px;
+  gap: 5px;
+}
+.bot-voice-list label {
+  display: flex;
+  min-height: 47px;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.bot-voice-list label + label {
+  border-top: 1px solid var(--border);
+}
+.bot-voice-list select {
+  min-width: 0;
+  max-width: 74%;
+  color: var(--text);
+  font: inherit;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  border-radius: 9px;
+  padding: 6px;
+  min-height: 34px;
+  text-overflow: ellipsis;
+}
+.bot-voice p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 8px 1px 0;
+  line-height: 1.45;
+}
+.bot-voice p[role='alert'] {
+  color: var(--danger);
+}
+@media (pointer: coarse) {
+  .bot-voice-list select {
+    font-size: 16px;
+    min-height: 42px;
+  }
+  .bot-voice-list label {
+    min-height: 52px;
+  }
+  .bot-voice .dt-heading button {
+    min-height: 42px;
+  }
+}

@@ -1,0 +1,214 @@
+/* The phone's chat list and chat, measured against the reference at 402 points
+   wide. Loaded last, so it only corrects what the earlier sheets set. */
+@media (max-width: 699px) {
+  :root {
+    --pm-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='19.9' cy='19.7' r='6.2'/%3E%3Cpath d='m24.3 24.1 4.7 4.7'/%3E%3C/svg%3E");
+    --pm-filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M14.1 15.3h15.8M17.2 21.5h9.6M21 27.7h2'/%3E%3C/svg%3E");
+    --pm-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.3 8.2 3 2.9 5.4-7.1'/%3E%3C/svg%3E");
+    --pm-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m11 14 5 5 5-5'/%3E%3C/svg%3E");
+  }
+  /* Glass: light catches the top and bottom edge and never the sides. */
+  :root[data-theme='dark'] {
+    --pm-rim:
+      inset 0 1px 0 rgb(255 255 255/0.15), inset 0 -1px 0 rgb(255 255 255/0.15),
+      inset 0 4px 4px -3px rgb(255 255 255/0.06), inset 0 -4px 4px -3px rgb(255 255 255/0.06);
+    --pm-rim-chat:
+      inset 0 1px 0 rgb(255 255 255/0.12), inset 0 -1px 0 rgb(255 255 255/0.12),
+      inset 0 4px 4px -3px rgb(255 255 255/0.05), inset 0 -4px 4px -3px rgb(255 255 255/0.05);
+  }
+
+  /* Chat list */
+  :root .expanded .sb-top {
+    padding-right: 18px;
+  }
+  :root .expanded .rail-list {
+    padding-right: 12px;
+  }
+  :root .sb-foot {
+    padding-right: 12px;
+  }
+  :root[data-theme='dark'] .expanded :is(.sb-round, .sb-apps) {
+    box-shadow: var(--pm-rim);
+  }
+  /* The owner's apps in the pill, as small as the tiles beside them. */
+  :root .sb-apps .ca-app-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    box-shadow: none;
+  }
+  :root .sb-apps .ca-app-icon > svg {
+    width: 12px;
+    height: 12px;
+  }
+  :root .sb-apps .ca-app-icon > img {
+    padding: 2px;
+  }
+  /* The search field has the same glass edge as the round buttons. */
+  :root[data-theme='dark'] .finder .finder-bar::before,
+  :root[data-theme='dark'] .finder .finder-bar .icon {
+    box-shadow: var(--pm-rim);
+  }
+  :root .expanded :is(.sb-search, [aria-label='Filter bots']) > svg {
+    display: none;
+  }
+  :root .expanded :is(.sb-search, [aria-label='Filter bots'])::before {
+    content: '';
+    width: 44px;
+    height: 44px;
+    background: currentColor;
+    -webkit-mask: var(--pm-search) center / 44px 44px no-repeat;
+    mask: var(--pm-search) center / 44px 44px no-repeat;
+  }
+  /* Swap the icon and fill together, and keep them inverted during a press. */
+  :root .expanded .sb-round[aria-label='Filter bots'] {
+    transition-property: opacity;
+  }
+  :root .workspace .sb-round[data-active]:active {
+    background: color-mix(in srgb, var(--text) 80%, var(--bg));
+  }
+  :root .expanded .sb-round[aria-label='Filter bots']::before {
+    -webkit-mask-image: var(--pm-filter);
+    mask-image: var(--pm-filter);
+  }
+  :root .expanded .sb-new svg {
+    width: 25px;
+    height: 25px;
+    stroke-width: 1.85;
+  }
+
+  /* The chat beside the open list fades toward its own color, and its shadow
+     falls on the list. Both ride on layers that only move. */
+  :root[data-theme='dark'] .drawer-scrim {
+    background: rgb(22 22 22/0.36);
+  }
+  :root[data-theme='dark'] .workspace:is(.drawer-open, [data-moving]) > main {
+    box-shadow: -2px 0 24px rgb(0 0 0/0.4);
+  }
+
+  /* The filter menu grows out of its button. */
+  :root .menu.sb-filter {
+    transform-origin: calc(100% - 44px) 22px;
+    transition:
+      transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1),
+      opacity 0.16s ease;
+  }
+  :root .menu.sb-filter:is([data-starting-style], [data-ending-style]) {
+    transform: scale(0.3);
+  }
+  :root .sb-filter small {
+    font-size: 13px;
+  }
+  :root[data-theme='dark'] .sb-filter small {
+    color: #7c7c80;
+  }
+  :root[data-theme='dark'] .menu.sb-filter {
+    border-color: transparent;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255/0.1),
+      inset 0 -1px 0 rgb(255 255 255/0.05),
+      0 8px 25px #0003,
+      0 1px 3px #0002;
+  }
+  :root .sb-check svg {
+    display: none;
+  }
+  :root .sb-check > span::before {
+    content: '';
+    display: block;
+    width: 15px;
+    height: 15px;
+    margin-left: -1.5px;
+    background: currentColor;
+    -webkit-mask: var(--pm-check) center / 15px 15px no-repeat;
+    mask: var(--pm-check) center / 15px 15px no-repeat;
+  }
+
+  /* Chat: what scrolls under the name is blurred and dimmed evenly, then let go. */
+  :root .chat-head::before {
+    inset: 0 0 30px;
+    background: color-mix(in srgb, var(--bg) 68%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask: linear-gradient(#000 calc(var(--edge-top) + 22px), transparent);
+    mask: linear-gradient(#000 calc(var(--edge-top) + 22px), transparent);
+  }
+  :root[data-theme='dark'] .chat-head .head-end .icon,
+  :root[data-theme='dark'] .chat-head .head-end .icon:not(:hover, [data-popup-open]),
+  :root[data-theme='dark'] .chat-head .icon {
+    border-width: 0;
+    box-shadow: var(--pm-rim-chat);
+  }
+  :root .chat-head .chat-back svg path {
+    stroke-width: 1.5;
+  }
+  :root .who strong {
+    padding: 7.5px 16px;
+  }
+  :root[data-theme='dark'] .chat-head .who .who-toggle strong {
+    background-color: rgb(80 80 80/0.9);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255/0.1),
+      inset 0 -1px 0 rgb(255 255 255/0.06);
+  }
+  :root .turn > .day {
+    font-size: 13px;
+  }
+
+  /* Message box */
+  :root[data-theme='dark'] .send-area .composer::before {
+    background: #333333;
+    border-width: 0;
+    box-shadow: var(--pm-rim-chat);
+  }
+  :root[data-theme='dark'] .send-area .composer .voice:not(.recording) {
+    background: #333333;
+    border-width: 0;
+    box-shadow: var(--pm-rim-chat);
+  }
+  :root[data-theme='dark'] .composer textarea::placeholder {
+    color: #707072;
+  }
+  :root[data-theme='dark'] .send-area .composer button.compose-circle:not(.send, .voice) {
+    color: #b2b2b6;
+  }
+  :root[data-theme='dark'] .send-area .composer button.note-button:not(.send, .voice) {
+    color: #a2a2a6;
+  }
+  :root .composer .compose-circle:not(.send, .voice) > .lucide-plus {
+    stroke-width: 1.9;
+  }
+
+  :root[data-theme='dark'] .menu.plus-menu {
+    background: linear-gradient(rgb(58 58 58/0.9), rgb(74 74 74/0.92));
+  }
+
+  /* Back to the latest message: a small glass circle over the message box. */
+  :root .send-area > .jump {
+    bottom: calc(100% + 18px);
+    border-width: 0;
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      var(--raise);
+  }
+  :root[data-theme='dark'] .send-area > .jump {
+    background: #3a3a3a;
+    box-shadow:
+      var(--pm-rim-chat),
+      0 2px 10px rgb(0 0 0/0.25);
+  }
+  :root .send-area > .jump > svg {
+    display: none;
+  }
+  :root .send-area > .jump::before {
+    content: '';
+    /* A full 44 to press: the mask hides the paint, never the touch. */
+    width: 44px;
+    height: 44px;
+    margin: -6px;
+    flex: none;
+    background: currentColor;
+    -webkit-mask: var(--pm-down) center / 32px 32px no-repeat;
+    mask: var(--pm-down) center / 32px 32px no-repeat;
+  }
+}

@@ -1,0 +1,74 @@
+.composer:has(.file-drop) {
+  position: relative;
+  border-color: transparent;
+}
+.file-drop {
+  pointer-events: none;
+  position: absolute;
+  inset: -1px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  background: color-mix(in srgb, var(--sender) 14%, var(--surface));
+  border: 2px dashed var(--sender-focus);
+  color: var(--text);
+  border-radius: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.file-drop svg {
+  flex: none;
+  color: var(--sender-focus);
+}
+.file-drop span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.image-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.image-actions .iq-action {
+  min-height: 42px;
+}
+.image-actions .iq-action span {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.image-actions select {
+  -webkit-appearance: menulist-button;
+  height: 42px;
+  color: var(--text);
+  font-size: 14px;
+  background: var(--surface);
+  border-radius: 18px;
+  margin: 0 3px 6px;
+  min-height: 42px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+}
+@media (pointer: coarse) {
+  .image-actions select {
+    font-size: 16px;
+  }
+}
+@container (max-width: 385px) {
+  .image-actions {
+    flex-wrap: nowrap;
+  }
+  .image-actions .iq-action {
+    padding-inline: 9px;
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+  }
+  .image-actions .iq-action:has(+ select) .lucide-chevron-right {
+    display: none;
+  }
+}

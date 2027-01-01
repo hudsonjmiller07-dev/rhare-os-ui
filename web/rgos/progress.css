@@ -1,0 +1,206 @@
+.turn .theirs.is-typing .bubble {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  max-width: 100%;
+}
+button.working.live-task {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 5px 8px 5px 0;
+  max-width: 100%;
+  min-height: 40px;
+  border-radius: 18px;
+  color: var(--muted);
+}
+@media (pointer: coarse) {
+  button.working.live-task {
+    min-height: 44px;
+  }
+}
+.live-task .task-pulse {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.live-task .task-pulse i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: typing-hop 1.2s ease-in-out infinite;
+}
+.live-task .task-pulse i:nth-child(2) {
+  animation-delay: 140ms;
+}
+.live-task .task-pulse i:nth-child(3) {
+  animation-delay: 280ms;
+}
+@keyframes typing-hop {
+  0%,
+  48%,
+  100% {
+    transform: translateY(1px);
+    opacity: 0.48;
+  }
+  24% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+.live-task:hover {
+  color: var(--text);
+}
+.live-task small {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.composer button.compose-circle:is(.note-button, .call-button) {
+  background: transparent;
+  color: var(--text);
+  border-color: transparent;
+  flex: none;
+}
+.composer button.compose-circle:is(.note-button, .call-button):hover {
+  background: var(--hover);
+}
+.send-area {
+  container-type: inline-size;
+  min-width: 0;
+}
+@container (max-width: 544px) {
+  .send-area .composer {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    border-radius: 21px;
+    padding: 7px;
+  }
+  .send-area .composer textarea {
+    order: -1;
+    flex: 1 0 100%;
+    width: 100%;
+    padding-inline: 8px;
+    max-height: 22dvh;
+  }
+  .send-area .composer .chip {
+    min-height: 40px;
+  }
+  .send-area .composer .note-button {
+    margin-left: auto;
+  }
+  .send-area .composer:not(:has(.note-button)) :is(.voice, .send) {
+    margin-left: auto;
+  }
+  .send-area .composer .compose-circle {
+    height: 42px;
+    width: 42px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .working.live-task .task-pulse i {
+    animation: none;
+  }
+}
+
+/* Short windows still need room to scroll files, replies and task controls. */
+@media (max-height: 440px) {
+  .chat .send-area {
+    max-height: calc(100% - 118px - env(safe-area-inset-top));
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  .send-area > button.jump {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .send-area .composer textarea {
+    max-height: 42px;
+  }
+  @container (min-width: 440px) {
+    .send-area .composer {
+      flex-wrap: nowrap;
+    }
+    .send-area .composer textarea {
+      flex: 1;
+      order: 0;
+      width: auto;
+    }
+  }
+}
+
+/* Available chat width can be smaller than a tablet's viewport when the
+   roster is expanded. Keep a usable input next to the group controls. */
+@container (max-width: 616px) {
+  .send-area .composer .recipient span:not(.avatar),
+  .send-area .composer .recipient ~ .select-model span:not(.auto-mark) {
+    display: none;
+  }
+  .send-area .composer .chip {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+}
+@container (max-width: 460px) {
+  .send-area .composer .select-model span:not(.auto-mark) {
+    display: none;
+  }
+}
+@container (max-width: 325px) {
+  .send-area .composer {
+    padding-inline: 5px;
+    gap: 2px;
+  }
+  .send-area .composer .compose-circle {
+    width: clamp(32px, 14cqi, 42px);
+    height: clamp(32px, 14cqi, 42px);
+  }
+  .send-area .composer .chip {
+    padding-inline: 3px;
+  }
+}
+
+.live-answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+  padding-top: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+}
+.live-answer::after {
+  content: '';
+  display: inline-block;
+  margin-left: 3px;
+  height: 0.94em;
+  width: 2px;
+  border-radius: 1px;
+  vertical-align: -0.1em;
+  background: var(--sender-focus, var(--blue));
+}
+.typing-tools {
+  display: flex;
+  color: var(--muted);
+  opacity: 0;
+}
+.typing-tools .icon {
+  width: 30px;
+  height: 30px;
+}
+.is-typing:hover .typing-tools,
+.typing-tools:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  .typing-tools {
+    opacity: 0.75;
+    margin-left: auto;
+  }
+}
+.theirs.is-typing .bubble {
+  min-width: 0;
+}

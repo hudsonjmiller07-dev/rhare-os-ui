@@ -1,0 +1,1156 @@
+/* Rhare OS layout: shell. Loaded after theme.css. */
+:root {
+  --drawer: min(79.6vw, 360px);
+  --sb-row: #202020;
+  --sb-round: #1f1f1f;
+  --sb-ring: #323232;
+  --sb-line: #202020;
+}
+:root[data-theme='light'] {
+  --sb-row: #e3e3e3;
+  --sb-round: #ffffff;
+  --sb-ring: #dadada;
+  --sb-line: #dedede;
+}
+
+/* Give Retry a row of its own while the workspace stays open. */
+#root:has(> button.connection + .workspace) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+}
+#root > button.connection:has(+ .workspace) {
+  position: static;
+  transform: none;
+  justify-self: center;
+  margin-top: env(safe-area-inset-top);
+}
+#root > button.connection + .workspace {
+  height: 100%;
+}
+
+:root .roster {
+  border-right-color: var(--sb-line);
+  outline: 0;
+}
+
+/* Compact sidebar: 88 wide, characters on top, bare icons above the owner */
+@media (min-width: 700px) {
+  :root .workspace:not(.expanded) {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  :root .workspace:not(.expanded):is(:has(> .details-pane), :has(> .pg-side)) {
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+  }
+}
+:root .workspace:not(.expanded) .sb-top {
+  height: 48px;
+}
+:root .workspace:not(.expanded) .rail-list {
+  padding: 0 0 40px;
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 28px);
+  mask-image: linear-gradient(to top, transparent, #000 28px);
+  scrollbar-width: none;
+}
+:root .workspace:not(.expanded) .chat-link {
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 4px;
+  border-radius: 14px;
+}
+:root .workspace:not(.expanded) .rail-sep {
+  width: 56px;
+  height: 1px;
+  margin: 16px auto;
+  background: var(--sb-line);
+}
+:root .workspace:not(.expanded) .chat-link:is(:hover, [aria-current]) {
+  background: var(--sb-row);
+  box-shadow: none;
+}
+:root .workspace:not(.expanded) .sb-foot {
+  flex-direction: column;
+  gap: 0;
+  padding: 0 0 16px;
+}
+:root .workspace:not(.expanded) .sb-foot > :is(.sb-toggle, .sb-round) {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--muted);
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+}
+:root .workspace:not(.expanded) .sb-foot > :is(.sb-toggle, .sb-round):is(:hover, :active) {
+  color: var(--text);
+}
+:root .workspace:not(.expanded) .sb-foot > :is(.sb-toggle, .sb-round) svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+:root .workspace:not(.expanded) .sb-foot > .sb-toggle svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.3;
+}
+:root .workspace:not(.expanded) .sb-foot > .sb-new svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+:root .workspace:not(.expanded) .sb-profile {
+  flex: none;
+  width: 36px;
+  margin-top: 10px;
+}
+:root .workspace:not(.expanded) .sb-profile > span:last-child {
+  display: none;
+}
+/* Hairlines on a sharp screen */
+@media (min-width: 700px) and (min-resolution: 2dppx) {
+  :root .roster {
+    border-right-width: 0.5px;
+  }
+  :root .sb-round {
+    box-shadow: inset 0 0 0 0.5px var(--sb-ring);
+  }
+  :root .menu.menu.sb-menu.sb-menu [role='separator'] {
+    height: 0.5px;
+    margin-block: 5px;
+  }
+  :root[data-theme='dark'] .menu.menu.sb-menu [role='separator'] {
+    background: #3a3a3a;
+  }
+}
+/* Opening and closing slides. Contents keep their final width meanwhile. */
+@media (min-width: 761px) {
+  :root .roster {
+    overflow: clip;
+  }
+  :root .workspace:not(.expanded) > .roster > * {
+    width: 87px;
+  }
+  :root .workspace.expanded > .roster > * {
+    width: 239px;
+  }
+}
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  :root .workspace {
+    transition: grid-template-columns 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* A phone on its side: keep clear of the camera and the rounded corners. */
+@media (min-width: 700px) {
+  :root .workspace {
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    background: linear-gradient(var(--rail) 0 0) 0 / env(safe-area-inset-left) 100% no-repeat;
+  }
+}
+
+/* Bare panel icon beside Search. It keeps its place and shows with the pointer. */
+:root .sb-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+:root .sb-toggle:hover {
+  color: var(--text);
+}
+:root .sb-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+@media (hover: hover) {
+  :root .expanded .sb-toggle {
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  :root .roster:hover .sb-toggle,
+  :root .sb-toggle:focus-visible {
+    opacity: 1;
+  }
+}
+@media (pointer: coarse) {
+  :root .sb-toggle {
+    position: relative;
+  }
+  :root .sb-toggle::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+}
+
+/* Open sidebar */
+:root .workspace.expanded {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+:root .workspace.expanded:has(> .details-pane),
+:root .workspace.expanded:has(> .pg-side) {
+  grid-template-columns: 240px minmax(0, 1fr) auto;
+}
+:root .expanded .sb-top {
+  height: 60px;
+  padding: 0 11.5px 0 20px;
+  gap: 10px;
+  justify-content: flex-end;
+}
+:root .sb-mark {
+  height: 24px;
+  margin-right: auto;
+  color: var(--text);
+}
+:root[data-mac] .sb-mark {
+  display: none;
+}
+:root .sb-round {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--sb-round);
+  box-shadow: inset 0 0 0 1px var(--sb-ring);
+}
+:root .sb-round svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+:root .sb-new svg {
+  width: 20px;
+  height: 20px;
+}
+:root :is(.sb-round, .sb-apps):is(:hover, [data-popup-open]) {
+  background: var(--hover);
+}
+:root .rail-list {
+  --fade: 35px;
+  padding: 8px 0 calc(var(--fade) + 12px);
+  -webkit-mask-image: linear-gradient(to top, transparent 12px, #000 calc(var(--fade) + 12px));
+  mask-image: linear-gradient(to top, transparent 12px, #000 calc(var(--fade) + 12px));
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+:root .expanded .rail-list {
+  padding-inline: 12px;
+}
+:root .rail-list:hover {
+  scrollbar-color: var(--line) transparent;
+}
+:root .expanded .chat-link {
+  height: 54px;
+  gap: 10px;
+  padding: 0 10px 0 8px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+}
+:root .expanded .chat-link:hover {
+  background: var(--sb-row);
+}
+:root .expanded .chat-link[aria-current] {
+  background: var(--sb-row);
+  box-shadow: none;
+}
+:root .expanded .chat-link:focus-visible {
+  outline-offset: -2px;
+}
+:root .expanded .rail-text {
+  display: block;
+  line-height: 20px;
+}
+:root .expanded .rail-text strong,
+:root .expanded .rail-text small {
+  display: block;
+  font-weight: 400;
+}
+:root .expanded .chat-link[data-unread] .rail-text strong {
+  font-weight: 500;
+}
+:root .expanded .rail-text small {
+  padding: 0;
+  line-height: 18px;
+}
+:root .expanded .rail-text time,
+:root .roster .portrait .pinned {
+  display: none;
+}
+/* Characters stand on the sidebar itself instead of inside a disc. */
+:root .roster .bot-glyph {
+  overflow: visible !important;
+  background: transparent !important;
+}
+:root .roster .bot-glyph svg {
+  width: 100%;
+  height: 100%;
+}
+/* Something new to read. */
+:root .dot {
+  background: #7eaef8;
+}
+:root[data-theme='light'] .dot {
+  background: var(--accent);
+}
+:root .expanded .row-dot {
+  order: 1;
+  margin-left: auto;
+}
+:root .expanded .roster-more {
+  top: 10px;
+  right: 8px;
+  background: var(--sb-row);
+}
+/* Right click or long press opens the menu. The button is for the keyboard. */
+:root .roster .roster-row .roster-more {
+  opacity: 0;
+  pointer-events: none;
+}
+:root .roster .roster-row .roster-more:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+:root .roster [data-quiet] {
+  outline: 0;
+}
+/* Beside the owner's photo, each bot is cut out of the one behind it. */
+:root .roster .mosaic.count-4:has(> .owner-face) .bot-character-art > path {
+  stroke: var(--behind);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+/* Group members nearly touch. */
+:root .roster .mosaic .avatar {
+  scale: 1.12;
+}
+:root .expanded .rs-hidden {
+  border-top-color: var(--sb-line);
+}
+:root .expanded .rs-hidden .rs-unhide {
+  top: 10px;
+  right: 44px;
+}
+:root .expanded .rs-hidden .row-dot {
+  margin-right: 66px;
+}
+:root .expanded .rs-hidden .rail-text small {
+  padding-right: 0;
+}
+/* Sections: right click or hold the heading, or use the quiet button beside it. */
+:root .expanded .rs-head {
+  position: relative;
+}
+:root .expanded :is(.rs-toggle, .rs-label) {
+  font-weight: 400;
+}
+:root .expanded .rs-toggle:is(:hover, [data-selected]) {
+  background: none;
+}
+:root .rs-more {
+  opacity: 0;
+  color: var(--muted);
+  background: none;
+  box-shadow: none;
+}
+:root .rs-more:hover {
+  color: var(--text);
+}
+:root .expanded .rs-more {
+  position: absolute;
+  inset: 0 0 0 auto;
+}
+:root .expanded .rs-head:is(:hover, :has(> .rs-more:is(:focus-visible, [data-popup-open]))):has(> .rs-more) small {
+  opacity: 0;
+}
+:root .rs-head:hover .rs-more,
+:root .rs-more:is(:focus-visible, [data-popup-open]) {
+  opacity: 1;
+}
+:root .workspace:not(.expanded) .rs-head {
+  position: relative;
+}
+:root .workspace:not(.expanded) .rs-more {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 20px;
+  height: 20px;
+}
+:root .workspace:not(.expanded) .rs-more:not(:focus-visible, [data-popup-open]) {
+  pointer-events: none;
+}
+:root .workspace:not(.expanded) .rs-head:hover .rs-more:not(:focus-visible, [data-popup-open]) {
+  opacity: 0;
+}
+:root .sb-none {
+  padding: 28px 12px;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
+}
+:root .sb-none .pill {
+  min-height: 44px;
+  margin: 12px auto 0;
+}
+
+/* Pinned chats: large centered tiles */
+@media (min-width: 700px) {
+  /* A scrollbar that takes up room must not squeeze the rows. */
+  :root .expanded .rail-list > * {
+    width: 215px;
+  }
+  :root .rs-pins .portrait {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :root .expanded .rs-pins {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 4px;
+    margin: 2px 0 18px;
+  }
+  :root .rs-pins .rs-label {
+    display: none;
+  }
+  :root .rs-pins .chat-link {
+    flex-direction: column;
+    justify-content: flex-start;
+    width: 95px;
+    height: 92px;
+    gap: 2px;
+    padding: 5px 8px 0;
+    border-radius: 12px;
+    margin: 0;
+  }
+  :root .rs-pins .rail-text {
+    flex: none;
+    width: 100%;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+  }
+  :root .rs-pins .rail-text small {
+    display: none;
+  }
+  :root .roster .portrait .dot {
+    inset: auto 0 0 auto;
+    width: 9px;
+    height: 9px;
+    box-shadow: 0 0 0 2px var(--rail);
+  }
+  :root .expanded .rs-pins .portrait .dot {
+    inset: auto 4px 5px auto;
+    width: 10px;
+    height: 10px;
+  }
+  :root .chat-link:is(:hover, [aria-current]) .portrait .dot {
+    box-shadow: 0 0 0 2px var(--sb-row);
+  }
+  /* Two marks never share a corner. */
+  :root .roster .portrait:has(> :is(.asks, .paused, .queued, .failed)) .dot {
+    inset: 0 0 auto auto;
+  }
+  :root .expanded .chat-link:not(.rs-pins *) .rail-text small {
+    position: relative;
+    top: 1px;
+  }
+  /* The characters fill their place to the edge. */
+  :root .expanded .portrait > .bot-character {
+    scale: 1.06;
+  }
+  :root .workspace:not(.expanded) .portrait > .bot-character {
+    scale: 1.1;
+  }
+  :root .expanded .rs-pins .portrait > .bot-character {
+    scale: 1.09;
+  }
+  :root .expanded .rs-pins .roster-more {
+    top: 2px;
+    right: 2px;
+    width: 26px;
+    height: 26px;
+  }
+}
+
+@media (min-width: 700px) and (hover: hover) {
+  :root .rs-pins .chat-link:hover .portrait {
+    transform: rotate(-6deg) scale(1.06);
+  }
+}
+:root .tile-card {
+  position: fixed;
+  z-index: 60;
+  width: 258px;
+  padding: 10px 12px 11px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  animation: tile-card 0.14s ease-out;
+}
+:root .tile-card strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+:root .tile-card strong > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:root .tile-card .bot-glyph {
+  overflow: visible !important;
+  background: transparent !important;
+}
+:root .tile-card p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+/* A working bot: its character draws together into three dots, small to big,
+   and the swell moves along them. The size comes from the character. */
+:root .portrait > :is(.avatar, .mosaic) {
+  transition:
+    scale 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s;
+}
+:root .workspace .roster .portrait[data-working] > :is(.avatar, .mosaic) {
+  scale: 0.3;
+  opacity: 0;
+}
+:root .busy-dots {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.055em;
+  line-height: 0;
+  animation: busy-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root .busy-dots b {
+  width: 0.29em;
+  height: 0.29em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+  scale: 0.8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .busy-dots b {
+    animation: busy-dot 1.2s ease-in-out infinite;
+  }
+  :root .busy-dots b:nth-child(2) {
+    animation-delay: 0.16s;
+  }
+  :root .busy-dots b:nth-child(3) {
+    animation-delay: 0.32s;
+  }
+}
+@keyframes busy-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+@keyframes busy-dot {
+  0%, 60%, 100% {
+    opacity: 0.6;
+    scale: 0.8;
+    translate: 0 0;
+  }
+  30% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 -13%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .portrait > :is(.avatar, .mosaic) {
+    transition: none;
+  }
+}
+@keyframes tile-card {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+
+/* Labels for icon buttons, on hover */
+:root .hover-label {
+  position: fixed;
+  inset: auto;
+  z-index: 90;
+  display: grid;
+  align-items: center;
+  column-gap: 9px;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  min-height: 30px;
+  margin: 0;
+  padding: 4px 10px;
+  border: 1px solid #303030;
+  border-radius: 10px;
+  color: #e8e8e8;
+  background: #1f1f1f;
+  box-shadow: 0 4px 14px #0003;
+  font-size: 13.5px;
+  line-height: 20px;
+  pointer-events: none;
+  animation: hover-label 0.1s ease-out;
+}
+:root[data-theme='light'] .hover-label {
+  color: var(--text);
+  border-color: var(--line);
+  background: var(--panel);
+}
+:root .hover-label:has(.hover-label-keys) {
+  grid-template-columns: auto auto;
+}
+:root .hover-label-text {
+  overflow-wrap: anywhere;
+}
+:root .hover-label-detail {
+  grid-column: 1/-1;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 17px;
+}
+:root .hover-label-keys {
+  display: flex;
+  gap: 4px;
+}
+:root .hover-label-keys > span {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  color: #b4b4b4;
+  background: #333;
+  font-size: 11px;
+  line-height: 1;
+}
+:root[data-theme='light'] .hover-label-keys > span {
+  color: var(--muted);
+  background: var(--chip);
+}
+@keyframes hover-label {
+  from {
+    opacity: 0;
+  }
+}
+:root .rail-tool:is(:hover, :focus-visible):after {
+  content: none;
+}
+
+/* Owner row */
+:root .sb-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 19.5px max(16px, env(safe-area-inset-bottom)) 20px;
+}
+:root .sb-profile {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  height: 36px;
+  font-size: 14px;
+  text-align: left;
+  border-radius: 18px;
+}
+:root .sb-profile > span:last-child {
+  position: relative;
+  top: 1px;
+  overflow: var(--name-overflow, hidden);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:root .sb-menu {
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 16px;
+}
+:root .sb-owner {
+  width: 230px;
+  border-radius: 18px;
+}
+:root .sb-menu [role='menuitem'] {
+  min-height: 34px;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+:root .sb-menu [role='menuitem'] > svg {
+  width: 16px;
+  height: 16px;
+}
+:root .sb-more {
+  min-width: 181px;
+}
+/* Menus are complete on their very first frame. Only closing fades. */
+@media (min-width: 700px) {
+  :root .menu.sb-menu[data-starting-style] {
+    opacity: 1;
+    transform: none;
+  }
+}
+:root .sb-menu [role='separator'] {
+  margin: 5px 8px 4px;
+}
+@media (min-width: 700px) {
+  :root .rs-chat-menu.sb-menu {
+    min-width: 198px;
+    padding: 8px 6px;
+    border-radius: 18px;
+  }
+  :root .sb-menu.sb-menu [role='menuitem'] {
+    gap: 9.5px;
+  }
+  :root .rs-section-menu.sb-menu {
+    min-width: 160px;
+  }
+  :root .sb-menu.sb-menu [role='menuitem'] > svg:first-child {
+    width: 15px;
+    height: 15px;
+    margin-left: 2px;
+  }
+  :root .workspace .sb-search svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+:root .sb-menu.sb-menu [role='menuitem'].rs-delete-bot,
+:root .sb-menu.sb-menu [role='menuitem'].rs-delete-bot > svg {
+  color: #e0605f;
+}
+/* A little lighter on the hover fill, so it stays easy to read. */
+:root .sb-menu.sb-menu [role='menuitem'].rs-delete-bot[data-highlighted],
+:root .sb-menu.sb-menu [role='menuitem'].rs-delete-bot[data-highlighted] > svg {
+  color: #ec7a78;
+}
+:root[data-theme='light'] .sb-menu.sb-menu [role='menuitem'].rs-delete-bot,
+:root[data-theme='light'] .sb-menu.sb-menu [role='menuitem'].rs-delete-bot > svg {
+  color: var(--danger);
+}
+:root[data-theme='light'] .sb-menu.sb-menu [role='menuitem'].rs-delete-bot:active,
+:root[data-theme='light'] .sb-menu.sb-menu [role='menuitem'].rs-delete-bot:active > svg {
+  color: #9c1c1c;
+}
+:root .sb-menu .trailing {
+  margin-left: auto;
+  color: var(--muted);
+  font: inherit;
+}
+
+:root[data-theme='dark'] .sb-owner .trailing {
+  color: #a0a0a0;
+}
+:root[data-theme='dark'] .sb-owner svg.trailing {
+  color: #8a8a8a;
+}
+
+/* Phones: the chat list sits under the chat, which slides aside. */
+@media (max-width: 699px) {
+  :root {
+    --sb-row: #303032;
+    --sb-round: #2d2d2d;
+    --sb-ring: #404040;
+  }
+  :root[data-theme='light'] {
+    --sb-row: #e0e0e0;
+    --sb-round: #ffffff;
+    --sb-ring: #dadada;
+  }
+  :root .workspace,
+  :root .workspace.expanded {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    background: var(--rail);
+  }
+  :root .mobile-only {
+    display: inline-flex;
+  }
+  :root .workspace > main {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    background: var(--bg);
+  }
+  :root .workspace > .intro {
+    justify-content: center;
+    padding: 20px;
+  }
+  :root .workspace > .roster,
+  :root .viewing > .roster {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: flex;
+    width: var(--drawer);
+    height: auto;
+    padding-top: 0;
+    background: var(--rail);
+    visibility: hidden;
+  }
+  :root .workspace:is(.drawer-open, [data-moving]) > .roster {
+    visibility: visible;
+  }
+  :root .workspace:is(.drawer-open, [data-moving]) > main {
+    border-radius: 60px;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px rgb(255 255 255/0.06),
+      -3px 0 12px rgb(0 0 0/0.25);
+    will-change: transform;
+  }
+  :root .drawer-open > main,
+  :root .drawer-open > .drawer-scrim {
+    transform: translate3d(var(--drawer), 0, 0);
+  }
+  :root .drawer-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    border-radius: 60px;
+    background: rgb(0 0 0/0.25);
+    opacity: 0;
+    visibility: hidden;
+    transition: none;
+    will-change: transform, opacity;
+  }
+  :root[data-theme='light'] .workspace:is(.drawer-open, [data-moving]) > main {
+    box-shadow: -3px 0 12px rgb(0 0 0/0.08);
+  }
+  :root[data-theme='light'] .drawer-scrim {
+    background: rgb(0 0 0/0.11);
+  }
+  :root .workspace:is(.drawer-open, [data-moving]) > .drawer-scrim {
+    visibility: visible;
+  }
+  :root .drawer-open > .drawer-scrim {
+    opacity: 1;
+  }
+  :root .drawer-scrim:focus-visible {
+    outline-offset: -4px;
+  }
+  /* Let a sideways swipe reach the drawer while up and down stay native. */
+  :root .workspace > main,
+  :root .workspace > main .stream,
+  :root .drawer-scrim,
+  :root .rail-list {
+    touch-action: pan-y pinch-zoom;
+  }
+
+  :root .expanded .sb-top {
+    height: auto;
+    padding: max(12px, env(safe-area-inset-top)) 19.5px 10px 18px;
+    gap: 8px;
+  }
+  :root .sb-search {
+    margin-right: auto;
+  }
+  :root .sb-round {
+    width: 44px;
+    height: 44px;
+  }
+  :root .sb-round svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.3;
+  }
+  :root .sb-new svg {
+    width: 24px;
+    height: 24px;
+    stroke-width: 2.1;
+  }
+  :root .expanded .rail-list {
+    --fade: 30px;
+    padding: 8px 13.6px calc(var(--fade) + 12px) 12px;
+    -webkit-mask-image: linear-gradient(to top, transparent -5px, #000 25px);
+    mask-image: linear-gradient(to top, transparent -5px, #000 25px);
+  }
+  :root .expanded .rs-label {
+    padding: 8px;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 20px;
+  }
+  :root .expanded .chat-link {
+    height: 48px;
+    padding: 0 12px 0 8px;
+    gap: 12px;
+    margin: 0;
+    border-radius: 16px;
+  }
+  :root .expanded .chat-link:not([aria-current]):hover {
+    background: transparent;
+  }
+  :root .expanded .chat-link:active,
+  :root .expanded .chat-link:not([aria-current]):active {
+    background: var(--sb-row);
+  }
+  :root .expanded .rail-text {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .expanded .rail-text small {
+    display: none;
+  }
+  /* Names only, except where a bot waits for an answer. */
+  :root .expanded .rail-text small:has(> .asks-you) {
+    display: block;
+    font-size: 14px;
+    line-height: 18px;
+  }
+  :root .expanded .roster-more {
+    top: 6px;
+  }
+  :root .expanded .rs-hidden .rs-unhide {
+    right: 6px;
+  }
+  :root .expanded .rs-hidden .row-dot {
+    margin-right: 32px;
+  }
+  /* A phone has this row at the top of the form. */
+  :root .rb-group {
+    display: none;
+  }
+  /* Hidden chats: one more row at the end of the list. */
+  :root .expanded .rs-hidden .rs-toggle {
+    min-height: 48px;
+    gap: 12px;
+    padding: 0 12px 0 13px;
+    font-size: 17px;
+  }
+  :root .expanded .rs-hidden .rs-toggle > .lucide-eye-off {
+    width: 22px;
+    height: 22px;
+    margin-right: 5px;
+  }
+  :root .expanded .rs-hidden .rs-chevron {
+    order: 1;
+    width: 18px;
+    height: 18px;
+  }
+  :root .expanded .rs-hidden .rs-toggle small {
+    font-size: 15px;
+  }
+  :root .rs-pins::after {
+    content: '';
+    display: block;
+    height: 1px;
+    margin: 8px 10px 8px 9px;
+    background: var(--line);
+  }
+  :root[data-theme='dark'] .rs-pins::after {
+    background: #262626;
+  }
+  :root[data-theme='dark'] .expanded .rs-label {
+    color: #98989c;
+  }
+  :root[data-theme='dark'] .roster .chat-link:not([aria-current]) .mosaic > b {
+    color: #858585;
+  }
+  :root .expanded .rs-toggle,
+  :root .expanded .rs-head .icon {
+    min-height: 44px;
+  }
+  :root .sb-foot {
+    padding: 4px 13.6px max(16px, calc(env(safe-area-inset-bottom) - 4px)) 20px;
+  }
+  :root .sb-profile {
+    height: 44px;
+    gap: 10px;
+    font-size: 17px;
+  }
+  :root .sb-apps {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 78px;
+    height: 38px;
+    padding: 0 13px;
+    border-radius: 19px;
+    background: var(--sb-round);
+    box-shadow: inset 0 0 0 1px var(--sb-ring);
+  }
+  :root .sb-apps::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  :root .sb-apps i {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    min-width: 0;
+    border: 0;
+    border-radius: 5px;
+    color: #1c1c1e;
+    background: #fff;
+    box-shadow: 0 0 0 1.5px var(--sb-round);
+  }
+  :root .sb-apps i + i {
+    margin-left: -4px;
+  }
+  :root[data-theme='light'] .sb-apps i {
+    background: #e6e6e6;
+  }
+  :root .sb-apps svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (max-width: 699px) {
+  :root .sb-menu {
+    min-width: 250px;
+    padding: 8px;
+    border-radius: 28px;
+    background: rgb(48 48 48/0.82);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+  }
+  :root[data-theme='light'] .sb-menu {
+    background: rgb(253 253 253/0.88);
+  }
+  :root .sb-menu [role='menuitem'] {
+    min-height: 46px;
+    gap: 14px;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 17px;
+  }
+  :root .sb-menu [role='menuitem'] > svg {
+    width: 20px;
+    height: 20px;
+  }
+  :root .sb-menu .trailing {
+    font-size: 15px;
+  }
+  :root .rs-chat-menu.sb-menu {
+    border-radius: 28px;
+  }
+  :root .rs-chat-menu.sb-menu [role='menuitem'] > svg {
+    width: 20px;
+    height: 20px;
+  }
+  :root .sb-filter {
+    width: 249px;
+    padding: 7px 8px 8px;
+  }
+  :root .sb-filter [role='menuitemradio'] {
+    display: flex;
+    align-items: center;
+    min-height: 60px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 17px;
+    line-height: 22px;
+    outline: 0;
+    cursor: pointer;
+  }
+  :root .sb-filter [role='menuitemradio']:first-child {
+    min-height: 45px;
+  }
+  :root .sb-filter [role='menuitemradio'][data-highlighted] {
+    background: rgb(255 255 255/0.08);
+  }
+  :root[data-theme='light'] .sb-filter [role='menuitemradio'][data-highlighted] {
+    background: rgb(0 0 0/0.06);
+  }
+  :root .sb-check {
+    width: 22px;
+    flex: none;
+  }
+  :root .sb-check svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 2.6;
+  }
+  :root .sb-filter small {
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 19px;
+  }
+  :root .sb-round[data-active] {
+    color: var(--bg);
+    background: var(--text);
+  }
+}
+
+/* First run */
+:root .welcome h1,
+:root .intro h1 {
+  font-weight: 500;
+  letter-spacing: -0.3px;
+}
+:root .welcome-marks div {
+  border-color: var(--sb-ring);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+:root .welcome-actions .pill {
+  min-height: 44px;
+  padding-inline: 20px;
+}
+
+/* Every press answers on the first frame, without a transition. */
+:root {
+  --sb-press: #3b3b3b;
+}
+:root[data-theme='light'] {
+  --sb-press: #cecece;
+}
+:root .workspace :is(.sb-round, .sb-apps):active,
+:root .workspace.expanded .roster-more:active,
+:root .sb-menu [role='menuitem']:not([data-disabled]):active,
+:root .sb-menu [role='menuitemradio']:not([data-disabled]):active {
+  background: var(--sb-press);
+  transition-duration: 0s;
+}
+:root .expanded .roster-row > .chat-link:active,
+:root .expanded .roster-row > .chat-link[aria-current]:active {
+  background: color-mix(in srgb, var(--sb-row) 70%, var(--sb-press));
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .workspace :is(.sb-round, .sb-apps):active {
+    transform: scale(0.96);
+  }
+}

@@ -1,0 +1,77 @@
+.app-request,
+.app-hint,
+.app-hint button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 9px;
+}
+.app-request,
+.app-hint {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 15px;
+  max-width: 100%;
+  color: var(--text);
+}
+.app-request {
+  margin: 10px 0 2px;
+  padding: 10px;
+  width: min(320px, 100%);
+}
+.app-request > span:nth-child(2),
+.app-hint button:first-child,
+.app-hint button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.app-request strong,
+.app-request small {
+  display: block;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.app-request strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.app-request small {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.app-request > svg,
+.app-hint button > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.app-hint {
+  margin-bottom: 6px;
+  gap: 0;
+}
+.app-hint button {
+  font-size: 13px;
+  font-weight: 550;
+  min-height: 44px;
+  padding: 5px 10px;
+  border-radius: 14px;
+}
+.app-hint button:last-child {
+  justify-content: center;
+  width: 44px;
+}
+.app-hint .ca-app-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.app-hint .ca-app-icon svg {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) {
+  .app-request:hover,
+  .app-hint button:hover {
+    background: color-mix(in srgb, var(--blue) 8%, var(--surface));
+  }
+}

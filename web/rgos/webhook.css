@@ -1,0 +1,67 @@
+.wh-panel {
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.wh-panel .pill {
+  min-height: 40px;
+  white-space: normal;
+}
+.wh-panel .rp-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.wh-panel b {
+  font-weight: 550;
+}
+.wh-field {
+  position: relative;
+}
+.wh-field input {
+  padding-right: 46px;
+  font-family: ui-monospace, monospace;
+}
+.wh-field .icon {
+  position: absolute;
+  top: 26px;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+}
+.wh-field .icon:focus-visible {
+  outline-offset: -3px;
+}
+.wh-secret,
+.wh-review {
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.wh-secret {
+  background: color-mix(in srgb, var(--blue) 6%, var(--surface));
+}
+.wh-secret .rp-input {
+  background: var(--panel);
+}
+.wh-review > div {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wh-example {
+  border-block: 1px solid var(--rp-stroke);
+}
+.wh-example summary {
+  padding-block: 12px;
+  cursor: pointer;
+}
+.wh-example pre {
+  white-space: pre-wrap;
+  padding: 12px;
+  font-size: 13px;
+  background: var(--surface);
+  border-radius: 12px;
+}
+.wh-example[open] {
+  padding-bottom: 12px;
+}

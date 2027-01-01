@@ -1,0 +1,189 @@
+.bp-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 300px);
+  margin: 0 auto;
+  color: var(--text);
+  scroll-margin: 8px 0 78px;
+}
+.bp-preview {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+.bp-preview .avatar:not(.bot-glyph) {
+  background-image: linear-gradient(#ffffff33, #0003);
+  font-size: 20px !important;
+  font-weight: 650;
+}
+.bp-box {
+  --bp-chip: #343434;
+  border: 1px solid #3b3b3b;
+  border-radius: 16px;
+  background: #202020;
+  box-shadow: 0 5px 12px #0002;
+  padding: 0 9px;
+  color: #f3f3f3;
+}
+[data-theme='light'] .bp-box {
+  background: var(--panel);
+  border-color: var(--border);
+  --bp-chip: var(--surface);
+  color: var(--text);
+}
+.bp-actions,
+.bp-buttons {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  gap: 2px;
+}
+.bp-actions {
+  padding: 8px 0;
+  height: 44px;
+  border-bottom: 1px solid var(--bp-chip);
+  color: var(--muted);
+}
+.bp-actions button {
+  padding: 0 8px;
+  height: 28px;
+  border-radius: 14px;
+}
+.bp-actions button:first-child,
+.bp-actions button:hover {
+  background: var(--bp-chip);
+  color: var(--text);
+}
+.bp-actions button:last-child {
+  margin-left: auto;
+}
+.bp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 280px;
+  margin: auto;
+  gap: 10px;
+  padding: 13px 0 8px;
+}
+.bp-faces,
+.bp-palette {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.bp-faces button,
+.bp-palette button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 13px;
+  aspect-ratio: 1;
+}
+.bp-faces button {
+  width: 20%;
+}
+.bp-faces svg {
+  width: 72%;
+  height: auto;
+  transition: transform 130ms;
+}
+.bp-faces button:is(:hover, [aria-pressed='true']) svg {
+  filter: drop-shadow(0 0 2px #0003);
+  transform: scale(1.055);
+}
+.bp-faces button::after {
+  position: absolute;
+  content: '';
+  inset: 9%;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.bp-faces button:is(:hover, [aria-pressed='true'])::after {
+  border-color: color-mix(in srgb, currentColor 23%, transparent);
+}
+.bp-faces button:nth-child(3)::after {
+  transform: rotate(-21deg);
+  inset: 15%;
+  border-radius: 8px;
+}
+.bp-palette {
+  width: 86%;
+  justify-self: center;
+}
+.bp-palette button {
+  width: 16.6666%;
+  border-radius: 50%;
+}
+.bp-palette span {
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #00000012;
+}
+.bp-palette button:is(:hover, [aria-pressed='true']) span {
+  outline: 1.5px solid currentColor;
+  outline-offset: 3px;
+}
+.bp-buttons {
+  gap: 8px;
+  padding: 8px 3px 13px;
+}
+.bp-buttons button {
+  flex: 1;
+  background: var(--bp-chip);
+  border-radius: 20px;
+  height: 30px;
+}
+.bp-buttons button:last-child {
+  background: var(--text);
+  color: var(--panel);
+  font-weight: 500;
+}
+.bp-buttons button:disabled {
+  opacity: 0.29;
+}
+.bp-buttons button:hover:enabled {
+  filter: brightness(1.22);
+}
+.bp-more {
+  padding: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  margin: auto;
+}
+.bp-more:hover {
+  color: var(--text);
+}
+.rp-form:has(.bp-picker) > .rp-colors {
+  display: none;
+}
+[data-theme='light'] .bot-glyph {
+  filter: drop-shadow(0 1px 1px #0002);
+}
+@media (max-width: 360px) {
+  .bp-actions {
+    font-size: 12px;
+    gap: 0;
+  }
+  .bp-actions button {
+    padding-inline: 6px;
+  }
+  .bp-grid {
+    padding: 9px 0;
+    gap: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-faces svg {
+    transition: none;
+  }
+}
+
+@media (max-height: 730px) {
+  .rp-form:has(.bp-picker) > .rp-submit {
+    position: static;
+    box-shadow: none;
+  }
+}

@@ -1,0 +1,204 @@
+.rg-about .icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.rg-about input {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  font-size: 16px;
+  margin-block: 4px;
+  padding-inline: 5px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.rg-about input:focus {
+  border-color: var(--blue);
+}
+.rg-about .rp-grow > button {
+  color: var(--blue);
+  text-align: left;
+  min-height: 34px;
+  margin-top: -6px;
+}
+.rg-about .rp-grow > button:enabled:hover {
+  text-decoration: underline;
+}
+.rg-input-check {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.rg-mic-label {
+  overflow-wrap: anywhere;
+}
+.rg-input-check .rp-grow {
+  flex-basis: 104px;
+}
+.rg-input-check button {
+  color: var(--blue);
+  min-height: 38px;
+  margin-left: auto;
+  font-weight: 500;
+}
+.rg-input-check button:enabled:hover {
+  text-decoration: underline;
+}
+.rg-input-grant {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.rg-input-options {
+  margin: 0 14px;
+  border-block: 1px solid var(--rp-stroke);
+  max-height: min(38dvh, 245px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rg-input-options label {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  padding: 7px 3px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  cursor: pointer;
+}
+.rg-input-options input {
+  appearance: auto;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: var(--blue);
+}
+
+/* Keep the icon rail in tight windows. Show section names when they fit
+   without narrowing the actual settings controls. */
+.rp-settings .pref-rail-title,
+.rp-settings .rp-rail button span {
+  display: none;
+}
+.rp-settings .rp-rail .pref-find-button {
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.rp-settings .rp-section h3:focus {
+  color: var(--blue);
+  outline: none;
+}
+.rp-settings .rp-section h3:focus + .rp-card {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 55%, transparent);
+}
+@media (min-width: 760px) {
+  .rp-popup.rp-settings {
+    width: min(776px, 100%);
+  }
+  .rp-settings .rp-rail {
+    width: 194px;
+    padding: 21px 12px;
+    gap: 4px;
+    background: color-mix(in srgb, var(--surface) 50%, var(--panel));
+  }
+  .rp-settings .pref-rail-title {
+    display: block;
+    padding: 9px 12px 12px;
+    align-self: stretch;
+    font-size: 17px;
+    line-height: 24px;
+    letter-spacing: -0.35px;
+    font-weight: 560;
+  }
+  .rp-settings .rp-rail button {
+    width: 100%;
+    height: 40px;
+    display: flex;
+    justify-content: flex-start;
+    gap: 11px;
+    border-radius: 10px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .rp-settings .rp-rail button span {
+    display: block;
+  }
+  .rp-settings .rp-rail button[aria-current] {
+    font-weight: 550;
+  }
+  .rp-settings .rp-rail .pref-find-button {
+    margin-bottom: 10px;
+    background: var(--panel);
+    border: 1px solid var(--rp-stroke);
+    height: 36px;
+    font-size: 13px;
+  }
+  .rp-settings .pref-find-button:hover,
+  .rp-settings .pref-find-button[aria-current] {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--text) 35%, transparent);
+  }
+}
+@media (max-width: 759px) {
+  .rp-settings .rp-rail button {
+    height: 40px;
+  }
+  .rp-settings .rp-rail .pref-find-button {
+    margin-bottom: 0;
+  }
+}
+.pref-find .rp-row {
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.pref-find .rp-row svg,
+.pref-searchbar svg {
+  flex: none;
+  color: var(--muted);
+}
+.pref-searchbar {
+  display: flex;
+  align-items: center;
+  padding: 0 5px 0 13px;
+  gap: 9px;
+  min-height: 45px;
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rp-stroke);
+}
+.pref-searchbar:focus-within {
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.rp-popup .pref-searchbar input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  font-size: 16px;
+}
+.pref-searchbar input::-webkit-search-cancel-button {
+  display: none;
+}
+.pref-searchbar button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+}
+.pref-searchbar button:hover {
+  background: var(--hover);
+}
+.pref-count {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 16px 12px 10px;
+}

@@ -1,0 +1,75 @@
+.ac-chats {
+  padding: 0 14px 10px;
+}
+.ac-check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  padding: 12px;
+  margin: 0 10px 10px;
+  border: 1px solid var(--rp-stroke);
+  border-radius: 13px;
+  background: var(--panel);
+}
+.ac-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ac-choice select {
+  height: 44px;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--chip);
+  border: 1px solid var(--rp-stroke);
+  border-radius: 11px;
+  padding: 0 9px;
+}
+.ac-choice select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.ac-check .pill {
+  min-height: 44px;
+  white-space: normal;
+}
+.ac-receipt {
+  border-left: 2px solid var(--blue);
+  padding-left: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ac-chats > input {
+  width: 100%;
+  border-radius: 11px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 15px;
+  color: var(--text);
+}
+.ac-chats > [role='group'] {
+  max-height: min(32dvh, 280px);
+  overflow-y: auto;
+  scroll-padding-block: 6px;
+  margin-top: 5px;
+}
+.ac-chats .rp-row {
+  padding: 9px 3px;
+  min-height: 48px;
+}
+.ac-chats .rp-row + .rp-row:before {
+  left: 45px;
+  right: 3px;
+}
+@media (max-width: 650px) {
+  .ac-chats > input {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,69 @@
+.needs-you {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.needs-you :is(.approval-card, .approval-receipt) {
+  margin-block: 0;
+}
+.ny-bot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ny-over {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+}
+.ny-over > svg {
+  flex: none;
+  margin-top: 3px;
+}
+.ny-sign-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(100%, 34rem);
+  min-height: 60px;
+  padding: 12px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--message-size, 1rem);
+  text-align: start;
+}
+.ny-sign-in > svg {
+  flex: none;
+  color: var(--blue);
+}
+.ny-sign-in > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ny-sign-in :is(strong, small) {
+  display: block;
+}
+.ny-sign-in strong {
+  font-weight: 590;
+}
+.ny-sign-in small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.ny-sign-in:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .ny-sign-in:hover {
+    border-color: var(--muted);
+  }
+}

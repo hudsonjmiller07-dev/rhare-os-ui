@@ -1,0 +1,34 @@
+/* The logo lies over the drawing, so nothing moves when it arrives. */
+:root .ca-app-icon:has(> img) {
+  position: relative;
+}
+:root .ca-app-icon > img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 18%;
+  object-fit: contain;
+  opacity: 0;
+}
+/* Many logos are black, so the tile is white in both themes. */
+:root .ca-app-icon.has-logo {
+  background: #fff;
+}
+:root .ca-app-icon.has-logo > img {
+  opacity: 1;
+}
+:root .ca-app-icon.has-logo > svg {
+  visibility: hidden;
+}
+/* Tiny tiles need the room: the stack in Connect apps, and links in a chat. */
+:root .cg-stack .ca-app-icon > img {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+}
+:root :is(.answer-link, .rl-link) .ca-app-icon > img {
+  padding: 12%;
+}

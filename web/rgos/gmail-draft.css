@@ -1,0 +1,82 @@
+.gmail-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.gmail-person,
+.gmail-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.gmail-person > *:first-child {
+  flex: none;
+}
+.gmail-person > div {
+  min-width: 0;
+}
+.gmail-person strong {
+  display: block;
+  font-weight: 550;
+}
+.gmail-person svg.lucide-circle-check {
+  color: var(--green);
+}
+.gmail-draft .rp-input {
+  font-size: 15px;
+}
+.gmail-draft textarea {
+  min-height: 120px;
+}
+.gmail-draft .pill {
+  min-height: 40px;
+  justify-content: center;
+}
+.gmail-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gmail-paper {
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rp-stroke);
+  padding: 0 16px;
+}
+.gmail-paper > div {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rp-stroke);
+}
+.gmail-paper > div > span {
+  width: 50px;
+  flex: none;
+  color: var(--muted);
+}
+.gmail-draft [role='alert']:focus {
+  outline: none;
+}
+.gmail-copy summary {
+  cursor: pointer;
+}
+.gmail-copy .rp-detail {
+  margin: 10px 0;
+}
+.gmail-paper strong {
+  white-space: pre-wrap;
+}
+.gmail-paper > p {
+  white-space: pre-wrap;
+  line-height: 1.55;
+  padding: 16px 0;
+  unicode-bidi: plaintext;
+}
+@media (max-width: 540px) {
+  .gmail-draft .rp-input {
+    font-size: 16px;
+  }
+}

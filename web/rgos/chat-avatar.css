@@ -1,0 +1,101 @@
+.chat-avatar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+  max-width: 360px;
+  font-size: 14px;
+  container-type: inline-size;
+}
+.chat-avatar-list {
+  max-height: min(36dvh, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 5px 2px 0;
+}
+.chat-avatar-list label {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 58px;
+  align-items: center;
+  gap: 10px;
+  padding-block: 7px;
+  border-top: 1px solid var(--line);
+}
+.chat-avatar-list input {
+  box-sizing: border-box;
+  width: 100%;
+  text-align: center;
+  padding: 7px 2px;
+  font: inherit;
+  font-weight: 550;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.chat-avatar small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.chat-avatar [role='alert'] {
+  color: var(--danger);
+}
+.chat-avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chat-avatar-actions button + button {
+  background: var(--text);
+  color: var(--panel);
+}
+.chat-avatar > label {
+  position: relative;
+  justify-self: start;
+  overflow: hidden;
+  cursor: pointer;
+}
+.chat-avatar > label:focus-within {
+  outline: 2px solid var(--blue);
+}
+.chat-avatar input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.chat-avatar .av-crop,
+.chat-avatar .av-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chat-avatar .av-crop {
+  padding: 0;
+}
+.chat-avatar .av-frame {
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+.chat-avatar .av-frame img {
+  display: block;
+  pointer-events: none;
+}
+.chat-avatar .av-tools {
+  display: grid;
+  min-width: min(120px, 100%);
+  flex: 1;
+  gap: 5px;
+}
+.chat-avatar .av-tools input {
+  width: 0;
+  flex: 1;
+}
+.chat-avatar .av-tools button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

@@ -1,0 +1,225 @@
+.rp-editor:has(.cp-panel) {
+  width: min(534px, 100%);
+}
+.cp-panel {
+  overflow-wrap: anywhere;
+  outline: none;
+  font-size: 14px;
+}
+.cp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.cp-stack > *,
+.cp-intro > div,
+.cp-panel .rp-input {
+  min-width: 0;
+}
+.cp-panel strong {
+  font-weight: 560;
+}
+.cp-panel .rp-input {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.cp-panel textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.cp-panel .pill {
+  min-height: 42px;
+  justify-content: center;
+  white-space: normal;
+}
+.cp-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--rp-stroke);
+  padding: 3px;
+  gap: 3px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.cp-tabs button,
+.cp-back,
+.cp-progress {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  min-height: 38px;
+}
+.cp-tabs button {
+  justify-content: center;
+  padding: 4px;
+  border-radius: 11px;
+}
+.cp-tabs button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--hover);
+  box-shadow: var(--sheet-shadow);
+}
+[data-theme='light'] .cp-tabs button[aria-pressed='true'] {
+  background: var(--panel);
+}
+.cp-intro,
+.cp-record,
+.cp-actions,
+.cp-consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cp-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--blue) 11%, var(--panel));
+  color: var(--blue);
+}
+.cp-panel svg {
+  flex-shrink: 0;
+}
+.cp-intro .rp-detail,
+.cp-record .rp-detail {
+  margin-top: 3px;
+}
+.cp-actions {
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cp-actions > .pill:first-child:not(:only-child) {
+  margin-right: auto;
+}
+.cp-warning,
+.cp-panel [role='alert'] {
+  font-size: 13px;
+  line-height: 1.5;
+  background: color-mix(in srgb, var(--blue) 7%, var(--panel));
+  padding: 11px 13px;
+  border-radius: 12px;
+}
+.cp-panel [role='alert'] {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 7%, var(--panel));
+}
+.cp-card {
+  background: var(--surface);
+  border: 1px solid var(--rp-stroke);
+  padding: 14px;
+  border-radius: 15px;
+}
+.cp-card dl {
+  display: grid;
+  grid-template-columns: minmax(68px, 23%) minmax(0, 1fr);
+  gap: 11px;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.cp-card dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.cp-card dd {
+  white-space: pre-wrap;
+  margin: 0;
+  user-select: text;
+  -webkit-user-select: text;
+  line-height: 1.45;
+}
+.cp-consent {
+  cursor: pointer;
+  min-height: 42px;
+  font-weight: 500;
+}
+.cp-consent input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--blue);
+}
+.cp-back {
+  align-self: flex-start;
+}
+.cp-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.cp-panel > .cp-stack > .cp-search {
+  flex: none;
+}
+.cp-matches {
+  margin-top: 8px;
+  max-height: 150px;
+  overflow: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  border-left: 2px solid var(--blue);
+  padding: 0 12px;
+}
+.cp-matches p + p {
+  margin-top: 8px;
+}
+.cp-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.cp-search input {
+  padding-left: 35px;
+}
+.cp-record .rp-grow {
+  display: block;
+}
+.cp-stage {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+  max-width: 30%;
+}
+.cp-active {
+  color: var(--green);
+}
+.cp-unknown,
+.cp-failed {
+  color: var(--danger);
+}
+@media (max-width: 540px) {
+  .cp-panel .rp-input {
+    font-size: 16px;
+  }
+  .cp-tabs button {
+    min-height: 42px;
+  }
+  .cp-actions > .pill {
+    flex: 1 1 auto;
+  }
+}
+@media (max-width: 400px) {
+  .cp-tabs svg,
+  .cp-record > .cp-icon {
+    display: none;
+  }
+  .cp-card dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .cp-card dd + dt {
+    margin-top: 7px;
+  }
+  .cp-stage {
+    max-width: 40%;
+  }
+}

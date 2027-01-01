@@ -1,0 +1,132 @@
+/* Edit profile: the owner's name and photo. */
+:root .rp-popup.rp-editor:has(> .oe-form) {
+  width: min(440px, 100%);
+}
+.oe-form {
+  display: flex;
+  flex-direction: column;
+}
+.oe-photo {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: 104px;
+  height: 104px;
+  margin: 4px 0 20px;
+  border-radius: 50%;
+}
+.oe-photo i {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+.oe-photo:hover i {
+  background: var(--chip);
+}
+.oe-form .av-crop {
+  flex: none;
+  justify-content: center;
+  margin: 4px 0 16px;
+}
+.oe-form .av-frame {
+  cursor: grab;
+  touch-action: none;
+}
+.oe-tools {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.oe-form .rp-section {
+  flex: none;
+}
+.oe-error {
+  margin: 12px 14px 0;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 18px;
+}
+.oe-submit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 21px;
+}
+.oe-submit button {
+  min-height: 32px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.oe-cancel {
+  background: var(--dl-active);
+}
+.oe-done {
+  color: var(--panel);
+  background: var(--text);
+}
+.oe-submit button:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+.oe-done:disabled {
+  opacity: 1;
+  color: #929292;
+  background: #3f3f3f;
+}
+:root[data-theme='light'] .oe-done:disabled {
+  color: #6b6b6b;
+  background: #dcdcdc;
+}
+@media (pointer: coarse) {
+  .oe-submit button {
+    min-height: 44px;
+    border-radius: 22px;
+  }
+}
+@media (max-width: 699px) {
+  :root .rp-popup.rp-editor:has(> .oe-form) {
+    width: 100%;
+  }
+  .oe-photo {
+    margin: 8px 0 28px;
+  }
+  /* The white pill sits in the bar, across from the way back. */
+  .oe-cancel {
+    display: none;
+  }
+  .oe-submit {
+    position: absolute;
+    top: var(--sheet-top);
+    right: 16px;
+    z-index: 3;
+    display: block;
+    padding: 0;
+  }
+  .oe-submit button {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    font-size: 17px;
+  }
+  :root .oe-form .rp-input.rp-input {
+    min-height: 53px;
+    padding-inline: 18.5px;
+    border-radius: 18px;
+    font-size: 17px;
+  }
+  .oe-error {
+    margin-inline: 18px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+}

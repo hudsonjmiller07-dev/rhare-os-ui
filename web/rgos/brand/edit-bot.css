@@ -1,0 +1,285 @@
+/* The phone's bot page: Share, its menu and the Edit page behind "Edit". */
+.rb-actions {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+.rb-actions .rb-round > svg {
+  width: 21px;
+  height: 21px;
+}
+.rb-menu {
+  position: relative;
+}
+.rb-menu-place {
+  z-index: 5;
+}
+.rb-menu-list {
+  width: 250px;
+  padding: 9.5px 8px;
+  border-radius: 28px;
+  background: rgb(56 56 56/0.86);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255/0.09),
+    0 12px 40px #0006;
+  outline: none;
+  transform-origin: calc(100% - 22px) 22px;
+}
+:root[data-theme='light'] .rb-menu-list {
+  background: rgb(253 253 253/0.9);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0/0.08),
+    0 12px 40px #0003;
+}
+.rb-menu-list [role='menuitem'] {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 42.33px;
+  padding: 0 14px 0 22px;
+  border-radius: 20px;
+  font-size: 17px;
+  line-height: 22px;
+  outline: none;
+  cursor: pointer;
+}
+.rb-menu-list [role='menuitem'] > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.rb-menu-list [data-highlighted],
+.rb-menu-list [role='menuitem']:active {
+  background: rgb(128 128 128/0.22);
+}
+.rb-menu-list .rb-red {
+  color: #f0817f;
+}
+:root[data-theme='light'] .rb-menu-list .rb-red {
+  color: var(--danger);
+}
+.rb-note {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 18px;
+  border-radius: 25px;
+  color: var(--bg);
+  background: var(--text);
+  font-size: 15px;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .rb-menu-list [role='menuitem'] {
+    position: relative;
+  }
+  .rb-menu-list [role='menuitem']::after {
+    content: '';
+    position: absolute;
+    inset: -1px 0;
+  }
+}
+@media (hover: none) {
+  .rb-menu-list [data-highlighted]:not(:active, :focus-visible) {
+    background: none;
+  }
+}
+
+@media (max-width: 699px) {
+  /* A page of its own, coming in from the right. */
+  :root .rp-viewport:has(> .rp-push) {
+    padding: 0;
+  }
+  :root .rp-popup.rp-editor.rp-push {
+    --sheet-top: max(12px, env(safe-area-inset-top));
+    --panel: #1e1e1e;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+  :root[data-theme='light'] .rp-popup.rp-editor.rp-push {
+    --panel: var(--rail);
+  }
+  :root .rp-popup.rp-push > .rp-heading .rp-title {
+    font-weight: 500;
+  }
+  :root .rp-popup.rp-push > .rp-close svg {
+    margin-left: -3px;
+  }
+  :root .rp-backdrop:has(+ .rp-viewport > .rp-push),
+  :root .sheet-exit:has(.rp-push) .sheet-exit-shade {
+    background: transparent;
+  }
+  :root .rp-push > .rp-body {
+    padding-top: 0;
+  }
+
+  .eb-portrait {
+    position: relative;
+    display: block;
+    width: 96px;
+    margin: 3px auto 26px;
+    border-radius: 50%;
+  }
+  .eb-portrait .rb-preview {
+    margin: 0;
+    padding: 0;
+    height: 96px;
+  }
+  .eb-portrait > svg {
+    position: absolute;
+    right: -8px;
+    bottom: -11px;
+    width: 40px;
+    height: 40px;
+    padding: 11px;
+    border-radius: 50%;
+    color: var(--text);
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px rgb(128 128 128/0.22);
+  }
+  .rb-form.eb > .rb-label {
+    display: block;
+    margin: 0 18px 8px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 18px;
+  }
+  :root[data-theme='dark'] .rb-form.eb.eb :is(.rb-label, .bot-voice h3) {
+    color: #8a8a8f;
+  }
+  :root .rb-form.eb .rb-name {
+    min-height: 54px;
+    margin: 0 0 24px;
+    padding: 0 18px;
+    border-radius: 17px;
+    background: #2c2c2e;
+    text-align: left;
+    font-size: 17px;
+    font-weight: 400;
+  }
+  .rb-form.eb .rb-line {
+    min-height: 54px;
+    padding: 0 16px 0 18px;
+    border: 0;
+    border-radius: 17px;
+    background: #2c2c2e;
+    font-size: 17px;
+  }
+  .rb-form.eb .rb-line > svg {
+    width: 22px;
+    height: 22px;
+    color: var(--faint);
+  }
+  :root .rb-form.eb .dt-section {
+    margin: 0;
+    padding: 24px 0 0;
+    border: 0;
+  }
+  :root .rb-form.eb .bot-voice .dt-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 18px;
+    margin: 0 18px 9px;
+  }
+  :root .rb-form.eb .bot-voice h3 {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 400;
+  }
+  :root .rb-form.eb .bot-voice .dt-heading button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    margin-block: -13px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .rb-form.eb .bot-voice-list {
+    padding: 0 0 0 18px;
+    border: 0;
+    border-radius: 17px;
+    background: #2c2c2e;
+  }
+  .rb-form.eb .bot-voice-list label {
+    min-height: 52px;
+    padding-right: 16px;
+    font-size: 17px;
+  }
+  .rb-form.eb .bot-voice-list label + label {
+    border-color: var(--dl-line);
+  }
+  /* The value in gray with small arrows, as one quiet choice. */
+  :root .rb-form.eb .bot-voice-list select {
+    appearance: none;
+    min-height: 44px;
+    padding: 0 20px 0 8px;
+    border: 0;
+    color: var(--muted);
+    background: transparent
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238a8a8f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 5.5 3.5-3.5 3.5 3.5M1.5 10.5l3.5 3.5 3.5-3.5'/%3E%3C/svg%3E")
+      right center / 9px 15px no-repeat;
+    font-size: 17px;
+    text-align: right;
+    text-align-last: right;
+  }
+  .rb-form.eb .bot-voice p {
+    margin: 8px 18px 0;
+    font-size: 14px;
+  }
+  .rb-form.eb > .rb-more {
+    margin-top: 18px;
+  }
+  :root[data-theme='light'] .rb-form.eb :is(.rb-name, .rb-line, .bot-voice-list) {
+    background-color: var(--surface);
+  }
+  .eb-done {
+    position: absolute;
+    top: var(--sheet-top);
+    right: 16px;
+    z-index: 3;
+    min-width: 74px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    color: var(--bg);
+    background: var(--text);
+    font-size: 17px;
+    font-weight: 500;
+  }
+  .eb-avatar .rb-looks {
+    margin-top: 18px;
+  }
+}
+@media (max-width: 699px) and (prefers-reduced-motion: no-preference) {
+  :root .rp-popup.rp-editor.rp-push {
+    animation: eb-in 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rb-menu-list {
+    animation: rb-grow 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+@keyframes eb-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes rb-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+/* The open menu takes the place of its button. */
+.rb-menu .rb-round[data-popup-open] {
+  opacity: 0;
+}

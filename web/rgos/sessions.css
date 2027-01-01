@@ -1,0 +1,88 @@
+.sd-toolbar {
+  min-height: 48px;
+  padding-block: 4px;
+}
+.sd-toolbar .icon {
+  width: 40px;
+  height: 40px;
+  margin-right: -6px;
+}
+.sd-device {
+  align-items: flex-start;
+  line-height: 20px;
+}
+.sd-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--chip);
+}
+.sd-here {
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  color: var(--blue);
+}
+.sd-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 3px;
+}
+.sd-tag {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 9%, transparent);
+  padding-inline: 7px;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 500;
+  border-radius: 10px;
+}
+.sd-out {
+  color: var(--danger);
+}
+.sd-device .sd-out {
+  margin: -7px -4px 0 0;
+  padding: 0 4px;
+  min-height: 40px;
+  font-size: 13px;
+}
+.sd-device .sd-out:enabled:hover {
+  text-decoration: underline;
+}
+.sd-success {
+  color: var(--green);
+  min-height: 42px;
+}
+.sd-warning {
+  margin-block: 14px 18px;
+}
+.sd-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.sd-confirm .pill {
+  min-height: 40px;
+}
+@media (max-width: 480px) {
+  .sd-section .sd-device {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .sd-section .sd-device .sd-out {
+    grid-column: 2;
+    justify-self: start;
+    margin: 0 0 -7px -4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sd-spin {
+    animation: rp-spin 1s linear infinite;
+  }
+}

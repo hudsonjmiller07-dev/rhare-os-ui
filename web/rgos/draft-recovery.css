@@ -1,0 +1,66 @@
+.dr-strip,
+.dr-open,
+.dr-saved,
+.dr-line,
+.dr-confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dr-strip {
+  margin: 0 6px 6px;
+  min-height: 22px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dr-open {
+  padding: 6px 10px;
+  border-radius: 16px;
+  background: var(--chip);
+  color: var(--text);
+}
+.dr-open:hover,
+.dr-note:hover {
+  background: var(--hover);
+}
+.dr-note,
+.dr-saved {
+  padding: 2px 4px;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  text-align: left;
+}
+.dr-strip [role='alert'] {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+.dr-line,
+.rp-row.dr-confirm {
+  flex-wrap: wrap;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.dr-line > div,
+.rp-row.dr-confirm .rp-grow {
+  flex: 1 1 174px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dr-line strong {
+  font-size: 14px;
+  font-weight: 550;
+}
+.dr-line .pill,
+.dr-confirm .pill {
+  min-height: 40px;
+}
+.dr-library {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dr-library .rp-detail {
+  margin: 4px 0;
+}

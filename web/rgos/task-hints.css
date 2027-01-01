@@ -1,0 +1,60 @@
+.task-hint {
+  display: flex;
+  align-items: center;
+  border-radius: 13px;
+  margin-bottom: 6px;
+  background: var(--surface);
+  font-size: 13px;
+  border: 1px solid var(--line);
+  padding: 3px 6px;
+  gap: 4px;
+}
+.task-hint button {
+  min-height: 34px;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+.task-hint button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.task-hint span,
+.task-hint strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.task-hint strong {
+  font-weight: 550;
+  color: var(--blue);
+}
+.wb-watch {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.wb-watch input {
+  accent-color: var(--blue);
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+}
+.wb-watch small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.wb-watch input {
+  flex: none;
+}
+.wb-watch span {
+  min-width: 0;
+}

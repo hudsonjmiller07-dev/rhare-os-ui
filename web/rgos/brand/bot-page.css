@@ -1,0 +1,592 @@
+/* The full bot settings page. Loaded with bot-page.tsx. */
+@media (min-width: 700px) {
+  :root .workspace:has(> .bot-page) {
+    position: relative;
+  }
+}
+/* The chat keeps its place underneath but takes no focus, taps or drawing. */
+:root .workspace:has(> .bot-page:not([data-leaving])) > :is(main, .details-pane) {
+  visibility: hidden;
+  transition: visibility 0s 0.3s;
+}
+.bot-page {
+  --bpg-ground: var(--bg);
+  --bpg-card: var(--surface);
+  --bpg-line: #282828;
+  --bpg-tile: var(--chip);
+  --bpg-tint: color-mix(in srgb, var(--bot) 28%, #000);
+  --bpg-low: color-mix(in srgb, var(--bot) 15%, #000);
+  --bpg-shine: color-mix(in srgb, var(--bot) 42%, #7c7c7c);
+  position: absolute;
+  z-index: 8;
+  grid-column: 2 / -1;
+  inset: 0;
+  color: var(--text);
+  background: var(--bpg-ground);
+  container-type: inline-size;
+}
+@supports (color: oklch(from red l c h)) {
+  .bot-page {
+    --bpg-tint: oklch(from var(--bot) 0.31 min(calc(c * 0.62), 0.075) h);
+    --bpg-low: oklch(from var(--bot) 0.2 min(calc(c * 0.45), 0.05) h);
+    --bpg-shine: oklch(from var(--bot) 0.62 min(calc(c * 0.7), 0.09) h);
+  }
+}
+:root[data-theme='light'] .bot-page {
+  --bpg-line: var(--border);
+  /* A little warm gray keeps a white bot's banner visible. */
+  --bpg-tint: color-mix(in srgb, #818181 12%, color-mix(in srgb, var(--bot) 34%, #fff));
+  --bpg-low: color-mix(in srgb, #818181 20%, color-mix(in srgb, var(--bot) 52%, #fff));
+  --bpg-shine: #fff;
+}
+.bpg-scroll {
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.bpg-scroll:hover {
+  scrollbar-color: var(--line) transparent;
+}
+.bpg-close {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.bpg-close:hover {
+  background: var(--hover);
+}
+.bpg-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Soft light falling across a dark shade of the bot's color. */
+.bpg-banner {
+  position: relative;
+  height: 124px;
+  overflow: hidden;
+  background: linear-gradient(100deg, var(--bpg-tint) 0 12%, var(--bpg-low) 46%, var(--bpg-low) 58%, var(--bpg-tint) 100%);
+}
+.bpg-banner::before,
+.bpg-banner::after {
+  content: '';
+  position: absolute;
+  inset: -40px auto -40px 60px;
+  width: 190px;
+  transform: skewX(48deg);
+  opacity: 0.4;
+  background: linear-gradient(
+    90deg,
+    transparent 4%,
+    var(--bpg-shine) 22%,
+    transparent 38%,
+    transparent 58%,
+    color-mix(in srgb, var(--bpg-shine) 60%, transparent) 72%,
+    var(--bpg-low) 88%,
+    transparent
+  );
+  filter: blur(4px);
+}
+.bpg-banner::after {
+  left: 58%;
+  width: 46%;
+  opacity: 0.16;
+  filter: blur(22px);
+}
+
+.bpg-column {
+  max-width: 824px;
+  margin: 0 auto;
+  padding: 0 32px 40px;
+}
+.bpg-head {
+  position: relative;
+  margin-top: -33px;
+  padding-left: 13px;
+}
+.bpg-face {
+  display: grid;
+  width: max-content;
+  border-radius: 20px;
+  /* A dark outline that follows the character's own shape. */
+  filter: drop-shadow(2px 0 var(--bpg-ground)) drop-shadow(-2px 0 var(--bpg-ground)) drop-shadow(0 2px var(--bpg-ground))
+    drop-shadow(0 -2px var(--bpg-ground));
+}
+.bpg-head h2 {
+  margin: 6px 0 0;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 400;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.bpg-head p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.bpg-edit {
+  display: none;
+}
+.bpg-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 16px 0 0 4px;
+}
+.bpg-tabs button {
+  position: relative;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.bpg-tabs button:hover {
+  color: var(--text);
+}
+.bpg-tabs button[aria-selected='true'] {
+  color: var(--text);
+  background: var(--chip);
+}
+
+/* Sections */
+.bpg-group,
+:root .bot-page .bot-voice {
+  margin: 0;
+  padding: 25px 0 0;
+  border: 0;
+}
+@media (min-width: 700px) {
+  [role='tabpanel'] > .bpg-group:first-child {
+    padding-top: 29px;
+  }
+}
+.bpg-label,
+:root .bot-page .bot-voice .dt-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 18px;
+  margin: 0 12px 15px 14px;
+}
+.bpg-label h3,
+:root .bot-page .bot-voice h3 {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0.25px;
+  color: var(--muted);
+}
+.bpg-label button,
+:root .bot-page .bot-voice .dt-heading button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted);
+  border-radius: 5px;
+}
+.bpg-label button::after,
+:root .bot-page .bot-voice .dt-heading button::after {
+  content: '';
+  position: absolute;
+  inset: -9px -10px;
+}
+.bpg-label button:hover,
+:root .bot-page .bot-voice .dt-heading button:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.bpg-card,
+:root .bot-page .bot-voice-list {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--bpg-line);
+  border-radius: 14px;
+  background: var(--bpg-card);
+}
+.bpg-empty {
+  padding: 17px 14px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--faint);
+}
+.bpg-note,
+:root .bot-page .bot-voice > p {
+  margin: 12px 14px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--faint);
+}
+:root .bot-page .bot-voice > p[role='alert'] {
+  color: var(--danger);
+}
+.bpg-note button {
+  position: relative;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
+}
+.bpg-note button:hover {
+  color: var(--text);
+}
+.bpg-note button::after {
+  content: '';
+  position: absolute;
+  inset: -8px -6px;
+}
+
+/* Rows */
+.bpg-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 11px 12px 11px 13px;
+  text-align: left;
+}
+button.bpg-row:hover,
+.bpg-more:hover {
+  background: color-mix(in srgb, var(--hover) 45%, transparent);
+}
+.bot-page :is(.bpg-row, .bpg-more):focus-visible {
+  outline-offset: -3px;
+  border-radius: 13px;
+}
+.bpg-row + .bpg-row::before,
+.bpg-row + .bpg-more::before {
+  content: '';
+  position: absolute;
+  inset: 0 13px auto;
+  border-top: 1px solid var(--bpg-line);
+}
+.bpg-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--muted);
+  background: var(--bpg-tile);
+}
+.bpg-icon .ca-app-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.bpg-icon .ca-app-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.bpg-text {
+  flex: 1;
+  min-width: 0;
+}
+.bpg-text > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bpg-text > span {
+  font-size: 14px;
+  line-height: 20px;
+}
+.bpg-text > small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.bpg-go {
+  flex: none;
+  color: var(--faint);
+}
+.bpg-screen {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 52px;
+  margin-right: -2px;
+  border-radius: 8px;
+  color: var(--faint);
+  background: var(--bpg-tile);
+}
+.bpg-more {
+  position: relative;
+  width: 100%;
+  min-height: 40px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* The existing voice controls, laid out as rows of this page. */
+:root .bot-page .bot-voice-list label {
+  position: relative;
+  min-height: 54px;
+  padding: 0 12px 0 13px;
+  border: 0;
+  font-size: 14px;
+}
+:root .bot-page .bot-voice-list label + label::before {
+  content: '';
+  position: absolute;
+  inset: 0 13px auto;
+  border-top: 1px solid var(--bpg-line);
+}
+:root .bot-page .bot-voice-list select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 32px;
+  min-height: 32px;
+  max-width: 62%;
+  /* As wide as the chosen voice, not the longest one in the list. */
+  field-sizing: content;
+  padding: 0 28px 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  background: var(--dl-chevron) right 8px center no-repeat;
+  cursor: pointer;
+}
+:root .bot-page .bot-voice-list select:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.bot-page option {
+  color: var(--text);
+  background: var(--surface);
+}
+
+@container (max-width: 520px) {
+  .bpg-column {
+    padding-inline: 20px;
+  }
+}
+
+/* Phones: a full sheet with the same cards as the bot page. */
+@media (max-width: 699px) {
+  .bot-page {
+    --bpg-ground: #1e1e1e;
+    --bpg-card: #2c2c2e;
+    --bpg-line: #3a3a3c;
+    --bpg-tile: #3a3a3c;
+    --line: #48484a;
+    position: fixed;
+    z-index: 20;
+  }
+  :root[data-theme='light'] .bot-page {
+    --bpg-ground: var(--rail);
+    --bpg-card: var(--panel);
+    --bpg-tile: var(--surface);
+    --line: #d1d1d1;
+  }
+  /* Rows fade out before they reach the close button. */
+  .bot-page::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    height: calc(max(12px, env(safe-area-inset-top)) + 52px);
+    background: linear-gradient(var(--bpg-ground) 55%, transparent);
+    pointer-events: none;
+  }
+  .bpg-banner {
+    display: none;
+  }
+  .bpg-close {
+    top: max(12px, env(safe-area-inset-top));
+    left: 16px;
+    right: auto;
+    width: 44px;
+    height: 44px;
+    background: #3b3b3b;
+    box-shadow: inset 0 0 0 1px #4a4a4a;
+  }
+  :root[data-theme='light'] .bpg-close {
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .bpg-close svg {
+    width: 20px;
+    height: 20px;
+  }
+  .bpg-column {
+    padding: calc(max(12px, env(safe-area-inset-top)) + 52px) 16px max(32px, env(safe-area-inset-bottom));
+  }
+  .bpg-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+  }
+  .bpg-face {
+    filter: none;
+  }
+  .bpg-head h2 {
+    margin-top: 16px;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 600;
+  }
+  .bpg-head p {
+    font-size: 15px;
+  }
+  .bpg-edit {
+    position: relative;
+    display: block;
+    min-width: 52px;
+    height: 37px;
+    margin-top: 12px;
+    padding: 0 13px;
+    border-radius: 19px;
+    font-size: 15px;
+    background: #333335;
+  }
+  .bpg-edit::after,
+  .bpg-tabs button::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  :root[data-theme='light'] .bpg-edit {
+    background: var(--panel);
+  }
+  .bpg-tabs {
+    justify-content: center;
+    margin: 20px 0 0;
+  }
+  .bpg-tabs button {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 18px;
+    font-size: 15px;
+  }
+  .bpg-label,
+  :root .bot-page .bot-voice .dt-heading {
+    margin: 0 16px 10px;
+  }
+  .bpg-label h3,
+  :root .bot-page .bot-voice h3 {
+    font-size: 14px;
+  }
+  .bpg-label button,
+  :root .bot-page .bot-voice .dt-heading button {
+    font-size: 15px;
+  }
+  .bpg-label button::after,
+  :root .bot-page .bot-voice .dt-heading button::after {
+    inset: -13px -12px;
+  }
+  .bpg-card,
+  :root .bot-page .bot-voice-list {
+    border: 0;
+    border-radius: 17px;
+  }
+  .bpg-row {
+    min-height: 53px;
+    padding: 10px 14px 10px 16px;
+  }
+  .bpg-text > span {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .bpg-text > small,
+  .bpg-empty,
+  .bpg-note,
+  :root .bot-page .bot-voice > p {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  .bpg-note,
+  :root .bot-page .bot-voice > p {
+    margin-inline: 16px;
+    color: var(--muted);
+  }
+  .bpg-empty {
+    color: var(--muted);
+  }
+  .bpg-row + .bpg-row::before,
+  .bpg-row + .bpg-more::before,
+  :root .bot-page .bot-voice-list label + label::before {
+    inset: 0 0 auto 16px;
+  }
+  .bpg-row:has(.bpg-icon) + :is(.bpg-row, .bpg-more)::before {
+    left: 60px;
+  }
+  .bpg-more {
+    min-height: 46px;
+    font-size: 15px;
+  }
+  :root .bot-page .bot-voice-list label {
+    min-height: 53px;
+    padding: 0 14px 0 16px;
+    font-size: 17px;
+  }
+  :root .bot-page .bot-voice-list select {
+    height: 38px;
+    font-size: 16px;
+  }
+}
+
+/* Motion: a quick fade on a computer, a sheet from the bottom on a phone. */
+.bot-page[data-leaving] {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bot-page {
+    animation: bpg-in 0.15s ease-out;
+  }
+  .bot-page[data-leaving] {
+    animation: bpg-out 0.13s ease-in forwards;
+  }
+  @media (max-width: 699px) {
+    .bot-page {
+      animation: bpg-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .bot-page[data-leaving] {
+      animation: bpg-fall 0.22s ease-in forwards;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .workspace:has(> .bot-page:not([data-leaving])) > :is(main, .details-pane) {
+    transition: none;
+  }
+}
+@keyframes bpg-in {
+  from { opacity: 0; }
+}
+@keyframes bpg-out {
+  to { opacity: 0; }
+}
+@keyframes bpg-rise {
+  from { transform: translateY(100%); }
+}
+@keyframes bpg-fall {
+  to { transform: translateY(100%); }
+}

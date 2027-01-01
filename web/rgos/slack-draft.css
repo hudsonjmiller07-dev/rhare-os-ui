@@ -1,0 +1,86 @@
+.slack-draft,
+.slack-target > div {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.slack-draft {
+  outline: none;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.slack-draft .rp-input {
+  font-size: 16px;
+}
+.slack-draft textarea {
+  min-height: 110px;
+  max-height: 42dvh;
+}
+.slack-draft .pill {
+  justify-content: center;
+  min-height: 42px;
+}
+.slack-target,
+.slack-bar,
+.slack-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.slack-target > div {
+  gap: 3px;
+}
+.slack-target strong {
+  font-weight: 550;
+}
+.slack-bar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: -6px;
+}
+.slack-bar button,
+.slack-draft .slack-edit {
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 34px;
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 5px;
+}
+.slack-draft button:disabled {
+  opacity: 0.56;
+}
+.slack-draft [role='alert'] {
+  color: var(--danger);
+}
+.slack-paper {
+  border-radius: 17px;
+  box-shadow: inset 0 0 0 1px var(--rp-stroke);
+  background: var(--surface);
+  padding: 14px;
+}
+.slack-paper p {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rp-stroke);
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+  line-height: 1.55;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.slack-actions {
+  flex-wrap: wrap;
+}
+.slack-actions .pill {
+  flex: 1;
+  white-space: nowrap;
+}
+@media (max-width: 390px) {
+  .slack-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

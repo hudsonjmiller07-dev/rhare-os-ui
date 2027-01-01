@@ -1,0 +1,99 @@
+/* The cloud button that appears once a new version is ready. */
+:root .sb-round.up-icon {
+  animation: up-fade 0.2s ease-out;
+}
+:root .up-icon[data-phase='failed'] {
+  color: var(--danger);
+}
+:root .up-icon:is([data-phase='working'], [data-phase='waiting'])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: up-turn 0.9s linear infinite;
+}
+:root .up-icon[data-phase='waiting']::after {
+  animation-duration: 2.4s;
+}
+/* "You" still fits beside one more button. */
+:root .sb-foot:has(.up-icon) .sb-profile {
+  --name-overflow: visible;
+}
+/* A few words when it has to wait or did not finish. They cover nothing for
+   long and never move the buttons. */
+:root .up-status {
+  display: contents;
+}
+:root .up-note {
+  position: fixed;
+  z-index: 60;
+  bottom: 60px;
+  left: 12px;
+  width: max-content;
+  max-width: 216px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 4px 14px #0003;
+  font-size: 13px;
+  line-height: 19px;
+  text-wrap: balance;
+  pointer-events: none;
+  animation: up-note 7s ease-out forwards;
+}
+:root .workspace:not(.expanded) .up-note {
+  bottom: 152px;
+  left: 76px;
+}
+@keyframes up-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes up-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes up-note {
+  0% {
+    opacity: 0;
+  }
+  2%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (max-width: 699px) {
+  :root .workspace .up-note {
+    top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+    right: calc(100vw - var(--drawer) + 16px);
+    bottom: auto;
+    left: auto;
+    max-width: calc(var(--drawer) - 34px);
+    font-size: 15px;
+    line-height: 20px;
+  }
+}
+/* A steady ring in place of a turning one. */
+@media (prefers-reduced-motion: reduce) {
+  :root .up-icon:is([data-phase='working'], [data-phase='waiting'])::after {
+    border-color: currentColor;
+    opacity: 0.6;
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* This one only fades, and has to stay long enough to read. */
+  :root .up-note {
+    animation-duration: 7s !important;
+  }
+}

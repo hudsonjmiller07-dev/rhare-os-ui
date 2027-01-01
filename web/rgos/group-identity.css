@@ -1,0 +1,72 @@
+.gp-form .rp-profile .rp-label {
+  margin: 0;
+}
+.gp-form .rp-identity > :first-child,
+.gp-scope svg,
+.gp-mosaic > :first-child {
+  flex: none;
+}
+.gp-form .rp-field {
+  container-type: inline-size;
+}
+.gp-mosaic {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid var(--rp-stroke);
+}
+.gp-mosaic > svg:last-child {
+  margin-left: auto;
+}
+.gp-mosaic[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: var(--text);
+}
+.gp-mosaic:enabled:hover {
+  background: var(--hover);
+}
+.gp-scope {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 10px;
+  line-height: 1.4;
+}
+.gp-scope svg {
+  margin-top: 1px;
+}
+.gp-form .rp-submit {
+  z-index: 1;
+}
+.gp-form .rp-field button {
+  scroll-margin-block: 8px 120px;
+}
+@media (max-height: 700px), (max-width: 450px) {
+  .gp-form {
+    gap: 13px;
+  }
+  .gp-mosaic {
+    margin-bottom: 6px;
+  }
+  .gp-form .bp-grid {
+    padding-block: 6px 2px;
+  }
+  .gp-scope {
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .gp-scope .gp-context {
+    display: none;
+  }
+}
+@media (max-height: 470px) {
+  .gp-form .rp-submit {
+    position: static;
+  }
+}

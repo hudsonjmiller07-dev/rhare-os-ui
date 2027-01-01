@@ -1,0 +1,624 @@
+/* Saving to the Vault from a chat: a small card where a bot asks, and one
+   dialog for every form. On a phone the dialog is a sheet like all others. */
+:root .vb {
+  color: var(--text);
+  line-height: 20px;
+  text-align: left;
+  outline: none;
+}
+:root .vb-card {
+  width: min(440px, 100%);
+  padding: 15px 15px 15px 19px;
+  border: 1px solid var(--reply-edge);
+  border-radius: 24px;
+  background: var(--reply-fill);
+  font-size: var(--message-size);
+}
+:root .turn > :is(.vb-ask, .connect-card) {
+  margin-bottom: 12px;
+}
+:root .vb p {
+  margin: 0;
+}
+:root .vb-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+:root .vb-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+:root .vb-copy {
+  flex: 1;
+  min-width: 0;
+}
+:root .vb-copy > strong,
+:root .vb-copy > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+/* A name comes from a bot. It keeps to its own line, whatever is in it, and
+   stands out a little from our own words around it. */
+:root .vb-copy > strong {
+  font-weight: 400;
+}
+:root .vb-copy > strong > bdi,
+:root :is(.vb-save, .vb-field, .vb-clash, .vb-about) bdi {
+  display: inline-block;
+  overflow: hidden;
+  max-width: 100%;
+  max-height: 1.6em;
+  vertical-align: bottom;
+  white-space: pre;
+  text-overflow: ellipsis;
+  contain: paint;
+}
+:root .vb-save bdi {
+  font-weight: 500;
+}
+:root .vb-copy > span {
+  color: var(--muted);
+  font-size: calc(var(--message-size) - 1px);
+}
+:root .vb-done {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  color: var(--muted);
+  white-space: pre;
+}
+:root .vb-done svg {
+  color: #4fae62;
+}
+:root[data-theme='light'] .vb-done svg {
+  color: #2b7f3d;
+}
+/* One size for "Open" and "Submitted", so the words beside it never wrap anew. */
+:root .vb-end {
+  display: grid;
+  flex: none;
+  align-items: center;
+  justify-items: end;
+  min-width: 84px;
+  min-height: 32px;
+}
+:root .vb-end > .vb-done {
+  color: #5cc47a;
+  font-size: 13px;
+}
+:root .vb-end > .vb-done svg {
+  color: inherit;
+}
+:root[data-theme='light'] .vb-end > .vb-done {
+  color: #23743a;
+}
+:root .vb-form-line {
+  display: grid;
+}
+/* Holds the space of the longer line it replaces. */
+:root .vb-form-line > span,
+:root .vb-form-line::after {
+  grid-row: 1;
+  grid-column: 1;
+}
+:root .vb-form-line::after {
+  content: 'Vault · Opens a secure form' / '';
+  visibility: hidden;
+}
+
+/* A saved entry named in a bot's message. */
+:root .vb-name {
+  position: relative;
+  display: inline;
+  max-width: 100%;
+  padding: 0;
+  padding-inline-start: 17px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: inherit;
+  text-align: inherit;
+  vertical-align: baseline;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  user-select: inherit;
+  -webkit-user-select: inherit;
+}
+:root .vb-name > svg {
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(0.62em - 6px);
+  width: 13px;
+  height: 13px;
+}
+:root .vb-name:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  :root .vb-name:hover {
+    opacity: 0.8;
+  }
+}
+
+/* ---------- The Vault page: its rows, and an entry in a dialog of its own ---------- */
+:root .rp-popup .vt-icon {
+  width: 24px;
+  height: 24px;
+}
+:root .rp-popup .vt-items .vt-found {
+  background: var(--chip);
+}
+:root .rp-popup.vb-dialog .vt {
+  padding: 15px;
+}
+:root .rp-popup.vb-dialog .vt .vt-heading {
+  justify-content: flex-start;
+  min-height: 32px;
+  margin: 0 0 14px;
+  padding: 0 40px 0 8px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  outline: none;
+}
+:root .rp-popup.vb-dialog .vt .vt-body {
+  padding-inline: 8px;
+}
+:root .rp-popup.vb-dialog .vt-table {
+  background: transparent;
+  border-radius: 12px;
+}
+:root .rp-popup.vb-dialog .vt .vt-help {
+  margin-top: 14px;
+}
+:root .rp-popup.vb-dialog .vt p[role='alert'] {
+  margin-bottom: 12px;
+}
+:root .rp-popup.vb-dialog .vt-mask {
+  letter-spacing: 3px;
+}
+:root .rp-popup.vb-dialog .vt-actions {
+  margin: 22px -8px 0 0;
+}
+
+/* ---------- The dialog ---------- */
+:root .rp-popup.vb-dialog {
+  width: min(440px, 100%);
+  border-radius: 22px;
+  font-size: 14px;
+}
+:root[data-theme='dark'] .rp-popup.vb-dialog {
+  --panel: #1f1f1f;
+}
+:root .rp-popup.vb-dialog > .rp-close {
+  top: 15px;
+  right: 15px;
+}
+:root .vb-dialog > .vb-top {
+  padding-bottom: 23px;
+}
+:root .vb-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+:root .vb-top {
+  flex: none;
+  padding: 19px 23px 0;
+}
+:root .vb-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px 23px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+:root .vb-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 15px 15px 23px;
+}
+:root .vb-title {
+  margin: 0;
+  padding-right: 40px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: 0.1px;
+}
+:root .vb-title .vb-save {
+  font-weight: 400;
+}
+/* The name gives way first, so our words around it are always in view. */
+@media (min-width: 700px) {
+  :root .vb-save {
+    display: flex;
+    gap: 0.27em;
+    white-space: nowrap;
+  }
+  :root .vb-save bdi {
+    min-width: 0;
+  }
+}
+:root .vb-about {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* A label above each field, and a thin outline around it. */
+:root .vb-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+:root .vb-fields[hidden] {
+  display: none;
+}
+:root .vb-field {
+  position: relative;
+  display: block;
+}
+:root .vb-field > :is(span, label) {
+  display: block;
+  padding: 0 4px 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+:root .vb-field small {
+  font-size: inherit;
+  opacity: 0.8;
+}
+:root .vb-field input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--vb-edge);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  /* 16px or more, or iOS zooms the whole page in. */
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: normal;
+  text-overflow: ellipsis;
+  -webkit-appearance: none;
+  appearance: none;
+  scroll-margin: 40px;
+}
+:root .vb-dialog {
+  --vb-edge: #484848;
+}
+:root[data-theme='light'] .vb-dialog {
+  --vb-edge: #c4c4c4;
+}
+:root .vb-field input::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+:root .vb-secret input {
+  padding-right: 40px;
+}
+:root .vb-field input::-ms-reveal {
+  display: none;
+}
+:root .vb-field input:focus {
+  outline: 1.5px solid var(--faint);
+  outline-offset: -1px;
+}
+:root .vb-field input[aria-invalid='true'] {
+  border-color: #e0605f;
+  outline-color: #e0605f;
+}
+:root .vb-eye {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+:root .vb-secret .vb-eye {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+:root .vb-eye:focus-visible {
+  outline-offset: -3px;
+}
+
+:root .vb-kinds {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+:root .vb-kinds button {
+  flex: 1;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+:root .vb-kinds button[aria-pressed='true'] {
+  background: var(--hover);
+  color: var(--text);
+}
+:root .vb-note {
+  color: var(--muted);
+}
+:root .vb-problem {
+  color: #ff9a97;
+}
+:root[data-theme='light'] .vb-problem {
+  color: #b3261e;
+}
+:root .vb-ask > .vb-problem {
+  margin-top: 12px;
+}
+:root .vb-clash {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+:root .vb-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+:root .vb :is(.vb-quiet, .vb-main, .vb-pill) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: none;
+  min-height: 32px;
+  padding: 0 16px;
+  border-radius: 22px;
+  white-space: nowrap;
+}
+:root .vb .vb-pill {
+  background: var(--hover);
+}
+:root .vb .vb-quiet {
+  color: var(--muted);
+}
+:root .vb .vb-main {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 500;
+}
+:root .vb .vb-submit {
+  min-width: 72px;
+  padding-inline: 12px;
+}
+:root .vb .vb-main:disabled {
+  background: #4a4a4a;
+  color: #1b1b1b;
+  cursor: default;
+  opacity: 1;
+}
+:root[data-theme='light'] .vb .vb-main:disabled {
+  background: #d6d6d6;
+  color: #767676;
+}
+@media (hover: hover) {
+  :root .vb :is(.vb-quiet, .vb-eye):hover {
+    color: var(--text);
+  }
+  :root .vb .vb-quiet:hover {
+    background: var(--chip);
+  }
+  :root .vb .vb-main:not(:disabled):hover {
+    background: color-mix(in srgb, var(--text) 88%, var(--bg));
+  }
+  :root .vb .vb-pill:hover {
+    background: color-mix(in srgb, var(--hover) 90%, var(--text));
+  }
+}
+:root .vb :is(.vb-quiet, .vb-main, .vb-pill):active {
+  opacity: 0.75;
+  transition-duration: 0s;
+}
+:root .vb [aria-disabled='true'] {
+  cursor: default;
+}
+:root .vb-retry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--muted);
+}
+:root .vb-retry > span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* What was saved, above the message box. */
+:root .send-area > .vb-receipt {
+  flex: none;
+  margin: 0 auto 8px;
+  padding-block: 11px;
+}
+
+@media (max-width: 699px) {
+  :root .vb-card {
+    padding: 13px 13px 13px 15px;
+    font-size: calc(var(--message-size) + 1px);
+  }
+  :root .vb-row {
+    gap: 12px;
+  }
+  :root .vb :is(.vb-quiet, .vb-main) {
+    min-height: 50px;
+    border-radius: 25px;
+    font-size: 17px;
+  }
+  /* A 32px pill inside a 44px target. */
+  :root .vb .vb-pill {
+    min-height: 44px;
+    border: solid transparent;
+    border-width: 6px 0;
+    background-clip: padding-box;
+  }
+  :root .vb-end {
+    min-height: 44px;
+  }
+  :root .vb-end > .vb-done {
+    font-size: 14px;
+  }
+  :root .rp-popup.vb-dialog .vt {
+    padding: var(--sheet-top) 16px 0;
+  }
+  :root .rp-popup.vb-dialog .vt .vt-heading {
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: 48px;
+    font-size: 17px;
+  }
+  :root .rp-popup.vb-dialog .vt .vt-body {
+    padding-inline: 0;
+  }
+  :root .rp-popup.vb-dialog .vt-actions {
+    margin-right: 0;
+  }
+  :root .rp-popup.vb-dialog .vt-actions button {
+    min-width: 72px;
+    height: 44px;
+    border-radius: 22px;
+    font-size: 16px;
+  }
+  :root .vb-kinds button {
+    height: 44px;
+  }
+  :root .vb-where {
+    display: none;
+  }
+  :root .vb-eye {
+    width: 44px;
+    height: 46px;
+  }
+
+  /* The sheet: round close at left, a centered title, the button in reach. */
+  :root .rp-popup.vb-dialog {
+    width: 100%;
+    border-radius: 38px 38px 0 0;
+    font-size: 16px;
+  }
+  :root[data-theme='dark'] .rp-popup.vb-dialog {
+    --panel: #1e1e1e;
+  }
+  :root .rp-popup.vb-dialog > .rp-close {
+    top: var(--sheet-top);
+    left: 16px;
+    right: auto;
+  }
+  :root .vb-form {
+    flex: 1;
+  }
+  :root .vb-scroll {
+    padding: 18px 16px 2px;
+  }
+  :root .vb-foot {
+    padding: 12px 16px var(--sheet-bottom);
+  }
+  :root .vb-dialog > .vb-top {
+    padding: var(--sheet-top) 16px;
+  }
+  :root .vb-top {
+    padding: var(--sheet-top) 16px 0;
+    text-align: center;
+  }
+  :root .vb-title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    text-wrap: balance;
+    min-height: 44px;
+    padding: 0 52px;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  :root .vb-title :is(.vb-save, .vb-save bdi) {
+    font-weight: 600;
+  }
+  :root .vb-about {
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+  :root .vb-fields {
+    gap: 16px;
+  }
+  :root .vb-field > :is(span, label) {
+    font-size: 14px;
+  }
+  :root .vb-field input {
+    height: 46px;
+    padding-inline: 14px;
+    border-color: transparent;
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  :root .vb-secret input {
+    padding-right: 48px;
+  }
+  :root .vb .vb-actions > button {
+    flex: 1;
+  }
+}
+
+/* With the keyboard open, everything moves closer together. */
+@media (max-width: 699px) and (max-height: 600px) {
+  :root .vb-scroll {
+    gap: 12px;
+    padding-top: 12px;
+  }
+  :root .vb-fields {
+    gap: 10px;
+  }
+  :root .vb-field > :is(span, label) {
+    padding-bottom: 4px;
+  }
+  :root .vb-foot {
+    gap: 10px;
+    padding: 10px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes vb-in {
+    from {
+      opacity: 0;
+    }
+  }
+  :root .vb-receipt,
+  :root .vb-ask > * {
+    animation: vb-in 0.16s ease-out;
+  }
+}

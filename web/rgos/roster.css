@@ -1,0 +1,242 @@
+/* Keep unread, pin, status and chat actions in separate corners. */
+.chat-link .portrait .dot,
+.hidden-row .portrait .dot {
+  inset: -1px auto auto -1px;
+  z-index: 1;
+}
+.chat-link[data-unread] .rail-text strong {
+  font-weight: 650;
+}
+.chat-link[data-unread] .rail-text time {
+  color: var(--text);
+}
+
+.rs-manage,
+.rs-toggle,
+.rs-head,
+.rs-actions,
+.rs-details,
+.rs-context,
+.rs-filter {
+  display: flex;
+  align-items: center;
+}
+.rs-manage,
+.rs-toggle,
+.rs-label {
+  color: var(--muted);
+  font-size: 13px;
+  border-radius: 10px;
+}
+.rs-manage {
+  min-height: 38px;
+  width: 44px;
+  justify-content: center;
+  margin: 2px auto 6px;
+}
+.expanded .rs-manage {
+  justify-content: start;
+  width: 100%;
+  gap: 10px;
+  padding-inline: 11px;
+  font-weight: 500;
+}
+.expanded .rs-manage span {
+  text-align: left;
+  flex: 1;
+}
+.rs-label {
+  font-weight: 550;
+  padding: 8px 10px;
+}
+.rs-head {
+  margin: 3px auto;
+  justify-content: center;
+}
+.rs-toggle {
+  min-height: 34px;
+  padding: 6px;
+  width: 54px;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 11px;
+  justify-content: center;
+  position: relative;
+}
+.rs-toggle .dot {
+  height: 7px;
+  width: 7px;
+}
+.workspace:not(.expanded) .rs-toggle .dot {
+  position: absolute;
+  right: 0;
+  top: 1px;
+}
+.workspace:not(.expanded) .rs-wait {
+  position: absolute;
+  right: -3px;
+  bottom: 0;
+}
+.rs-wait {
+  color: var(--text);
+  fill: currentColor;
+}
+/* A bot in there waits for an answer. */
+.rs-asks {
+  flex: none;
+  color: var(--blue);
+}
+.workspace:not(.expanded) .rs-asks {
+  position: absolute;
+  right: -3px;
+  bottom: 0;
+}
+.portrait .asks {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  z-index: 1;
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--on-blue);
+  box-shadow: 0 0 0 2px var(--rail);
+}
+.asks-you {
+  color: var(--blue);
+  font-weight: 560;
+}
+.rs-toggle span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rs-chevron {
+  transition: transform 120ms ease;
+}
+.rs-toggle[aria-expanded='true'] .rs-chevron {
+  transform: rotate(90deg);
+}
+.rs-toggle[data-selected] {
+  background: var(--chip);
+  color: var(--text);
+}
+.expanded .rs-toggle {
+  font-size: 13px;
+  font-weight: 550;
+  justify-content: flex-start;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  padding-inline: 8px;
+}
+.rs-toggle small {
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.rs-manage:hover,
+.rs-toggle:hover,
+.rs-order button:enabled:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+.rs-warning {
+  font-size: 12px;
+  color: var(--danger);
+  padding: 5px;
+  overflow-wrap: anywhere;
+}
+.rs-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.rs-actions .rs-delete {
+  margin-right: auto;
+}
+.rs-actions .rs-remove,
+.rs-actions .rs-delete:hover {
+  color: var(--danger);
+}
+.rs-context {
+  gap: 10px;
+  margin: 0 0 15px;
+}
+.rs-confirm p,
+.rs-context strong {
+  overflow-wrap: anywhere;
+}
+.rs-confirm p {
+  margin-bottom: 20px;
+}
+.rs-context strong,
+.rs-details b,
+.rs-confirm strong {
+  font-weight: 550;
+}
+.rs-hint {
+  color: var(--muted);
+  line-height: 1.45;
+  margin: 0 0 14px;
+}
+.rp-row.rs-order {
+  gap: 4px;
+  padding: 3px 6px;
+}
+.rs-order .rp-move button {
+  width: 36px;
+  height: 40px;
+}
+.rs-details {
+  text-align: left;
+  gap: 10px;
+  padding: 7px;
+  min-width: 0;
+  flex: 1;
+  border-radius: 11px;
+}
+.rs-details svg {
+  color: var(--muted);
+}
+.rs-order .rs-details:hover {
+  background: var(--hover);
+}
+.rs-filter {
+  color: var(--muted);
+  gap: 8px;
+}
+.rs-filter input {
+  min-height: 42px;
+  min-width: 0;
+  width: 100%;
+  color: var(--text);
+}
+.rs-form .rs-filter {
+  padding-inline: 10px;
+  margin-bottom: 6px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+}
+.rs-choices {
+  overflow-y: auto;
+  max-height: min(35dvh, 312px);
+}
+.rs-choices .rp-member {
+  min-height: 50px;
+  padding-block: 8px;
+}
+@media (hover: none) {
+  .rs-toggle,
+  .rs-head .icon,
+  .rs-manage,
+  .rs-order .rp-move button {
+    min-height: 42px;
+  }
+  .rs-head .icon {
+    width: 42px;
+  }
+  .rs-form input {
+    font-size: 16px;
+  }
+}

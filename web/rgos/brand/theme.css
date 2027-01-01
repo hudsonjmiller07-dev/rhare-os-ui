@@ -1,0 +1,69 @@
+/* Rhare colors from rhareai.com. Loaded after the shared stylesheet. */
+:root {
+  --bg: #121212;
+  --rail: #0e0e0e;
+  --panel: #161616;
+  --surface: #1f1f1f;
+  --chip: #2a2a2a;
+  --hover: #303030;
+  --line: #333333;
+  --border: #242424;
+  --edge: #4a4a4a;
+  --text: #f4f4f4;
+  --muted: #acacac;
+  --faint: #929292;
+  --accent: #3b74d6;
+  --blue: #8db4f0;
+  --sender: #3b74d6;
+  --sender-focus: #8db4f0;
+  --reply: #1f1f1f;
+  --glass: rgb(31 31 31/0.86);
+  letter-spacing: 0.25px;
+}
+:root[data-theme='light'] {
+  --bg: #ffffff;
+  --rail: #f2f2f2;
+  --panel: #ffffff;
+  --surface: #efefef;
+  --chip: #e5e5e5;
+  --hover: #dcdcdc;
+  --line: #d1d1d1;
+  --border: #e3e3e3;
+  --edge: #c0c0c0;
+  --text: #16171a;
+  --muted: #55585f;
+  --faint: #63666d;
+  --blue: #3a608d;
+  --sender-focus: #3a608d;
+  --reply: #ececec;
+  --glass: rgb(255 255 255/0.86);
+}
+.brand-mark {
+  gap: 7px;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+.brand-mark svg {
+  height: 18px;
+  width: auto;
+  transform: none;
+}
+.brand-mark > span {
+  color: var(--blue);
+  transform: translateY(0.07em);
+}
+.signin .brand-mark {
+  font-size: 27px;
+}
+.signin .brand-mark svg {
+  height: 27px;
+}
+
+/* theme.ts sets this for two frames, so no control fades in the old theme. */
+:root[data-theme-switch],
+:root[data-theme-switch] *,
+:root[data-theme-switch] *::before,
+:root[data-theme-switch] *::after {
+  transition: none !important;
+}

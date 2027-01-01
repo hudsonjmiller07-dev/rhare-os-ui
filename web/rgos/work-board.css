@@ -1,0 +1,220 @@
+.wb,
+.wb-detail,
+.wb-empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.wb h3,
+.wb p {
+  margin: 0;
+}
+.wb p,
+.wb time,
+.wb-attribution,
+.wb-context,
+.wb-project {
+  color: var(--muted);
+  font-size: 13px;
+}
+.wb h3 {
+  font-size: 16px;
+  letter-spacing: -0.25px;
+  font-weight: 600;
+}
+.wb :is(strong, .wb-scope) {
+  font-weight: 550;
+}
+.wb button.pill {
+  width: fit-content;
+  max-width: 100%;
+  white-space: normal;
+  min-height: 38px;
+  height: auto;
+  line-height: 1.3;
+  padding-block: 8px;
+}
+.wb .pill:not(.wb-line .pill) {
+  justify-self: end;
+}
+.wb-line,
+.wb-link,
+.wb-stage,
+.wb-scope,
+.wb .wb-saved,
+.wb-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.wb-line {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 10px;
+}
+.wb svg {
+  flex-shrink: 0;
+}
+.wb-scope,
+.wb-link,
+.wb-stage,
+.wb-context,
+.wb-project,
+.wb time {
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.wb-link {
+  min-height: 34px;
+  color: var(--muted);
+  font-weight: 500;
+  border-radius: 6px;
+}
+.wb-link:enabled:hover {
+  color: var(--text);
+}
+.wb-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
+  gap: 7px;
+}
+.wb select {
+  appearance: auto;
+  -webkit-appearance: menulist-button;
+  height: 42px;
+  cursor: pointer;
+}
+.wb select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.wb-list,
+.wb > .wb-detail,
+.wb-empty {
+  background: var(--surface);
+  border-radius: 15px;
+  border: 1px solid var(--rp-stroke);
+}
+.wb-list > :first-child {
+  border-radius: 14px 14px 0 0;
+}
+.wb-list > :last-child {
+  border-radius: 0 0 14px 14px;
+}
+.wb-list > :only-child {
+  border-radius: 14px;
+}
+.wb-list > :where(:not(:first-child)) {
+  border-top: 1px solid var(--rp-stroke);
+}
+.wb-row {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  color: var(--text);
+  padding-right: 12px;
+}
+.wb-row:enabled:hover {
+  background: var(--hover);
+}
+.wb-row > svg {
+  color: var(--muted);
+}
+.wb-detail {
+  gap: 7px;
+  padding: 14px;
+  min-width: 0;
+  flex: 1;
+}
+.wb-detail strong {
+  display: block;
+  font-size: 15px;
+  letter-spacing: -0.1px;
+  line-height: 1.35;
+}
+.wb-detail p {
+  white-space: pre-wrap;
+  color: var(--text);
+  line-height: 1.55;
+}
+.wb-row p {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.wb-attribution svg {
+  display: inline;
+  vertical-align: -2px;
+}
+.wb-project {
+  display: block;
+  margin-bottom: 2px;
+}
+.wb-stage,
+.wb .wb-saved {
+  font-weight: 550;
+  color: color-mix(in srgb, var(--blue) 76%, var(--text));
+}
+.wb-stage i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.wb-blocked {
+  color: var(--danger);
+}
+.wb-released {
+  color: var(--muted);
+}
+.wb-done,
+.wb .wb-saved {
+  color: color-mix(in srgb, var(--green) 74%, var(--text));
+}
+.wb-review {
+  color: color-mix(in srgb, #a87bdb 70%, var(--text));
+}
+.wb-empty {
+  padding: 28px;
+  text-align: center;
+  justify-items: center;
+  gap: 6px;
+}
+.wb-empty svg {
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+@media (max-width: 430px) {
+  .wb-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wb .wb-link {
+    min-height: 40px;
+  }
+  .wb .wb-row {
+    padding-right: 6px;
+  }
+  .wb-detail {
+    padding: 12px;
+  }
+  .wb-row .wb-detail {
+    padding-right: 0;
+  }
+  .wb button.pill {
+    min-height: 42px;
+  }
+}
+
+.wb textarea.wb-preview {
+  height: 26dvh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+}
+
+.wb:focus {
+  outline: none;
+}

@@ -1,0 +1,318 @@
+/* Keyboard shortcuts, About, What's new and Help center. */
+:root .rp-popup.rp-editor:has(> .rp-body > :is(.ks, .ab, .wn, .hc)) {
+  --panel: #1f1f1f;
+}
+:root[data-theme='light'] .rp-popup.rp-editor:has(> .rp-body > :is(.ks, .ab, .wn, .hc)) {
+  --panel: #ffffff;
+}
+
+/* Shortcuts: two columns of rows, a hairline between them. */
+.ks {
+  --ks-cap: #2e2e2e;
+  --ks-glyph: #b5b5b5;
+  --ks-line: #2a2a2a;
+  --ks-quiet: #a1a1a1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 48px;
+}
+:root[data-theme='light'] .ks {
+  --ks-cap: #ececec;
+  --ks-glyph: #55585f;
+  --ks-line: #ebebeb;
+  --ks-quiet: #63666d;
+}
+.ks h3 {
+  margin: 0;
+  color: var(--ks-quiet);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.ks dl {
+  margin: 4px 0 20px;
+}
+.ks dl:last-child {
+  margin-bottom: 0;
+}
+.ks dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 34px;
+}
+.ks dl > div + div {
+  border-top: 1px solid var(--ks-line);
+}
+.ks dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 9px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.ks dd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+.ks p {
+  grid-column: 1 / -1;
+  margin: 18px 0 0;
+  color: var(--ks-quiet);
+  font-size: 13px;
+  line-height: 18px;
+}
+.ks-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ks-quiet);
+  font-size: 13px;
+  white-space: pre;
+}
+.ks kbd {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  color: var(--ks-glyph);
+  background: var(--ks-cap);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+.ks-hint kbd {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-size: 10px;
+}
+.ks i {
+  margin: 0 3px;
+  color: var(--ks-quiet);
+  font-size: 13px;
+  font-style: normal;
+}
+
+/* About: a small card with the icon, the version and one button. */
+.ab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.ab img {
+  border-radius: 15px;
+}
+.ab strong {
+  margin-top: 12px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 500;
+}
+.ab p {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  user-select: text;
+}
+.ab button {
+  height: 32px;
+  margin-top: 26px;
+  padding: 0 14px;
+  border-radius: 16px;
+  color: var(--text);
+  background: #323232;
+  font-size: 14px;
+  font-weight: 500;
+}
+.ab button:hover {
+  background: #3a3a3a;
+}
+:root[data-theme='light'] .ab button {
+  background: #ececec;
+}
+:root[data-theme='light'] .ab button:hover {
+  background: #e2e2e2;
+}
+.ab [role='status']:not(.rb-hidden) {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* What's new: days, each with short items. */
+.wn section + section {
+  margin-top: 26px;
+}
+.wn h3 {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.wn ul {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wn strong {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 500;
+}
+.wn p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Help center: one question open at a time. */
+.hc details + details {
+  border-top: 1px solid var(--rp-stroke);
+}
+.hc summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 21px;
+  cursor: pointer;
+  list-style: none;
+}
+.hc summary::-webkit-details-marker {
+  display: none;
+}
+.hc summary:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.hc summary svg {
+  flex: none;
+  color: var(--muted);
+}
+.hc details[open] summary svg {
+  transform: rotate(90deg);
+}
+.hc p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+.hc details > div {
+  padding: 0 28px 6px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hc summary svg {
+    transition: transform 0.18s ease;
+  }
+}
+
+@media (min-width: 700px) {
+  :root .rp-popup.rp-editor:has(> .rp-body > :is(.ks, .wn, .hc)) > .rp-heading {
+    padding: 19px 24px 0;
+  }
+  :root .rp-popup.rp-editor:has(> .rp-body > :is(.ks, .wn, .hc)) .rp-title {
+    text-align: left;
+    font-size: 18px;
+    line-height: 26px;
+  }
+  :root .rp-popup.rp-editor:has(> .rp-body > :is(.ks, .ab, .wn, .hc)) {
+    border-radius: 20px;
+  }
+  :root .rp-popup.rp-editor:has(> .rp-body > :is(.ks, .wn, .hc)) > .rp-close {
+    top: 16px;
+    right: 16px;
+  }
+  :root .rp-popup.rp-editor:has(> .rp-body > .ks) {
+    width: min(900px, 100%);
+  }
+  :root .rp-editor > .rp-body:has(> .ks) {
+    padding: 15px 24px 20px;
+  }
+  :root .rp-editor > .rp-body:has(> :is(.wn, .hc)) {
+    padding: 14px 24px 24px;
+  }
+  /* The name stays for screen readers. The card shows it under the icon. */
+  :root .rp-popup.rp-editor:has(> .rp-body > .ab) {
+    width: 320px;
+  }
+  :root .rp-popup.rp-editor:has(> .rp-body > .ab) > .rp-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :root .rp-popup.rp-editor:has(> .rp-body > .ab) > .rp-close {
+    top: 11px;
+    right: 6px;
+  }
+  :root .rp-popup.rp-editor:has(> .rp-body > .ab) > .rp-close svg {
+    width: 15px;
+    height: 15px;
+  }
+  :root .rp-editor > .rp-body:has(> .ab) {
+    padding: 33px 24px 28px;
+  }
+}
+@media (max-width: 699px) {
+  .ks {
+    grid-template-columns: 1fr;
+  }
+  .ks > div + div {
+    margin-top: 24px;
+  }
+  .ks dl > div {
+    min-height: 44px;
+  }
+  .ks dt {
+    font-size: 16px;
+  }
+  .ab {
+    padding-top: 24px;
+  }
+  .ab button {
+    height: 44px;
+    border-radius: 22px;
+    font-size: 16px;
+  }
+  .hc summary {
+    min-height: 52px;
+    font-size: 17px;
+  }
+  .hc p,
+  .wn p {
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .wn strong {
+    font-size: 17px;
+  }
+}
+@media (pointer: coarse) {
+  .ab button {
+    min-height: 44px;
+    border-radius: 22px;
+  }
+}

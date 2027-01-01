@@ -1,0 +1,143 @@
+dialog.teach {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 20px));
+  max-width: none;
+  max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  padding: clamp(12px, 4vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--sheet-shadow);
+  background: var(--panel);
+  color: var(--text);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.teach::backdrop {
+  background: var(--shade);
+}
+.teach header,
+.teach-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.teach h2 {
+  font-size: 19px;
+  outline: none;
+  margin: 0;
+}
+.teach fieldset,
+.teach label,
+.teach-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+}
+.teach fieldset {
+  margin-top: 12px;
+}
+.teach label {
+  font-weight: 600;
+  gap: 5px;
+}
+.teach-card {
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.teach p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.teach input:not([hidden]),
+.teach textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  resize: vertical;
+}
+.teach button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 8px 12px;
+  gap: 6px;
+  border: none;
+  border-radius: 13px;
+  background: var(--chip);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 560;
+  line-height: 1.2;
+}
+.teach header button {
+  border-radius: 50%;
+}
+.teach button.teach-primary {
+  background: var(--blue);
+  color: var(--on-blue);
+}
+.teach .teach-remove,
+.teach [role='alert'] {
+  color: var(--danger);
+}
+.teach button:disabled {
+  opacity: 0.5;
+}
+.teach :is(button, textarea, input, .teach-picture):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.teach progress {
+  width: 100%;
+  accent-color: var(--blue);
+}
+.teach-picture {
+  height: clamp(180px, 100dvh - 540px, 460px);
+  background: var(--rail);
+  border-radius: 12px;
+  overflow: auto;
+}
+.teach-picture img {
+  display: block;
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+}
+.teach-zoom img {
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: auto;
+}
+@media (hover: hover) {
+  .teach button:enabled:hover {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .teach button {
+    transition: none;
+  }
+}

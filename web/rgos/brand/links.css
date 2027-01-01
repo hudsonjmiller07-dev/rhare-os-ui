@@ -1,0 +1,254 @@
+/* Links, bot names and the link card inside messages. */
+:root .rl-link,
+:root .rl-bot {
+  position: relative;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  border-radius: 4px;
+}
+/* Short words stay whole in narrow tables. A long run may break anywhere. */
+:root .rl-long {
+  overflow-wrap: anywhere;
+}
+/* 14px beside 15px text, and in step with the owner's text size. */
+:root .rl-link {
+  --rl-mark: calc(1em * 14 / 15);
+  padding-inline-start: calc(var(--rl-mark) + 5px);
+  color: inherit;
+  cursor: pointer;
+  user-select: inherit;
+  -webkit-user-select: inherit;
+}
+:root .rl-link > bdi {
+  text-decoration: underline 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+:root .rl-link:hover > bdi {
+  text-decoration-color: currentColor;
+}
+/* The real site, beside words that only point, such as "here". */
+:root .rl-site {
+  font-size: calc(1em * 13 / 15);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  user-select: none;
+  -webkit-user-select: none;
+}
+:root .rl-icon {
+  display: block;
+  flex: none;
+}
+:root .rl-link > .rl-icon,
+:root .rl-bot > .rl-face {
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(0.65em - var(--rl-mark) / 2);
+  width: var(--rl-mark);
+  height: var(--rl-mark);
+}
+:root .rl-icon > :is(svg, img, .ca-app-icon) {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+:root .rl-icon > .ca-app-icon {
+  border-radius: 3px;
+}
+:root .rl-icon > .ca-app-icon svg {
+  width: 72%;
+  height: 72%;
+}
+:root .rl-globe {
+  color: var(--muted);
+}
+:root .mine .rl-link .rl-globe {
+  color: inherit;
+  opacity: 0.8;
+}
+:root :is(.rl-link, .rl-bot, .rl-card):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* A long press on an iPhone would load the site in a preview, without a tap. */
+:root :is(.rl-link, .rl-card) {
+  -webkit-touch-callout: none;
+}
+
+/* A bot's name: its own character and color. */
+:root .rl-bot {
+  --rl-mark: calc(1em * 13 / 15);
+  display: inline;
+  padding: 0;
+  padding-inline-start: calc(var(--rl-mark) + 5px);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 400;
+  letter-spacing: inherit;
+  text-align: inherit;
+  vertical-align: baseline;
+  color: var(--text);
+  cursor: pointer;
+  user-select: inherit;
+  -webkit-user-select: inherit;
+}
+@supports (color: oklch(from red l c h)) {
+  :root .rl-bot {
+    color: oklch(from var(--bot, #888) max(l, 0.74) c h);
+  }
+  :root[data-theme='light'] .rl-bot {
+    color: oklch(from var(--bot, #888) min(l, 0.46) c h);
+  }
+}
+/* Your own bubble already has a bot's color, so names stay white there. */
+:root[data-theme] .mine .rl-bot,
+:root .mine .rl-bot {
+  color: inherit;
+}
+:root .rl-face > .avatar,
+:root .rl-face svg {
+  display: grid;
+  width: 100% !important;
+  height: 100% !important;
+}
+:root .rl-bot:hover {
+  filter: brightness(1.15);
+}
+:root .rl-bot:active,
+:root .rl-link:active {
+  opacity: 0.7;
+}
+/* A little more room for a finger, without moving the text. */
+@media (pointer: coarse) {
+  :root :is(.rl-link, .rl-bot)::before {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+  }
+}
+
+/* A message that is only a link. Your bubble turns these colors into its own
+   ink, so the card takes the page's values back. */
+:root {
+  --rl-text: var(--text);
+  --rl-muted: var(--muted);
+  --rl-blue: var(--blue);
+  --rl-hover: var(--hover);
+}
+:root .turn article.mine .bubble.rl-holder {
+  width: min(420px, 100%);
+  max-width: 420px;
+  padding: 0;
+  border: 0;
+  border-radius: 19px;
+  background: none;
+  --text: var(--rl-text);
+  --muted: var(--rl-muted);
+  --blue: var(--rl-blue);
+  --hover: var(--rl-hover);
+  color: var(--text);
+}
+:root .rl-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 61px;
+  padding-inline-start: 12px;
+  overflow: hidden;
+  border-radius: 19px;
+  border: 1px solid var(--reply-edge);
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+:root .rl-card:hover {
+  background: var(--chip);
+}
+:root .rl-card > .rl-icon {
+  width: 36px;
+  height: 36px;
+  margin-inline-start: -1px;
+}
+:root .rl-card > .rl-icon > .ca-app-icon {
+  border-radius: 9px;
+}
+:root .rl-card > .rl-icon > .ca-app-icon svg {
+  width: 20px;
+  height: 20px;
+}
+:root .rl-card > .rl-icon:not(:has(> .ca-app-icon)) {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--hover);
+}
+:root .rl-card > .rl-icon > :is(svg, img) {
+  width: 20px;
+  height: 20px;
+}
+:root .rl-words {
+  flex: 1;
+  min-width: 0;
+  padding-inline-end: 14px;
+  white-space: normal;
+}
+:root .rl-words > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .rl-words > strong {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+:root .rl-words > span {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+:root .rl-picture {
+  flex: none;
+  align-self: stretch;
+  width: 100px;
+  height: 100%;
+  object-fit: cover;
+}
+:root .rl-new {
+  animation: rl-arrive 0.16s ease-out;
+}
+@keyframes rl-arrive {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 699px) {
+  :root .turn article.mine .bubble.rl-holder {
+    width: min(420px, 82%);
+    border-radius: 24px;
+  }
+  :root .rl-card {
+    border-radius: 20px;
+  }
+  :root .rl-words {
+    padding-inline-end: 12px;
+  }
+  :root .rl-words > strong {
+    font-size: 15px;
+  }
+  :root .rl-picture {
+    width: 84px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .rl-new {
+    animation: none;
+  }
+}

@@ -1,0 +1,200 @@
+.file-chip.mk-photo {
+  max-width: min(316px, 100%);
+  gap: 6px;
+}
+.file-chip.mk-photo small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.overlay.media-panel.markup {
+  width: min(750px, calc(100vw - 20px));
+  background: var(--panel);
+  overscroll-behavior: contain;
+}
+.mk-body {
+  padding: 8px 15px 15px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.markup header {
+  padding: 0;
+  gap: 2px;
+}
+.markup header strong {
+  margin-right: auto;
+}
+.markup button:disabled {
+  opacity: 0.4;
+}
+.mk-source,
+.mk-toolbar,
+.mk-swatches,
+.mk-tools,
+.mk-loading,
+.markup footer label {
+  display: flex;
+  align-items: center;
+}
+.mk-source {
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  min-height: 39px;
+  margin: 2px 0 8px;
+}
+.mk-source .pill {
+  color: var(--text);
+}
+.mk-source bdi {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mk-source span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.mk-stage {
+  --mk-controls: 292px;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: 11px;
+  outline: 1px solid var(--line);
+}
+.mk-stage canvas {
+  display: block;
+  margin: auto;
+  cursor: crosshair;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  background-color: white;
+  background-image: repeating-conic-gradient(#ebebed 0 25%, transparent 0 50%);
+  background-size: 18px 18px;
+}
+.mk-loading {
+  gap: 8px;
+  justify-content: center;
+  padding: 36px;
+  color: var(--muted);
+}
+.mk-toolbar {
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-top: 13px;
+}
+.mk-tools {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 3px;
+}
+.mk-tools .icon {
+  width: 43px;
+  height: 37px;
+  border-radius: 11px;
+}
+.mk-tools button[aria-pressed='true'] {
+  color: var(--panel);
+  background: var(--text);
+  box-shadow: 0 1px 5px #0002;
+}
+.mk-swatches {
+  gap: 2px;
+}
+.mk-swatches button,
+.markup footer label span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 37px;
+  height: 37px;
+  flex: none;
+}
+.mk-swatches button span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #8886;
+}
+.mk-swatches button[aria-pressed='true'] span {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.mk-swatches button:enabled:hover {
+  background: var(--hover);
+}
+.markup footer {
+  padding: 12px 0 0;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.markup footer label {
+  flex: 1;
+  min-width: 0;
+  max-width: 222px;
+}
+.markup footer label span {
+  width: 30px;
+}
+.markup footer i {
+  border: 1px solid #8989896b;
+  border-radius: 50%;
+  aspect-ratio: 1;
+}
+.markup input[type='range'] {
+  height: 38px;
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--text);
+}
+.markup footer .pill {
+  min-height: 40px;
+}
+.markup [role='alert'],
+.mk-note {
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 9px;
+  color: var(--muted);
+}
+.markup [role='alert'] {
+  color: var(--danger);
+}
+@media (max-width: 565px) {
+  .mk-stage {
+    --mk-controls: 344px;
+  }
+  .mk-body {
+    padding: 7px 11px 11px;
+  }
+  .mk-toolbar {
+    gap: 6px;
+  }
+  .mk-tools,
+  .mk-swatches {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .mk-tools .icon,
+  .mk-swatches button {
+    width: auto;
+    flex: 1;
+  }
+}
+@media (max-width: 365px) {
+  .mk-source {
+    gap: 6px;
+    font-size: 11.5px;
+  }
+  .mk-source .pill,
+  .markup footer .pill {
+    padding-inline: 10px;
+    font-size: 12.5px;
+  }
+  .markup header strong {
+    font-size: 15px;
+  }
+}

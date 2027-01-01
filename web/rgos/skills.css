@@ -1,0 +1,242 @@
+.sk-page {
+  outline: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 4px 2px 3px;
+}
+.sk-tools,
+.sk-reading > div,
+.sk-reading button,
+.sk-actions,
+.sk-archive,
+.sk-origin,
+.sk-back,
+.sk-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sk-tools {
+  gap: 10px;
+}
+.sk-tools label {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.sk-tools svg {
+  color: inherit;
+}
+.sk-tools label svg {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.sk-tools input {
+  padding: 9px 9px 9px 35px;
+}
+.sk-page .pill {
+  min-height: 40px;
+}
+.sk-page section {
+  margin-top: 20px;
+}
+.sk-page h3,
+.sk-empty,
+.sk-origin,
+.sk-count,
+.sk-archive,
+.sk-reading > div {
+  font-weight: 450;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sk-page h3 {
+  margin: 0 0 7px 2px;
+}
+.sk-empty {
+  margin-top: 10px;
+  border: 1px dashed var(--line);
+  padding: 16px;
+  border-radius: 14px;
+  line-height: 1.5;
+}
+.sk-rows {
+  background: var(--surface);
+  border-radius: 15px;
+}
+.sk-rows button {
+  width: 100%;
+  padding: 13px 12px;
+  display: grid;
+  align-items: center;
+  gap: 11px;
+  grid-template-columns: 32px minmax(0, 1fr) 16px;
+  text-align: start;
+  line-height: 1.35;
+  border-radius: 12px;
+  position: relative;
+}
+.sk-rows button + button:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 55px;
+  right: 14px;
+  height: 1px;
+  background: var(--rp-stroke);
+}
+.sk-rows button:hover {
+  background: var(--hover);
+}
+.sk-rows strong,
+.sk-rows small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.sk-rows small {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 3px;
+}
+.sk-symbol {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--muted);
+}
+.sk-symbol:has(.lucide-lock-keyhole) {
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  color: var(--blue);
+}
+.sk-rows button > svg {
+  color: var(--muted);
+}
+.sk-archive,
+.sk-reading button,
+.sk-back {
+  min-height: 38px;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--muted);
+  border-radius: 6px;
+}
+.sk-archive {
+  width: 100%;
+  padding: 0 3px;
+}
+.sk-archive span {
+  margin-left: auto;
+  min-width: 23px;
+  background: var(--surface);
+  border-radius: 10px;
+  font-size: 12px;
+}
+.sk-archive:hover,
+.sk-back:hover,
+.sk-reading button:hover {
+  color: var(--text);
+}
+.sk-back {
+  margin: -10px 0 5px;
+}
+.sk-origin {
+  color: var(--blue);
+  font-size: 12px;
+}
+.sk-description,
+.sk-name {
+  display: block;
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.sk-reading {
+  background: var(--surface);
+  border-radius: 14px;
+  margin: 15px 0;
+  padding: 4px 14px 15px;
+}
+.sk-reading > div,
+.sk-count {
+  justify-content: space-between;
+}
+.sk-reading > div {
+  border-bottom: 1px solid var(--rp-stroke);
+}
+.sk-reading pre {
+  font:
+    13px/1.55 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  tab-size: 2;
+  overflow-wrap: anywhere;
+  margin: 12px 0 0;
+  user-select: text;
+}
+.sk-count {
+  margin: -11px 0 -12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sk-page textarea.rp-input {
+  min-height: 64px;
+}
+.sk-page textarea.sk-body {
+  min-height: 105px;
+  max-height: 38dvh;
+  font:
+    14px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+}
+.sk-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.sk-form .sk-actions {
+  margin-top: 0;
+}
+.sk-actions .pill {
+  flex: 1 0 auto;
+}
+.sk-actions .pill.primary {
+  flex-grow: 2;
+}
+@media (max-width: 420px) {
+  .sk-tools {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .sk-tools label {
+    min-width: 160px;
+  }
+  .sk-tools .pill {
+    flex-grow: 1;
+  }
+  .sk-page textarea.sk-body {
+    font-size: 16px;
+  }
+  .sk-reading {
+    padding-inline: 11px;
+  }
+  .sk-page .pill {
+    min-height: 42px;
+  }
+  .sk-reading button,
+  .sk-back,
+  .sk-archive {
+    min-height: 41px;
+  }
+  .sk-rows button {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+}

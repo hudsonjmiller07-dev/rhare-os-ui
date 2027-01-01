@@ -1,0 +1,2130 @@
+/* Rhare OS layout: dialogs. Loaded after theme.css. */
+/* One system for every dialog, sheet, menu, card, field and button. Rules are
+   grouped by part, then phone sheets at the end. */
+
+/* ---------- Surfaces ---------- */
+:root {
+  --dl-line: #2a2a2a;
+  --dl-rim: #1c1c1c;
+  --dl-active: #242424;
+  --dl-press: #3a3a3a;
+  --dl-shade: rgb(0 0 0/0.72);
+  --toggle-on: var(--toggle, #3671d1);
+  --dl-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8a8a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+:root[data-theme='light'] {
+  --dl-line: #dedede;
+  --dl-rim: #d6d6d6;
+  --dl-active: #e6e6e6;
+  --dl-press: #d2d2d2;
+  --dl-shade: rgb(0 0 0/0.36);
+}
+:root :is(.rp-popup, .overlay):not(.lightbox) {
+  --panel: #121212;
+  --rp-stroke: var(--dl-line);
+  background: var(--panel);
+  border: 1px solid var(--dl-line);
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgb(0 0 0/0.4);
+  letter-spacing: 0.25px;
+}
+:root[data-theme='light'] :is(.rp-popup, .overlay):not(.lightbox) {
+  --panel: #ffffff;
+  box-shadow: 0 24px 70px rgb(0 0 0/0.18);
+}
+/* On a computer the rim lies outside the surface, so it takes no room inside. */
+@media (min-width: 700px) {
+  :root :is(.rp-popup, .overlay):not(.lightbox) {
+    border: 0;
+    box-shadow:
+      0 0 0 1px var(--dl-rim),
+      0 24px 70px rgb(0 0 0/0.4);
+  }
+  :root[data-theme='light'] :is(.rp-popup, .overlay):not(.lightbox) {
+    box-shadow:
+      0 0 0 1px var(--dl-rim),
+      0 24px 70px rgb(0 0 0/0.18);
+  }
+}
+:root .rp-backdrop,
+:root .overlay::backdrop {
+  background: var(--dl-shade);
+}
+:root :is(.rp-popup, .overlay, .rp-heading, .rp-body) :is(h2, h3, .rp-title, .vt-heading) {
+  letter-spacing: 0.1px;
+}
+
+/* Close is a quiet 32px button, top right. */
+:root .rp-popup > .rp-close,
+:root .overlay :is(.ca-top, .cf-top) > .icon:last-child,
+:root .overlay :is(.audio-note, .markup) header > .icon:last-child {
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+:root .rp-popup > .rp-close {
+  top: 10px;
+  right: 10px;
+}
+:root .rp-popup > .rp-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Headings: a small centered title, as in the create dialog. */
+:root .rp-editor > .rp-heading {
+  padding: 16px 48px 16px;
+  text-align: center;
+}
+:root .rp-editor > .rp-heading .rp-title {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+:root .rp-editor > .rp-heading .rp-note {
+  max-width: 44ch;
+  margin: 3px auto 0;
+  line-height: 18px;
+}
+:root .rp-editor {
+  --rp-gutter: 16px;
+}
+
+/* ---------- Cards ---------- */
+:root .rp-popup
+  :is(
+    .rp-card,
+    .sk-rows,
+    .sk-reading,
+    .sp-card,
+    .sp-shared,
+    .sp-copy,
+    .wb-list,
+    .wb-empty,
+    .cp-card,
+    .fa-scope,
+    .vm-option,
+    .vm-questions,
+    .wo-summary,
+    .mi-list,
+    .mi-note,
+    .mi-prompt,
+    .vt-box,
+    .av-sync
+  ),
+:root .rp-popup .wb > .wb-detail,
+:root .rp-popup .rd-group > div,
+:root .rp-popup .cm-inspector article,
+:root .overlay :is(.ca-box, .vn-option, .cf-original) {
+  background: var(--surface);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+:root .rp-popup .wb-list > :first-child {
+  border-radius: 16px 16px 0 0;
+}
+:root .rp-popup .wb-list > :last-child {
+  border-radius: 0 0 16px 16px;
+}
+:root .rp-popup .wb-list > :only-child {
+  border-radius: 16px;
+}
+:root .rp-popup .sk-empty {
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+:root .rp-popup .sk-rows {
+  overflow: hidden;
+}
+:root .rp-popup .sk-rows button {
+  border-radius: 0;
+  padding-inline: 14px;
+}
+:root .rp-popup .rp-section h3,
+:root .rp-popup .sk-page h3 {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted);
+}
+:root .rp-popup .rp-section h3 {
+  letter-spacing: 0.25px;
+}
+:root .rp-popup .rp-section h3:focus {
+  color: var(--text);
+}
+:root .rp-popup .rp-section h3:focus + .rp-card {
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+:root .rp-popup .rp-row > svg:not(.provider-logo) {
+  color: var(--muted);
+}
+:root .rp-popup :is(.rp-label, .sp-title strong) {
+  font-weight: 400;
+}
+
+/* ---------- Fields ---------- */
+:root .rp-popup .rp-input,
+:root .rp-popup .cm-inspector :is(select, input, textarea),
+:root .overlay :is(.ca-input input, .audio-note textarea),
+:root .overlay .cf-fields label {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+:root .rp-popup .rp-input:not(textarea) {
+  min-height: 38px;
+  padding-block: 8px;
+}
+:root .overlay .ca-search,
+:root .rp-popup .pref-searchbar,
+:root .rp-popup .team-search {
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+:root .rp-popup :is(.rp-input, select):focus-visible,
+:root .overlay .ca-input input:focus-visible {
+  outline: 1.5px solid var(--faint);
+  outline-offset: 0;
+}
+:root .overlay .ca-search:focus-within,
+:root .rp-popup .pref-searchbar:focus-within,
+:root .rp-popup .team-search:focus-within {
+  outline: 0;
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+}
+:root .rp-popup .pref-searchbar input:focus-visible {
+  outline: 0;
+}
+:root .rp-popup select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: var(--dl-chevron);
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 32px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+:root :is(.rp-popup, .overlay) option {
+  background: var(--surface);
+  color: var(--text);
+}
+:root :is(.rp-popup, .overlay) input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--faint);
+  border-radius: 6px;
+  background: transparent center / 14px no-repeat;
+}
+:root :is(.rp-popup, .overlay) input[type='checkbox']:checked {
+  border-color: var(--toggle-on);
+  background-color: var(--toggle-on);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 7.3 2.7 2.7L11 4.4'/%3E%3C/svg%3E");
+}
+:root :is(.rp-popup, .overlay) input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ---------- Toggles ---------- */
+:root .rp-switch {
+  background: #303030;
+}
+:root[data-theme='light'] .rp-switch {
+  background: #8a8a8a;
+}
+:root .rp-switch[aria-checked='true'],
+:root .av-sync [aria-checked='true'] .rp-switch {
+  background: var(--toggle-on);
+}
+:root .rp-switch span,
+:root .rp-switch[aria-checked='true'] span,
+:root .av-sync [aria-checked='true'] .rp-switch span {
+  background: #fff;
+}
+
+/* ---------- Buttons ---------- */
+:root :is(.rp-popup, .overlay) .pill {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--text);
+  background: var(--chip);
+}
+:root .rp-popup .rp-row .pill {
+  min-height: 30px;
+  padding-block: 4px;
+}
+@media (pointer: coarse) {
+  :root .overlay .ca-hold .pill,
+  :root .overlay .ca-browser .pill,
+  :root .overlay .ca-input input {
+    min-height: 44px;
+  }
+}
+:root :is(.rp-popup, .overlay) .pill:hover:not(:disabled) {
+  background: var(--hover);
+}
+:root :is(.rp-popup, .overlay) .pill.primary {
+  color: var(--panel);
+  background: var(--text);
+  font-weight: 500;
+}
+:root :is(.rp-popup, .overlay) .pill.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 86%, var(--panel));
+}
+:root :is(.rp-popup, .overlay) .pill.danger {
+  color: #fff;
+  background: #c34246;
+}
+:root :is(.rp-popup, .overlay) .pill.danger:hover:not(:disabled) {
+  background: #ad383c;
+}
+:root .rp-popup .rp-submit button,
+:root .rp-popup .vm-buttons button {
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+}
+:root .rp-popup .rp-submit {
+  box-shadow: none;
+}
+:root .rp-popup .team-create button {
+  border-radius: 12px;
+  font-weight: 400;
+  font-size: 14px;
+  min-height: 38px;
+}
+:root .rp-popup .team-search input {
+  height: 38px;
+  font-size: 14px;
+}
+:root .rp-popup .new-choice b {
+  font-weight: 400;
+}
+
+/* Segments and filter chips */
+:root .rp-popup :is(.cp-tabs, .fa-filters, .team-views, .wo-modes, .wc-switch) {
+  padding: 3px;
+  gap: 2px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+:root .rp-popup :is(.cp-tabs, .fa-filters, .team-views, .wo-modes, .wc-switch) button {
+  min-height: 32px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 400;
+  background: transparent;
+  box-shadow: none;
+}
+:root .rp-popup :is(.cp-tabs, .fa-filters, .team-views, .wo-modes, .wc-switch) button:is([aria-pressed='true'], [aria-selected='true']) {
+  color: var(--text);
+  background: var(--hover);
+}
+:root .overlay :is(.ca-tabs, .cf-kinds) button,
+:root .rp-popup .vt-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  position: relative;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+  background: transparent;
+}
+:root .overlay :is(.ca-tabs, .cf-kinds) button:hover,
+:root .rp-popup .vt-tabs button:hover {
+  color: var(--text);
+}
+:root .overlay :is(.ca-tabs, .cf-kinds) button[aria-pressed='true'],
+:root .rp-popup .vt-tabs button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--chip);
+  font-weight: 400;
+}
+:root .overlay .ca-tabs {
+  gap: 4px;
+}
+
+/* ---------- Menus and selects ---------- */
+:where(:root) .menu,
+:root .rp-menu {
+  padding: 8px;
+  background: #1f1f1f;
+  border: 1px solid #333;
+  border-radius: 18px;
+  box-shadow: 0 12px 36px rgb(0 0 0/0.36);
+  letter-spacing: 0.25px;
+}
+:where(:root[data-theme='light']) .menu,
+:root[data-theme='light'] .rp-menu {
+  background: #fff;
+  border-color: rgb(0 0 0/0.1);
+  box-shadow: 0 12px 36px rgb(0 0 0/0.14);
+}
+:where(:root) .menu [role='menuitem'] {
+  min-height: 34px;
+  padding: 6px 10px;
+  gap: 10px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 20px;
+}
+:where(:root) .menu [role='separator'] {
+  margin: 6px 10px;
+}
+:root .rp-select {
+  min-height: 32px;
+  padding: 5px 6px 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  letter-spacing: 0.25px;
+}
+:root .rp-option {
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+:where(:root) .menu [role='menuitem'] > svg:first-child {
+  width: 16px;
+  height: 16px;
+}
+
+/* One icon column and one text edge, for models and the actions below them. */
+:root .menu.model-menu [role='menuitem'] {
+  gap: 10px;
+  padding: 6px 10px;
+  min-height: 34px;
+}
+:root .menu.model-menu [role='menuitem']:has(small) {
+  min-height: 46px;
+}
+:root .menu.model-menu [role='menuitem'] > :is(svg, .provider-logo):first-child {
+  width: 18px;
+  height: 18px;
+}
+:root .menu.model-menu b {
+  font-weight: 400;
+}
+
+/* ---------- Settings ---------- */
+:root .rp-popup.rp-settings {
+  width: min(900px, 100%);
+  height: min(700px, 100%);
+}
+:root .rp-settings .rp-page .rp-title {
+  font-weight: 500;
+}
+:root .rg-settings-back {
+  display: none;
+}
+@media (min-width: 700px) {
+  :root .rp-viewport {
+    padding: 10px;
+  }
+  :root .rp-settings .rp-rail {
+    width: 216px;
+    overflow-y: auto;
+    padding: 12px 11px 12px 12px;
+    gap: 2px;
+    align-items: stretch;
+    background: transparent;
+    border-right: 1px solid var(--dl-line);
+  }
+  :root .rp-settings .pref-rail-title {
+    display: none;
+  }
+  :root .rp-settings .rp-rail button {
+    display: flex;
+    justify-content: flex-start;
+    width: 192px;
+    height: 36px;
+    padding: 0 10px;
+    gap: 10px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text);
+  }
+  :root .rp-settings .rp-rail button span {
+    display: block;
+  }
+  :root .rp-settings .rp-rail button svg {
+    width: 18px;
+    height: 18px;
+  }
+  :root .rp-settings .rp-rail button:hover,
+  :root .rp-settings .rp-rail button[aria-current] {
+    color: var(--text);
+    background: var(--dl-active);
+    font-weight: 400;
+  }
+  /* Find settings takes the quiet pill at the foot of the rail. */
+  :root .rp-settings .rp-rail .pref-find-button {
+    order: 1;
+    flex: none;
+    justify-content: center;
+    height: 32px;
+    margin: auto 0 1px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--dl-active);
+    font-size: 14px;
+  }
+  :root .rp-settings .rp-rail .pref-find-button svg {
+    width: 15px;
+    height: 15px;
+  }
+  :root .rp-settings .rp-rail .pref-find-button:is(:hover, [aria-current]) {
+    background: var(--hover);
+  }
+  :root .rp-settings .rp-page .rp-title {
+    padding: 30px 40px 29px 14px;
+  }
+}
+
+:root .rp-settings .rp-page > .rp-section + :not(.rp-section, .rp-tip, .rp-popup) {
+  margin-top: 24px;
+}
+
+:root .rp-settings .rp-row[aria-label='Change bot color'] > svg:first-child {
+  display: none;
+}
+/* The big title scrolls away and a small one takes its place in a thin bar. */
+:root .rg-settings-bar {
+  display: none;
+}
+@media (min-width: 700px) {
+  :root .rp-settings .rp-card {
+    border-radius: 14px;
+  }
+  :root .rp-settings .rp-page {
+    scroll-padding-block: 66px 12px;
+  }
+  :root .rp-settings .rp-page .rp-title {
+    position: static;
+    margin-bottom: 0;
+  }
+  :root .rg-settings-bar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 216px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    height: 53px;
+    border-bottom: 1px solid var(--dl-line);
+    border-radius: 0 20px 0 0;
+    background: var(--panel);
+    font-size: 15px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.13s;
+  }
+  :root .rp-settings .rp-page[data-scrolled] ~ .rg-settings-bar {
+    opacity: 1;
+  }
+  :root .rp-settings > .rp-close {
+    z-index: 3;
+  }
+}
+@media (min-width: 700px) {
+  :root .rp-settings .rp-section[data-setting='Workspace'] h3 {
+    margin: 5px 0 11px;
+  }
+}
+:root .rg-profile {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: left;
+  border-radius: 12px;
+}
+:root .rg-profile:hover .owner-face {
+  filter: brightness(1.15);
+}
+:root .rg-profile:hover bdi {
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 3px;
+}
+:root .rp-settings .rp-row > .pill {
+  flex: none;
+  height: 32px;
+  min-height: 32px;
+}
+@media (pointer: coarse) {
+  :root .rp-settings .rp-rail button,
+  :root .rg-profile,
+  :root .rp-settings .rp-row > .pill,
+  :root .rp-settings .sa-field .rp-input {
+    min-height: 44px;
+  }
+}
+:root .rg-version {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+:root .rg-version .icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+:root .rg-mic {
+  max-width: 46%;
+}
+:root .rg-mic bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bots: labels and quiet cards. The chart and reporting lines open from one row each. */
+:root .team-calm {
+  margin-top: 24px;
+}
+/* Its menu opens above the Settings dialog. */
+.menu-pos:has(.team-menu) {
+  z-index: 110;
+}
+:root .rp-page:has(.team-back) > .rp-section {
+  display: none;
+}
+:root .team-calm:has(.team-back) {
+  margin-top: 0;
+}
+:root .team-calm .team-heading {
+  padding-right: 6px;
+}
+:root .team-calm .team-heading button {
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-weight: 400;
+}
+:root .team-calm .team-search {
+  height: 36px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+}
+:root .team-calm .team-search input {
+  height: 36px;
+  font-size: 14px;
+}
+:root .team-back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  margin: -8px 0 12px 6px;
+  padding: 0 10px 0 6px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+:root .team-back:hover {
+  color: var(--text);
+  background: var(--dl-active);
+}
+:root .menu .trailing {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* Turning drafts off: the question on its own line, both answers below it. */
+:root .rp-popup .rp-row.dr-confirm {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 0;
+}
+:root .rp-popup .rp-row.dr-confirm .rp-grow {
+  flex: 1 0 100%;
+}
+
+/* Usage: a label, a thin bar and a number on one line. */
+:root .rp-settings .pu-meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 74px;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 44px;
+  padding: 5px 0;
+}
+:root .rp-settings .pu-meter .pu-line {
+  display: contents;
+}
+:root .rp-settings .pu-meter .pu-line > span:first-child {
+  grid-area: 1 / 1;
+  font-size: 14px;
+  line-height: 20px;
+}
+:root .rp-settings .pu-meter .pu-number {
+  grid-area: 1 / 3 / span 2;
+  margin: 0;
+  font-size: 14px;
+  text-align: right;
+}
+:root .rp-settings .pu-meter .pu-track {
+  grid-area: 1 / 2 / span 2;
+  height: 4px;
+  margin: 0;
+}
+:root .rp-settings .pu-meter .pu-track > span {
+  background: var(--text);
+}
+:root .rp-settings .pu-meter time {
+  grid-area: 2 / 1;
+  margin: 0;
+  font-size: 13px;
+}
+:root .wu .rp-card {
+  padding: 14px;
+}
+:root .wu-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+:root .wu-top strong {
+  display: block;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+:root .wu-views {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 14px;
+  background: var(--dl-active);
+}
+:root .wu-views button {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+:root .wu-views button:is(:hover, [aria-pressed='true']) {
+  color: var(--text);
+}
+:root .wu-views button[aria-pressed='true'] {
+  background: var(--hover);
+}
+:root[data-theme='light'] .wu-views button[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 1px 3px #0003;
+}
+:root .wu-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin: 14px 0 12px;
+  border-radius: 3px;
+  background: var(--dl-active);
+  overflow: hidden;
+}
+:root .wu-bar i {
+  flex: 0 1 0;
+  min-width: 4px;
+}
+:root .wu-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 18px;
+}
+:root .wu-legend li {
+  display: grid;
+  grid-template-columns: 8px auto;
+  align-items: center;
+  column-gap: 7px;
+  min-width: 0;
+}
+:root .wu-legend li > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+:root .wu-legend bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+:root .wu-legend li > span {
+  grid-column: 2;
+  font-variant-numeric: tabular-nums;
+}
+:root .wu p {
+  margin: 0;
+}
+
+/* Loading shows two quiet bars in place of the coming text. */
+:root .rp-settings [aria-busy='true'] > .pu-empty,
+:root .rp-popup .vt-body > p[role='status'] {
+  width: 168px;
+  height: 34px;
+  margin: 6px 0;
+  color: transparent;
+  background:
+    linear-gradient(var(--chip) 0 0) 0 0 / 60% 14px no-repeat,
+    linear-gradient(var(--chip) 0 0) 0 100% / 100% 14px no-repeat;
+}
+
+/* Text actions stay neutral, whatever color the bot has. */
+:root .rp-popup :is(.rg-input-check button, .rg-about .rp-grow > button) {
+  font-weight: 400;
+  color: var(--muted);
+}
+:root .rp-popup :is(.rg-input-check button, .rg-about .rp-grow > button):hover {
+  color: var(--text);
+}
+
+/* ---------- Search ---------- */
+:root .overlay.finder {
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(640px, calc(100dvh - 20px));
+  border-radius: 24px;
+  background: var(--surface);
+  border-color: var(--line);
+}
+/* The top edge stays put while results come and go. */
+@media (min-width: 700px) {
+  :root .overlay.finder {
+    inset: max(10px, (100dvh - 640px) / 2) 0 auto;
+    margin: 0 auto;
+  }
+}
+:root[data-theme='light'] .overlay.finder {
+  background: var(--panel);
+}
+:root .finder .finder-bar > svg {
+  width: 14px;
+  height: 14px;
+}
+:root .finder:has(input:placeholder-shown) .rg-search-scope {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  :root .finder .finder-bar .icon:not(:focus-visible) {
+    width: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+:root .finder .overlay-body {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+:root .finder .finder-bar {
+  flex: none;
+  height: 54px;
+  padding: 0 10px 0 22px;
+  gap: 15px;
+}
+:root .finder .finder-bar input {
+  font-size: 14px;
+}
+:root .finder .finder-bar .rg-search-scope {
+  min-height: 28px;
+  background: transparent;
+  font-weight: 400;
+}
+:root .finder .finder-bar .icon {
+  width: 32px;
+  height: 32px;
+}
+:root .finder .matches {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  padding: 0 8px 8px;
+}
+:root .finder .matches > div + div {
+  margin-top: 2px;
+}
+:root .finder .caption {
+  padding: 6px 8px 7px;
+  font-size: 12px;
+  line-height: 16px;
+}
+:root .finder .match {
+  min-height: 48px;
+  padding: 5px 10px 5px 9px;
+  gap: 9px;
+  border-radius: 15px;
+}
+:root .finder .match-icon {
+  width: 30px;
+}
+:root .finder .match-icon :is(.portrait, .avatar) svg {
+  width: 100%;
+}
+:root .finder .finder-bar input {
+  text-overflow: ellipsis;
+}
+:root .finder .match[aria-selected='true'] {
+  background: var(--hover);
+}
+:root .finder .match kbd {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0;
+}
+:root .finder .match[aria-selected='true'] kbd {
+  opacity: 1;
+}
+
+:root .finder:has(input:placeholder-shown) .match:not(:hover) kbd {
+  opacity: 0;
+}
+
+/* ---------- Vault ---------- */
+:root .rp-editor.rp-editor.rp-popup:has(.vt) {
+  --vt-base: var(--panel);
+  --vt-card: var(--surface);
+  --vt-line: var(--dl-line);
+  --vt-chip: var(--chip);
+  --vt-fg: var(--text);
+  --vt-muted: var(--muted);
+  border-radius: 20px;
+}
+:root .rp-editor.rp-editor.rp-popup:has(.vt-compact) {
+  background: var(--panel);
+}
+:root .rp-popup .vt {
+  letter-spacing: 0.25px;
+}
+:root .rp-popup .vt-listing .vt-heading {
+  font-size: 22px;
+  line-height: 28px;
+}
+:root .rp-popup .vt-compact .vt-heading {
+  justify-content: center;
+  padding-inline: 30px;
+  font-size: 15px;
+}
+:root .rp-popup :is(.vt-add, .vt-actions button) {
+  height: 32px;
+  font-weight: 400;
+}
+:root .rp-popup .vt-primary {
+  font-weight: 500;
+}
+:root .rp-popup .vt-add > svg:first-child {
+  display: none;
+}
+:root .rp-popup .vt-items button {
+  border-radius: 12px;
+}
+:root .rp-popup .vt-tabs button {
+  padding-inline: 9px;
+}
+
+:root .rp-popup .vt-actions .vt-confirm {
+  padding-inline: 14px;
+  color: #fff;
+  background: #c34246;
+}
+:root[data-theme='light'] .vt input::placeholder {
+  opacity: 1;
+}
+/* Fading a gray button on white makes it look disabled, so it darkens. */
+:root[data-theme='light'] :is(.vt .vt-search, .vt .vt-actions button, .rb-submit > button):enabled:hover {
+  opacity: 1;
+}
+@media (hover: hover) {
+  :root[data-theme='light'] :is(.vt .vt-search, .vt .vt-actions button:not(.vt-primary, .vt-remove), .rb-submit > button:first-child):enabled:hover {
+    background: var(--hover);
+  }
+}
+:root[data-theme='light'] :is(.vt .vt-actions button:not(.vt-primary, .vt-remove), .rb-submit > button:first-child):enabled:active {
+  background: var(--dl-press);
+}
+:root .rp-popup .vt .vt-find:focus-visible {
+  outline: 1.5px solid var(--faint);
+  outline-offset: -1px;
+}
+
+/* The Vault as a page of Settings. */
+:root .vt-inline {
+  --vt-base: var(--panel);
+  --vt-card: var(--surface);
+  --vt-line: var(--dl-line);
+  --vt-chip: var(--chip);
+  --vt-fg: var(--text);
+  --vt-muted: var(--muted);
+}
+:root .rp-popup .vt.vt-inline {
+  height: auto;
+  padding: 0;
+  overflow: visible;
+}
+:root .rp-popup .vt-inline .vt-body {
+  overflow: visible;
+}
+:root .rp-popup .vt-inline.vt-listing .vt-heading {
+  display: none;
+}
+:root .rp-popup .vt-inline.vt-compact .vt-heading {
+  justify-content: flex-start;
+  margin: 0 0 12px;
+  padding: 0 2px;
+  text-align: left;
+}
+:root .rp-popup .vt-items {
+  padding: 0;
+}
+:root .rp-popup .vt-items button {
+  position: relative;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 0;
+}
+:root .rp-popup .vt-items button:has(small:not(:empty)) {
+  min-height: 54px;
+}
+:root .rp-popup .vt-items button + button::before {
+  content: '';
+  position: absolute;
+  inset: 0 14px auto;
+  border-top: 1px solid var(--dl-line);
+}
+:root .rp-popup .vt-copy {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+}
+:root .rp-popup .vt-copy small {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* ---------- Shortcuts and launch checks ---------- */
+:root .rp-popup .rg-keys section > div {
+  min-height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--dl-line);
+  background: var(--surface);
+}
+:root .rp-popup .rg-keys section > :is(h3 + div, div:first-child) {
+  border-radius: 16px 16px 0 0;
+}
+:root .rp-popup .rg-keys section > div:last-child {
+  border: 0;
+  border-radius: 0 0 16px 16px;
+}
+:root .rp-popup .rg-keys kbd {
+  border: 0;
+  background: var(--hover);
+}
+:root .rp-popup .rd-group h3 {
+  padding-inline: 14px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: inherit;
+  color: var(--muted);
+}
+
+/* ---------- Files, drawing, voice notes ---------- */
+:root .overlay :is(.cf-title h2, .cf-review h2, header strong) {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+:root .overlay.media-panel,
+:root .overlay.audio-note footer {
+  background: var(--panel);
+}
+:root .overlay .mk-tools {
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+:root .overlay .mk-tools .icon {
+  border-radius: 9px;
+}
+:root .overlay .mk-tools button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--hover);
+  box-shadow: none;
+}
+:root .rp-popup .vm-target {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.rp-popup, .overlay[open], .rp-menu, .rp-page) {
+    animation: none;
+  }
+}
+
+/* ---------- Phone sheets ---------- */
+@media (max-width: 699px) {
+  :root {
+    --sheet-gap: max(env(safe-area-inset-top), 10px);
+    --sheet-top: 16px;
+    --sheet-bottom: calc(env(safe-area-inset-bottom) + 16px);
+  }
+  :root :is(.rp-popup, .overlay):not(.lightbox) {
+    --panel: #1e1e1e;
+    --dl-round: #3b3b3b;
+    --surface: #2c2c2e;
+    --chip: #3a3a3c;
+    --hover: #3a3a3c;
+    --line: #48484a;
+    --dl-line: #39393b;
+    --faint: #a4a4a8;
+    --muted: #b4b4b8;
+    letter-spacing: 0;
+    font-size: 16px;
+  }
+  :root[data-theme='light'] .rp-switch {
+    background: #8a8a8a;
+  }
+  :root .rp-switch[aria-checked='true'],
+  :root .av-sync [aria-checked='true'] .rp-switch {
+    background: var(--toggle-on);
+  }
+  :root[data-theme='light'] :is(.rp-popup, .overlay):not(.lightbox) {
+    --panel: #efefef;
+    --dl-round: #ffffff;
+    --surface: #ffffff;
+    --chip: #e0e0e0;
+    --hover: #e5e5e5;
+    --line: #d1d1d1;
+    --border: #d1d1d1;
+    --dl-line: #e3e3e3;
+    --faint: #63666d;
+    --muted: #55585f;
+  }
+
+  /* Full height, sliding up from the bottom edge. */
+  :root .rp-viewport:has(> :is(.rp-editor, .rp-settings)) {
+    padding: 0;
+  }
+  :root .rp-popup:is(.rp-editor, .rp-settings),
+  :root .overlay:not(.lightbox) {
+    align-self: end;
+    width: 100%;
+    max-width: 100%;
+    height: calc(100% - var(--sheet-gap));
+    max-height: calc(100% - var(--sheet-gap));
+    margin: 0;
+    border: 0;
+    border-radius: 38px 38px 0 0;
+    box-shadow: none;
+  }
+  :root .overlay.overlay.overlay:not(.lightbox) {
+    position: fixed;
+    inset: var(--sheet-gap) 0 0;
+    width: 100vw;
+    max-width: 100vw;
+    height: calc(100dvh - var(--sheet-gap));
+    max-height: calc(100dvh - var(--sheet-gap));
+  }
+  :root .overlay:not(.lightbox) > .overlay-body {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :root .rp-editor > .rp-body {
+    flex: 1;
+  }
+  /* Short choices stay within thumb reach instead of filling the screen. */
+  :root .rp-popup.rp-editor:has(> .rp-confirm, > .rp-body > .new-choice:first-child, .rp-delete-actions) {
+    align-self: end;
+    height: auto;
+    max-height: 90%;
+  }
+
+  /* Bar: round close at left, centered title. */
+  :root .rp-popup:is(.rp-editor, .rp-settings) > .rp-close,
+  :root .rp-popup > .rg-settings-back,
+  :root .overlay :is(.ca-top, .cf-top, .cf-nav) .icon.icon.icon,
+  :root .overlay:is(.audio-note, .markup) header > .icon.icon.icon {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 50%;
+    color: var(--text);
+    background: var(--dl-round);
+    box-shadow: inset 0 0 0 1px rgb(128 128 128/0.2);
+  }
+  :root .rp-popup:is(.rp-editor, .rp-settings) > .rp-close {
+    top: var(--sheet-top);
+    left: 16px;
+    right: auto;
+    z-index: 3;
+  }
+  :root .rp-popup > .rp-close svg {
+    width: 25px;
+    height: 25px;
+    stroke-width: 2;
+  }
+  :root .rp-editor > .rp-heading {
+    flex: none;
+    padding: var(--sheet-top) 20px 14px;
+  }
+  :root .rp-editor > .rp-heading .rp-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    max-height: 48px;
+    padding-inline: 48px;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+  :root .rp-editor > .rp-heading .rp-note {
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+  :root .rp-popup.rp-editor {
+    --rp-gutter: 16px;
+  }
+  :root .rp-editor > .rp-body {
+    padding: 2px 16px var(--sheet-bottom);
+  }
+
+  /* Grouped cards */
+  :root .rp-popup .rp-row {
+    min-height: 52.33px;
+    padding: 8px 18.5px;
+    gap: 12px;
+    font-size: 17px;
+    line-height: 22px;
+  }
+  /* Leave the full row for names and addresses above paired actions. */
+  :root .rp-settings .sa-section .rp-row:has(> .pill + .pill):has(.rp-detail) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-block: 12px;
+  }
+  :root .rp-settings .sa-section .rp-row:has(> .pill + .pill) > .rp-grow:has(.rp-detail) {
+    flex: 1 0 100%;
+  }
+  :root .rp-popup .rp-row:has(> .rp-switch) {
+    min-height: 55.5px;
+  }
+  :root .rg-phone-settings .rp-card > .rp-row:first-child {
+    min-height: 54.33px;
+  }
+  :root .rg-phone-settings .rp-card > .rp-row:first-child:has(> .rp-switch) {
+    min-height: 57.5px;
+  }
+  :root[data-theme='dark'] .rp-popup .rp-row > .rp-value {
+    color: #98989f;
+  }
+  :root[data-theme='dark'] .rp-popup .rp-row > .lucide-chevron-right {
+    color: #7a7a7f;
+  }
+  :root[data-theme='dark'] .rp-popup .rp-row + .rp-row::before {
+    border-color: #363638;
+  }
+  :root[data-theme='dark'] .rp-popup .rp-section h3:not(:focus) {
+    color: #8a8a8f;
+  }
+  :root .rp-popup .rp-row.dr-confirm {
+    padding: 10px 16px 12px;
+  }
+  :root .rp-popup .rp-row + .rp-row::before {
+    left: 19px;
+    right: 0;
+  }
+  :root .rp-popup .rp-row:has(> :is(svg, img, .avatar, .sd-icon):first-child):not([aria-label='Change bot color'])::before {
+    left: 50.5px;
+  }
+  :root .rp-popup :is(.rp-chat-name, .rp-value) {
+    color: var(--muted);
+    font-size: 17px;
+  }
+  :root .rp-popup .rp-card,
+  :root .rp-popup :is(.sk-rows, .sp-card, .sp-shared, .wb-list, .wb-empty, .cp-card, .fa-scope, .vm-option, .vt-box, .mi-list),
+  :root .rp-popup .wb > .wb-detail,
+  :root .rp-popup .rd-group > div,
+  :root .overlay :is(.ca-box, .vn-option, .ca-app-entry) {
+    border-radius: 18px;
+    box-shadow: none;
+  }
+  :root .rp-popup .wb-list > :first-child {
+    border-radius: 18px 18px 0 0;
+  }
+  :root .rp-popup .wb-list > :last-child {
+    border-radius: 0 0 18px 18px;
+  }
+  :root .rp-popup .wb-list > :only-child {
+    border-radius: 18px;
+  }
+  :root .rp-popup :is(.rp-detail, .rp-tip, .rp-note, .rp-section h3) {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  :root .rp-popup :is(.rp-section h3, .rp-tip) {
+    padding-inline: 18px;
+    margin-inline: 0;
+  }
+  :root .rp-popup .rp-select {
+    min-height: 34px;
+    padding: 6px 2px 6px 8px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 17px;
+  }
+  :root .rp-menu {
+    padding: 6px;
+    border-radius: 22px;
+  }
+  :root .rp-option {
+    min-height: 44px;
+    padding: 9px 12px;
+    border-radius: 16px;
+    font-size: 16px;
+  }
+  :root .rp-popup .new-choice {
+    min-height: 54px;
+    padding: 12px 14px;
+    font-size: 17px;
+  }
+
+  /* Tap areas and text size */
+  :root .rp-popup :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select),
+  :root .overlay :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select) {
+    font-size: 16px;
+  }
+  :root .rp-popup .rp-input:not(textarea) {
+    min-height: 46px;
+  }
+  :root .rp-popup .rp-input,
+  :root .rp-popup .cm-inspector :is(select, input, textarea) {
+    border-color: transparent;
+    border-radius: 14px;
+  }
+  :root :is(.rp-popup, .overlay) .pill,
+  :root .rp-popup .rp-row .pill,
+  :root .rp-popup :is(.rp-submit, .vm-buttons, .team-create) button {
+    min-height: 44px;
+    padding-inline: 18px;
+    font-size: 16px;
+  }
+  :root .rp-popup .rp-submit button {
+    min-height: 50px;
+  }
+  :root .rp-popup .team-create button {
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: none;
+  }
+  :root .rp-popup .team-search input {
+    height: 44px;
+  }
+  :root .rp-popup :is(.cp-tabs, .fa-filters, .team-views, .wo-modes, .wc-switch) {
+    border-radius: 14px;
+    box-shadow: none;
+  }
+  :root .rp-popup :is(.cp-tabs, .fa-filters, .team-views, .wo-modes, .wc-switch) button {
+    min-height: 40px;
+    border-radius: 11px;
+    font-size: 14px;
+  }
+  :root .rp-switch {
+    position: relative;
+    width: 64px;
+    height: 28px;
+    background: #656469;
+  }
+  :root .rp-switch span {
+    width: 39px;
+    height: 24px;
+    border-radius: 12px;
+  }
+  :root .rp-switch[aria-checked='true'] span,
+  :root .av-sync [aria-checked='true'] .rp-switch span {
+    transform: translateX(21px);
+  }
+  :root :is(.rp-switch, .rp-select)::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+  :root .rp-select {
+    position: relative;
+  }
+  :root :is(.rp-popup, .overlay) input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background-size: 17px;
+  }
+
+  /* Settings: a list of grouped sections, then one page at a time. */
+  :root .rp-settings .rp-rail,
+  :root .rp-settings:has(> .rg-phone-settings) > :is(.rp-page, .rg-settings-back) {
+    display: none;
+  }
+  :root .rg-phone-settings {
+    flex: 1;
+    min-width: 0;
+    padding: calc(var(--sheet-top) + 72px) 16px var(--sheet-bottom);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :root .rg-phone-settings .rp-section {
+    margin-top: 28px;
+  }
+  :root .rp-settings .rp-row > .lucide-chevron-right:last-child {
+    width: 22px;
+    height: 22px;
+    margin: 0 -2.7px 0 -4px;
+  }
+  :root .rg-phone-settings .rp-section h3 {
+    margin-bottom: 7px;
+  }
+  :root .rp-popup.rp-settings {
+    letter-spacing: 0.25px;
+  }
+  :root .rp-popup.rp-settings :is(.rp-detail, .rp-tip, .rp-section h3) {
+    font-size: 13px;
+    line-height: 18px;
+    letter-spacing: 0.2px;
+  }
+  :root .team-calm .team-heading button {
+    min-height: 44px;
+    margin: -15px 0 -9px;
+    font-size: 15px;
+  }
+  :root .team-calm .team-search,
+  :root .team-calm .team-search input {
+    height: 44px;
+    font-size: 16px;
+  }
+  :root .team-back {
+    height: 44px;
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+  :root .rp-settings .rp-row > .pill {
+    height: 44px;
+    min-height: 44px;
+  }
+  :root .rg-version .icon {
+    width: 44px;
+    height: 32px;
+  }
+  :root .wu-top {
+    flex-direction: column;
+  }
+  :root .wu-views {
+    align-self: stretch;
+    border-radius: 22px;
+  }
+  :root .wu-views button {
+    flex: 1;
+    height: 40px;
+    border-radius: 20px;
+    font-size: 15px;
+  }
+  :root .rp-settings .rp-row:has(> .rp-grow > .rp-detail):not(.sd-device) {
+    min-height: 72.67px;
+    padding-block: 15px 14px;
+  }
+  :root .rp-settings .rp-row > .rp-grow > :not(.rp-detail) + .rp-detail,
+  :root .rp-settings .rp-row > .rp-grow > .rp-detail:first-child {
+    margin-top: 4px;
+  }
+  :root .rg-phone-settings .rp-row > .owner-face {
+    margin-right: -3px;
+  }
+  :root .rg-phone-settings .rp-row:has(> .owner-face) .rp-detail {
+    margin-top: 5px;
+  }
+  /* Notifications: the words open its page, the switch works right here. */
+  :root .rg-phone-settings .rg-alert-row > .rp-grow {
+    align-self: stretch;
+    margin: -8px 0 -8px -18.5px;
+    padding-left: 18.5px;
+    text-align: left;
+  }
+  :root .rg-settings-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-top: 44px;
+    padding: 16px 0 24px;
+    border-radius: 24px;
+    font-size: 16px;
+    line-height: 20px;
+    color: var(--muted);
+  }
+  /* On is a pale track with a white knob, the same for every accent. */
+  :root[data-theme='dark'] .rp-settings .rp-switch[aria-checked='true'] {
+    background: #b6b5bd;
+  }
+  :root[data-theme='dark'] .rp-settings .rp-card {
+    box-shadow: inset 0 0 0 1px #343436;
+  }
+  :root .rg-logo {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  :root .rg-settings-foot strong {
+    margin-bottom: 5px;
+    font-size: 21.5px;
+    line-height: 26px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  :root .rg-settings-foot small {
+    margin-top: 7px;
+    font-size: 16px;
+    color: var(--faint);
+  }
+  :root .rg-settings-foot:active {
+    opacity: 0.6;
+  }
+  /* A small page already says its name on top. */
+  :root .rp-page[data-part]:not([data-part='Manage devices'], [data-part='Bots and groups']) > .rp-title + .rp-section > h3 {
+    display: none;
+  }
+  :root .rg-account {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin: 25px 0 50px;
+    border-radius: 24px;
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .rg-account strong {
+    max-width: 100%;
+    margin: 9px 0 3px;
+    font-size: 20px;
+    line-height: 25px;
+    font-weight: 600;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  :root .rg-account:active {
+    opacity: 0.7;
+  }
+  :root .rp-popup .rg-danger {
+    color: var(--danger);
+  }
+  /* The round button stays put while the page fades and blurs away beneath it. */
+  :root .rp-popup.rp-settings::before,
+  :root .rp-popup.rp-settings::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    height: calc(var(--sheet-top) + 60px);
+    border-radius: 38px 38px 0 0;
+    background: linear-gradient(color-mix(in srgb, var(--panel) 72%, transparent) 62%, transparent);
+    -webkit-backdrop-filter: blur(1.5px);
+    backdrop-filter: blur(1.5px);
+    pointer-events: none;
+  }
+  :root .rp-popup.rp-settings::after {
+    height: calc(var(--sheet-top) + 28px);
+    background: linear-gradient(color-mix(in srgb, var(--panel) 40%, transparent), transparent);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+  :root .rg-phone-alert {
+    position: absolute;
+    inset: auto 16px var(--sheet-bottom);
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: var(--chip);
+  }
+  :root .rp-popup > .rg-settings-back {
+    position: absolute;
+    top: var(--sheet-top);
+    left: 16px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+  }
+  /* One page in, the round button at left goes back to the list. */
+  :root .rp-settings:not(:has(> .rg-phone-settings)) > .rp-close {
+    display: none;
+  }
+  :root .rp-settings .rp-page {
+    --rp-pad: 16px;
+    padding-bottom: var(--sheet-bottom);
+    scroll-padding-top: calc(var(--sheet-top) + 60px);
+  }
+  :root .rp-settings .rp-page .rp-title {
+    z-index: 3;
+    margin: 0 -16px 10px;
+    padding: var(--sheet-top) 68px 8px;
+    background: none;
+    pointer-events: none;
+    font-size: 16px;
+    line-height: 44px;
+    font-weight: 600;
+    text-align: center;
+    outline: 0;
+  }
+
+  /* Search: the whole screen, a pill and a round close beside it. */
+  :root .overlay.overlay.overlay.finder {
+    inset: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    background: #0e0e0e;
+    --surface: #2d2d2d;
+  }
+  :root[data-theme='light'] .overlay.overlay.overlay.finder {
+    background: var(--rail);
+    --surface: #ffffff;
+  }
+  :root .finder > .overlay-body {
+    max-height: none;
+    overflow: hidden;
+  }
+  :root .finder .finder-bar {
+    position: relative;
+    height: 44px;
+    margin: max(12px, env(safe-area-inset-top)) 18px 10px;
+    padding: 0 0 0 11px;
+    gap: 9px;
+    isolation: isolate;
+  }
+  :root .finder .finder-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0 52px 0 0;
+    z-index: -1;
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px rgb(128 128 128/0.14);
+  }
+  :root .finder .finder-bar > svg {
+    width: 20px;
+    height: 20px;
+  }
+  :root .finder .finder-bar .icon > svg {
+    width: 25px;
+    height: 25px;
+    stroke-width: 2;
+  }
+  :root[data-theme='dark'] .finder .mosaic > b {
+    color: #858585;
+  }
+  :root[data-theme='dark'] .finder .caption,
+  :root[data-theme='dark'] .finder .finder-bar input::placeholder {
+    color: #98989c;
+  }
+  :root .finder .finder-bar input {
+    font-size: 17px;
+  }
+  :root .finder .finder-bar .rg-search-scope {
+    min-height: 44px;
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+  :root .finder .finder-bar .icon {
+    width: 44px;
+    height: 44px;
+    margin-left: 10px;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px rgb(128 128 128/0.14);
+  }
+  /* Before typing, only chats are listed, as in the drawer. */
+  :root .finder:has(input:placeholder-shown) .matches > div:has(> .caption) ~ div:has(> .caption),
+  :root .finder:has(input:placeholder-shown) .matches > div:has(> .caption) ~ div:has(> .caption) ~ div {
+    display: none;
+  }
+  :root .finder .matches {
+    padding: 0 12px var(--sheet-bottom);
+  }
+  :root .finder .caption {
+    padding: 18px 8px 9px;
+    font-size: 15px;
+    line-height: 18px;
+  }
+  :root .finder .matches > div + div {
+    margin-top: 0;
+  }
+  :root .finder .match {
+    min-height: 48px;
+    gap: 13px;
+    border-radius: 16px;
+    font-size: 17px;
+  }
+  :root .finder .match small {
+    font-size: 14px;
+  }
+  :root .finder .match time {
+    font-size: 12px;
+  }
+  :root .finder .match kbd {
+    display: none;
+  }
+  @media (hover: none) {
+    :root .finder .match[aria-selected='true'] {
+      background: transparent;
+    }
+    :root .finder .match:is(:active, :focus-visible) {
+      background: var(--surface);
+    }
+  }
+
+  /* Vault */
+  :root .rp-popup.rp-editor.rp-editor.rp-editor:has(.vt) {
+    border-radius: 38px 38px 0 0;
+  }
+  :root .rp-popup :is(.vt-table dt, .vt-table label span, .vt-server span, .vt-help) {
+    font-size: 14px;
+  }
+  :root .rp-popup .vt-tools .vt-tabs button {
+    padding-inline: 14px;
+  }
+  :root .rp-popup .vt {
+    flex: 1;
+    height: 100%;
+    padding: var(--sheet-top) 16px 0;
+  }
+  :root .rp-popup .vt :is(.vt-heading, .vt-listing .vt-heading) {
+    justify-content: center;
+    min-height: 44px;
+    margin: 0 0 16px;
+    padding: 0 48px;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+  :root .rp-popup .vt-listing .vt-heading {
+    padding-inline: 96px;
+  }
+  :root .rp-popup .vt-body {
+    flex: 1;
+    padding-bottom: var(--sheet-bottom);
+  }
+  :root .rp-popup.rp-editor:has(.vt-listing) > .rp-close {
+    top: var(--sheet-top);
+  }
+  :root .rp-popup .vt-tools :is(.vt-search, .vt-add) {
+    top: var(--sheet-top);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  :root .rp-popup .vt-tools .vt-add {
+    right: 16px;
+  }
+  :root .rp-popup .vt-tools .vt-search {
+    right: 68px;
+    color: var(--text);
+    background: var(--surface);
+  }
+  :root .rp-popup .vt-search svg {
+    width: 19px;
+    height: 19px;
+  }
+  :root .rp-popup .vt-add > svg:first-child {
+    display: block;
+  }
+  :root .rp-popup .vt-add > :is(span, svg:last-child) {
+    display: none;
+  }
+  :root .rp-popup .vt-tabs {
+    flex-wrap: wrap;
+    gap: 8px 6px;
+    overflow: visible;
+  }
+  :root .overlay :is(.ca-tabs, .cf-kinds) button,
+  :root .rp-popup .vt-tabs button {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 18px;
+    font-size: 14px;
+    background: var(--surface);
+  }
+  :root .overlay :is(.ca-tabs, .cf-kinds) button::after,
+  :root .rp-popup .vt-tabs button::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  :root .overlay :is(.ca-tabs, .cf-kinds) button[aria-pressed='true'],
+  :root .rp-popup .vt-tabs button[aria-pressed='true'] {
+    color: var(--panel);
+    background: var(--text);
+  }
+  :root .rp-popup .vt-items button {
+    min-height: 50px;
+  }
+  :root .rp-popup .vt-actions button {
+    height: 44px;
+    padding-inline: 20px;
+    font-size: 16px;
+  }
+  :root .rp-popup .vt-actions .vt-remove:not(.vt-confirm) {
+    padding-inline: 0;
+  }
+  :root .rp-popup .vt-copy {
+    font-size: 16px;
+  }
+
+  /* Files, drawing, voice notes */
+  :root .overlay .cf-shell {
+    height: 100%;
+    --cf-gap: 16px;
+  }
+  :root .overlay .cf-top {
+    padding: var(--sheet-top) 16px 12px;
+  }
+  :root .overlay .cf-top:has(.cf-title) > .icon {
+    order: -1;
+  }
+  /* The list's portrait. No :has(): with a nameless target it restyles the whole app. */
+  :root .overlay .cf-top > :first-child:not(.icon) {
+    order: 1;
+    width: 44px;
+    justify-content: flex-end;
+  }
+  :root .overlay .cf-title {
+    text-align: center;
+  }
+  :root .overlay :is(.cf-title h2, header strong) {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  :root .overlay .cf-review {
+    max-height: none;
+    padding-top: calc(var(--sheet-top) + 8px);
+  }
+  :root .overlay:is(.audio-note, .markup) header {
+    padding: var(--sheet-top) 16px 12px;
+  }
+  :root .overlay:is(.audio-note, .markup) header > .icon:last-child {
+    order: -1;
+  }
+  :root .overlay.audio-note header strong {
+    flex: 1;
+    padding-right: 44px;
+    text-align: center;
+  }
+  :root .overlay.audio-note > .overlay-body {
+    display: flex;
+    flex-direction: column;
+  }
+  :root .overlay.audio-note .recorder-body {
+    flex: 1;
+    justify-content: center;
+    padding: 14px 16px;
+  }
+  :root .overlay.audio-note footer {
+    padding: 12px 16px var(--sheet-bottom);
+  }
+  :root .overlay.audio-note footer button {
+    flex: 1;
+    min-height: 50px;
+  }
+  :root .overlay.markup header {
+    padding-inline: 0;
+    gap: 6px;
+  }
+  :root .overlay.markup header strong {
+    padding-left: 8px;
+  }
+  :root .overlay .mk-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 0 16px var(--sheet-bottom);
+  }
+  :root .overlay .mk-stage {
+    margin-block: auto;
+  }
+  :root .overlay .mk-tools .icon {
+    height: 44px;
+  }
+
+  /* Menus */
+  :root .menu.model-menu {
+    width: 278px;
+    padding: 8px;
+    border-radius: 28px;
+    background: color-mix(in srgb, #3a3a3c 84%, transparent);
+  }
+  :root[data-theme='light'] .menu.model-menu {
+    background: rgb(255 255 255/0.96);
+    border-color: rgb(0 0 0/0.1);
+  }
+  :root .menu.model-menu [role='menuitem'] {
+    min-height: 46px;
+    padding: 7px 12px;
+    gap: 13px;
+  }
+  :root .menu.model-menu small {
+    font-size: 13px;
+  }
+  :root .menu-pos:has(> .model-menu) {
+    margin-left: calc(clamp(14px, calc(50vw - 172px), 29px) - 10px);
+  }
+  :where(:root) .menu {
+    padding: 6px;
+    border-radius: 24px;
+    background: rgb(38 38 40/0.92);
+    border-color: rgb(255 255 255/0.1);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
+    letter-spacing: 0;
+  }
+  :where(:root[data-theme='light']) .menu {
+    background: rgb(255 255 255/0.96);
+    border-color: rgb(0 0 0/0.1);
+  }
+  :where(:root) .menu [role='menuitem'] {
+    min-height: 44px;
+    padding: 9px 13px;
+    gap: 13px;
+    border-radius: 18px;
+    font-size: 16px;
+  }
+  :where(:root) .menu [role='menuitem'] > svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+.sheet-exit {
+  pointer-events: none;
+}
+.sheet-exit-shade {
+  position: absolute;
+  inset: 0;
+  background: var(--dl-shade);
+}
+:root .sheet-exit > :not(.sheet-exit-shade) {
+  position: fixed !important;
+  right: auto !important;
+  bottom: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+}
+:root .sheet-exit > *,
+:root .sheet-exit > * * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (max-width: 699px) and (prefers-reduced-motion: no-preference) {
+  :root .rp-popup:is(.rp-editor, .rp-settings),
+  :root .overlay[open]:not(.lightbox) {
+    animation: dl-sheet 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  :root .overlay.finder[open] {
+    animation: dl-fade 0.2s ease-out;
+  }
+  :root .rp-settings .rp-page {
+    animation: dl-push 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+@keyframes dl-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes dl-push {
+  from {
+    opacity: 0;
+    transform: translateX(28%);
+  }
+}
+@keyframes dl-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Inside Settings the Vault's two buttons sit under its categories on phones. */
+@media (max-width: 699px) {
+  :root .rp-popup.rp-settings .vt-inline .vt-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  :root .rp-popup.rp-settings .vt-inline .vt-tools .vt-tabs {
+    order: 0;
+    flex: 1 0 100%;
+  }
+  :root .rp-popup.rp-settings .vt-inline .vt-tools :is(.vt-search, .vt-add) {
+    position: static;
+  }
+  :root .rp-popup.rp-settings .vt-inline .vt-tools .vt-add {
+    display: flex;
+    gap: 6px;
+    width: auto;
+    padding: 0 16px 0 12px;
+    border-radius: 22px;
+  }
+  :root .rp-popup.rp-settings .vt-inline .vt-tools .vt-add > span {
+    display: inline;
+  }
+  :root .rp-popup .rg-mic {
+    max-width: 58%;
+  }
+  :root .rp-settings .pu-meter {
+    grid-template-columns: minmax(0, 1fr) clamp(40px, 18vw, 84px) 72px;
+  }
+  :root .rp-popup.rp-settings .vt-inline.vt-inline .vt-heading {
+    position: static;
+    height: auto;
+    padding: 0 2px;
+    justify-content: flex-start;
+  }
+}
+
+/* A finger leaves no hover behind. Touch shows a pressed fill only while it is down. */
+@media (hover: none) {
+  :root :is(.rp-popup, .overlay)
+    :is(
+      button.rp-row,
+      .rp-select,
+      .wu-views button:not([aria-pressed='true']),
+      .usage-week button:not([aria-pressed='true']),
+      .usage-kinds button:not([aria-pressed='true']),
+      .pu-top > :is(a, button),
+      .vt-items button,
+      .team-map button,
+      .team-heading button,
+      .vt-tabs button:not([aria-pressed='true']),
+      .rg-settings-back
+    ):hover:not(:active) {
+    --hover: transparent;
+  }
+  :root .rp-popup.rp-popup button.rp-row:enabled:hover:not(:active),
+  :root .rp-popup.rp-popup .vt-items button:hover:not(:active),
+  :root .rp-popup .team-back:hover:not(:active) {
+    background: transparent;
+  }
+  :root :is(.rp-popup, .overlay) .pill:not(.primary, .danger, .on):hover:not(:active, :disabled) {
+    background: var(--chip);
+  }
+  :root .rp-popup button.rp-row:enabled:active,
+  :root .rp-popup .vt-items button:active {
+    background: var(--hover);
+  }
+}
+/* Pressed: a small, quick answer to every click. */
+:root :is(.rp-popup, .overlay) :is(.pill, .icon, .rp-close, .rg-settings-back, .vt-search, .vt-add):enabled:active {
+  filter: brightness(0.88);
+}
+:root
+  :is(.rp-popup.rp-popup, .overlay.finder)
+  :is(
+    button.rp-row,
+    .rp-rail button,
+    .rp-select,
+    .match,
+    .vt-items button,
+    .vt-tabs button,
+    .team-map button,
+    .team-heading button,
+    .team-back,
+    .wu-views button,
+    .usage-week button,
+    .usage-kinds button,
+    .pu-top > :is(a, button),
+    .rg-search-scope
+  ):not(:disabled):active {
+  background: var(--dl-press);
+  transition: none;
+}
+/* The chosen category is a solid pill on phones, so it dims instead. */
+@media (max-width: 699px) {
+  :root .rp-popup.rp-popup .vt-tabs button[aria-pressed='true']:active {
+    background: var(--text);
+    opacity: 0.8;
+  }
+}
+/* Switches: a brighter track under the pointer, a smaller knob while pressed. */
+@media (hover: hover) {
+  :root .rp-switch:enabled:hover {
+    filter: brightness(1.18);
+  }
+  :root[data-theme='light'] .rp-switch:enabled:hover {
+    filter: brightness(0.95);
+  }
+}
+:root .rp-switch.rp-switch:enabled:active {
+  filter: brightness(1.35);
+  transition: none;
+}
+:root[data-theme='light'] .rp-switch.rp-switch:enabled:active {
+  filter: brightness(0.88);
+}
+:root .rp-switch:enabled:active span {
+  scale: 0.88;
+}
+:root :is(.rp-popup, .overlay) .pill:disabled {
+  opacity: 1;
+  color: var(--faint);
+  background: var(--chip);
+}
+/* A finger opened this, so the button focus lands on needs no keyboard ring. */
+@media (hover: none) and (pointer: coarse) {
+  :root :is(.rb-round, .bpg-close, .rp-close, .rg-settings-back, .details-pane .dt-head > .icon, .chat-head .icon, :is(.ca-top, .cf-top, .cf-nav) .icon, .cg-close):focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}

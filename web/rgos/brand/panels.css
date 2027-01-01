@@ -1,0 +1,1352 @@
+/* Rhare OS layout: work panels opened from Chat tools. Loaded after dialogs.css. */
+/* dialogs.css sets the shared cards, fields and buttons. This file gives the work
+   panels one back link, one empty state and one main action, then small fixes per
+   panel, then phone sizes. Add from apps lives in connect-apps.css. */
+
+/* ---------- Shared parts ---------- */
+:root .rp-body:has(> :is(.sk-page, .sp-review, .wb, .cm-inspector, .cp-panel, .routine-list, .routine-editor, .wh-panel, .doc-shelf, .dr-reader, .mi-panel)) {
+  --pn-end: var(--rp-gutter);
+  /* Status and focus keep one blue. The bot's color stays on the bot. */
+  --blue: #8db4f0;
+  scroll-padding-bottom: 72px;
+}
+:root[data-theme='light'] .rp-body:has(> :is(.sk-page, .sp-review, .wb, .cm-inspector, .cp-panel, .routine-list, .routine-editor, .wh-panel, .doc-shelf, .dr-reader, .mi-panel)) {
+  --blue: #3a608d;
+}
+:root :is(.sk-page, .sp-review, .wb, .cm-inspector, .cp-panel, .doc-shelf, .dr-reader, .mi-panel) :is(strong, b) {
+  font-weight: 500;
+}
+
+/* Back link */
+:root .rp-popup :is(.sk-back, .sp-back:has(> .lucide-arrow-left), .cp-back, .routine-back, .wb-link:has(> .lucide-arrow-left), .doc-tools > .pill:has(> .lucide-arrow-left)) {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  position: relative;
+  z-index: 1;
+  gap: 4px;
+  width: fit-content;
+  min-height: 32px;
+  margin: -8px 0 -8px -3px;
+  padding: 0 8px 0 0;
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+/* Repeated class: outranks the shared back link above. */
+:root .rp-body.rp-body.rp-body.rp-body .sk-back {
+  margin-block: -8px 4px;
+}
+:root .rp-popup :is(.wb-link:has(> .lucide-arrow-left), .doc-tools > .pill:has(> .lucide-arrow-left)) {
+  margin-block: 0;
+}
+:root .rp-popup :is(.sk-back, .sp-back, .cp-back, .routine-back, .wb-link, .doc-tools > .pill):has(> :is(.lucide-arrow-left, .lucide-chevron-left)):enabled:hover {
+  color: var(--text);
+  background: transparent;
+}
+:root .rp-popup :is(.sk-back, .sp-back, .cp-back, .routine-back, .wb-link, .doc-tools > .pill) > :is(.lucide-arrow-left, .lucide-chevron-left) {
+  display: none;
+}
+:root .rp-popup :is(.sk-back, .sp-back, .cp-back, .routine-back, .wb-link, .doc-tools > .pill):has(> :is(.lucide-arrow-left, .lucide-chevron-left))::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--pn-back) center / 16px no-repeat;
+  mask: var(--pn-back) center / 16px no-repeat;
+}
+:root {
+  --pn-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10 4-4 4 4 4'/%3E%3C/svg%3E");
+  --pn-find: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23929292' stroke-width='1.4' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.6'/%3E%3Cpath d='m10.5 10.5 3 3'/%3E%3C/svg%3E");
+  --pn-clear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23929292' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='m4.5 4.5 7 7m0-7-7 7'/%3E%3C/svg%3E");
+}
+
+/* Section labels line up with the text inside the cards below them. */
+:root .rp-popup :is(.sk-page section > h3, .sp-review h3, .wb-detail ~ h3:not(:has(bdi)), .wb > .pill ~ h3) {
+  padding-inline: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0.25px;
+}
+:root .rp-popup .sk-page section > h3 {
+  margin: 0 0 8px;
+}
+:root .rp-popup .wb-detail ~ h3:not(:has(bdi)) + p {
+  margin-top: -10px;
+  padding-inline: 14px;
+}
+:root .rp-popup .sp-review h3 > svg {
+  display: none;
+}
+:root .rp-popup .wb :is(.wb-line h3, .wb-line + h3, h3:has(bdi)) {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+
+/* Empty states */
+:root .rp-popup :is(.sk-empty, .wb-empty, .doc-empty, .routine-empty, .cm-inspector > input ~ .rp-note, .cp-actions:has(> .cp-search) + .rp-detail) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  max-width: none;
+  min-height: 56px;
+  margin: 0;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 16px;
+  color: var(--muted);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  text-wrap: pretty;
+}
+/* Doubled class: outranks the shared empty state above. */
+:root .rp-body.rp-body.rp-body .sk-tools ~ .sk-empty {
+  margin-top: 14px;
+}
+:root .rp-popup :is(.wb-empty, .doc-empty, .routine-empty) {
+  padding: 26px 24px;
+}
+:root .rp-popup :is(.wb-empty, .doc-empty, .routine-empty) > svg {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  color: var(--muted);
+  stroke-width: 1.6;
+}
+:root .rp-popup :is(.wb-empty, .doc-empty, .routine-empty) > :is(b, strong) {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+:root .rp-popup :is(.wb-empty p, .doc-empty .rp-detail, .routine-empty .rp-detail) {
+  max-width: 34ch;
+}
+
+/* Search fields */
+:root .rp-popup :is(.cm-inspector, .wb-filters) input[type='search'] {
+  padding-left: 36px;
+  background-image: var(--pn-find);
+  background-repeat: no-repeat;
+  background-position: 12px center;
+}
+:root .rp-popup :is(.sk-tools label, .sp-search, .cp-search, .doc-search) > svg {
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  color: var(--faint);
+  transform: translateY(-50%);
+}
+:root .rp-popup :is(.sk-tools label, .sp-search, .cp-search, .doc-search) > input {
+  padding-left: 36px;
+}
+:root .rp-body input[type='search']::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--pn-clear) center / 16px no-repeat;
+  cursor: pointer;
+}
+
+/* The main action spans the panel and stays in view while the rest scrolls. */
+:root .rp-popup :is(.sp-review, .wb, .cm-inspector, .dr-reader) > .pill.primary {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  justify-self: stretch;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  padding-block: 8px;
+  font-weight: 500;
+  box-shadow:
+    0 0 0 8px var(--panel),
+    0 var(--pn-end) 0 8px var(--panel);
+}
+:root .rp-popup :is(.sk-actions, .cp-stack > .cp-actions:has(> .primary), .routine-editor .rp-submit, .dr-batch-actions) {
+  position: sticky;
+  bottom: calc(0px - var(--pn-end));
+  z-index: 2;
+  margin: 0 0 calc(0px - var(--pn-end));
+  padding: 10px 0 var(--pn-end);
+  background: var(--panel);
+}
+:root .rp-popup :is(.sp-review, .wb, .cm-inspector, .dr-reader) > .pill.primary:not(:last-child),
+:root .rp-popup :is(.sk-actions, .cp-actions, .rp-submit):not(:last-child),
+:root .rp-popup :is(.sk-form, .routine-editor):not(:last-child) :is(.sk-actions, .rp-submit) {
+  --pn-end: 0px;
+}
+:root .rp-popup :is(.sk-actions, .cp-actions:not(:has(> .cp-search))) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:root .rp-popup :is(.sk-actions, .cp-actions:not(:has(> .cp-search))) > .pill {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: calc(50% - 4px);
+  min-height: 40px;
+  margin: 0;
+  white-space: nowrap;
+}
+:root .rp-popup .cp-actions > .pill:first-child:not(:only-child) {
+  margin: 0;
+}
+:root .rp-popup :is(.sk-actions, .cp-actions) > .pill.primary:nth-child(3) {
+  flex-basis: 100%;
+}
+/* A main action that is not ready is quiet, not a gray smudge over the text. */
+:root .rp-popup :is(.sp-review, .wb, .cm-inspector, .dr-reader, .sk-page, .cp-panel, .mi-panel) .pill.primary:disabled,
+:root .rp-popup .routine-editor .rp-submit button:disabled {
+  opacity: 1;
+  color: var(--faint);
+  background: var(--chip);
+}
+
+/* ---------- Skills ---------- */
+:root .rp-popup .sk-page {
+  padding: 0;
+}
+:root .rp-popup .sk-tools .pill {
+  flex: none;
+  min-height: 38px;
+}
+:root .rp-popup .sk-page section {
+  margin-top: 20px;
+}
+:root .rp-popup .sk-rows button {
+  min-height: 56px;
+  padding-block: 10px;
+}
+:root .rp-popup .sk-rows button + button::before {
+  left: 57px;
+  right: 14px;
+}
+:root .rp-popup .sk-rows strong {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+}
+:root .rp-popup .sk-rows small {
+  margin-top: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+:root .rp-popup :is(.sk-symbol, .sk-symbol:has(.lucide-lock-keyhole)) {
+  color: var(--muted);
+  background: var(--chip);
+}
+:root .rp-popup .sk-origin {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+:root .rp-popup .sk-reading {
+  margin: 14px 0 12px;
+}
+:root .rp-popup .sk-archive {
+  padding-inline: 14px;
+  font-weight: 400;
+}
+:root .rp-popup .sk-count {
+  margin: -10px 2px -8px;
+}
+:root .rp-popup .sk-page > .sk-actions {
+  margin-top: 4px;
+}
+
+/* ---------- Ask specialists ---------- */
+:root .rp-popup .sp-review {
+  gap: 14px;
+}
+:root .rp-popup .sp-select,
+:root .rp-popup .sp-final {
+  gap: 8px;
+}
+:root .rp-popup .sp-final h3 + .sp-card + h3 {
+  margin-top: 6px;
+}
+:root .rp-popup .sp-review > p {
+  padding-inline: 14px;
+}
+:root .rp-popup .sp-review > p + p {
+  margin-top: -6px;
+}
+:root .rp-popup .sp-title {
+  padding-inline: 1px;
+  font-size: 13px;
+  font-weight: 400;
+}
+:root .rp-popup .sp-choice:has(:checked) {
+  background: var(--chip);
+}
+:root .rp-popup .sp-shared strong {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* ---------- Team tasks ---------- */
+:root .rp-popup .wb-watch {
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+:root .rp-popup .wb .wb-line > .pill.primary {
+  min-height: 34px;
+}
+:root .rp-popup .wb-scope {
+  color: var(--muted);
+  font-weight: 400;
+}
+:root .rp-popup :is(.wb-link, .wb-project, .wb-context, .wb time) {
+  font-weight: 400;
+}
+:root .rp-popup .wb > strong {
+  font-size: 14px;
+  line-height: 20px;
+}
+:root .rp-popup .wb-detail strong {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.25px;
+}
+:root .rp-popup .wb-stage {
+  font-weight: 500;
+}
+:root .rp-popup .wb-list > :where(:not(:first-child)) {
+  border-color: var(--dl-line);
+}
+:root .rp-popup .wo-meter {
+  height: 6px;
+}
+:root .rp-popup .wo-overlaps {
+  min-height: 34px;
+  background: var(--chip);
+  font-weight: 400;
+}
+:root .rp-popup .wo-result {
+  margin: -4px 0;
+  padding-left: 14px;
+}
+:root .rp-popup .wo-result .wb-link {
+  color: var(--text);
+}
+:root .rp-popup .wo-group header {
+  padding-inline: 14px;
+}
+:root .rp-popup .wo-group h3 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+/* Task page: two quiet links, then sending it to a bot. */
+:root .rp-popup .wb-detail + .wb-line {
+  gap: 8px;
+}
+:root .rp-popup .wb-detail + .wb-line > :is(.wb-link, .pill) {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  color: var(--text);
+  background: var(--chip);
+  font-size: 13px;
+  font-weight: 400;
+}
+:root .rp-popup .wb-detail + .wb-line > :is(.wb-link, .pill):enabled:hover {
+  background: var(--hover);
+}
+:root .rp-popup .wb-detail + .wb-line:not(:has(~ label)) > .pill.primary {
+  color: var(--panel);
+  background: var(--text);
+}
+
+/* ---------- Chat memory ---------- */
+:root .rp-popup .cm-inspector > .rp-note:first-child {
+  margin: 0;
+  padding-inline: 14px;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+:root .rp-popup .cm-inspector > .pill:not(.primary) {
+  justify-content: center;
+  min-height: 38px;
+}
+:root .rp-popup .cm-inspector > small {
+  padding-inline: 14px;
+  line-height: 17px;
+}
+:root .rp-popup .cm-inspector article {
+  padding: 12px 14px 6px;
+}
+:root .rp-popup .cm-inspector article:has(.cm-confirm, > small:last-child) {
+  padding-bottom: 14px;
+}
+:root .rp-popup .cm-source {
+  align-items: flex-start;
+  padding: 4px 0;
+  line-height: 20px;
+}
+:root .rp-popup .cm-source svg {
+  margin-top: 3px;
+  color: var(--muted);
+}
+:root .rp-popup .cm-toggle {
+  color: var(--muted);
+}
+:root .rp-popup .cm-toggle:enabled:hover {
+  color: var(--text);
+}
+:root .rp-popup .cm-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--dl-line);
+}
+:root .rp-popup .cm-confirm p {
+  width: 100%;
+  margin: 0;
+  color: var(--muted);
+  line-height: 18px;
+}
+:root .rp-popup .cm-confirm .pill {
+  flex: 1 1 auto;
+  justify-content: center;
+  margin: 0;
+}
+:root .rp-popup .mi-panel .pill.primary {
+  font-weight: 500;
+}
+
+/* ---------- Calls and meetings ---------- */
+:root .rp-popup .cp-stack {
+  gap: 14px;
+}
+:root .rp-popup .cp-icon {
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--chip);
+}
+:root .rp-popup :is(.cp-intro, .cp-warning) {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+:root .rp-popup .cp-intro .rp-detail,
+:root .rp-popup .cp-record .rp-detail {
+  margin-top: 0;
+}
+:root .rp-popup .cp-record strong {
+  font-weight: 400;
+}
+:root .rp-popup .cp-stage {
+  font-weight: 400;
+}
+:root .rp-popup .cp-card dl {
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 11px;
+  border-color: var(--dl-line);
+}
+:root .rp-popup .cp-card dd + dt {
+  margin-top: 0;
+}
+:root .rp-popup .cp-consent {
+  font-weight: 400;
+}
+:root .rp-popup .cp-matches {
+  border-color: var(--edge);
+}
+/* The first press only asks. The filled red button is the one that acts. */
+:root .rp-popup :is(.cp-actions > .pill.danger:first-child, .wh-panel > .pill.danger) {
+  color: var(--danger);
+  background: var(--chip);
+}
+:root .rp-popup :is(.cp-actions > .pill.danger:first-child, .wh-panel > .pill.danger):hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* ---------- Routines and webhooks ---------- */
+:root .rp-popup .routine-list .pill {
+  min-height: 36px;
+}
+:root .rp-popup .routine-entry {
+  padding: 8px 14px;
+}
+:root .rp-popup .routine-row button:first-child b {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+:root .rp-popup .routine-times {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-color: var(--dl-line);
+}
+:root .rp-popup .routine-next {
+  color: var(--muted);
+}
+:root .rp-popup .routine-next button {
+  position: relative;
+  min-height: 30px;
+  color: var(--text);
+  background: var(--chip);
+  box-shadow: none;
+  font-weight: 400;
+}
+:root .rp-popup .routine-days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+:root .rp-popup .routine-days button {
+  min-height: 36px;
+  font-weight: 400;
+}
+:root .rp-popup .routine-days button[aria-pressed='true'] {
+  color: var(--panel);
+  background: var(--text);
+  box-shadow: none;
+}
+:root .rp-popup .routine-editor select {
+  padding-right: 32px;
+  background-position: right 10px center;
+  background-size: 16px;
+}
+:root .rp-popup .routine-editor .rp-card .routine-consent {
+  gap: 12px;
+  padding: 12px 14px;
+}
+:root .rp-popup .routine-editor .rp-card ~ .rp-note,
+:root .rp-popup .routine-editor .rp-card + .rp-note {
+  padding-inline: 14px;
+  margin-inline: 0;
+}
+:root .rp-popup .routine-editor > div > p:not(.rp-note, .rp-card) {
+  font-size: 14px;
+  line-height: 20px;
+}
+:root .rp-popup .routine-history li {
+  border-color: var(--dl-line);
+}
+:root .rp-popup .routine-history li button {
+  color: var(--text);
+}
+:root .rp-popup .wh-field input {
+  text-overflow: ellipsis;
+}
+:root .rp-popup .wh-field .icon {
+  color: var(--muted);
+}
+:root .rp-popup .wh-panel > div > .rp-detail:only-child {
+  padding-inline: 14px;
+}
+:root .rp-popup .wh-secret {
+  background: var(--surface);
+}
+:root .rp-popup .wh-panel > :is(.pill, div > .pill),
+:root .rp-popup .wh-panel > div > .pill {
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+}
+/* Help: one card, two rows that open in place. */
+:root .rp-popup .wh-example {
+  border: 0;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+:root .rp-popup .wh-example:has(+ .wh-example) {
+  border-radius: 16px 16px 0 0;
+}
+:root .rp-popup .wh-example + .wh-example {
+  margin-top: -15px;
+  border-radius: 0 0 16px 16px;
+}
+:root .rp-popup .wh-example[open] {
+  padding-bottom: 14px;
+}
+:root .rp-popup .wh-example summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding-block: 10px;
+  list-style: none;
+}
+:root .rp-popup .wh-example summary::-webkit-details-marker {
+  display: none;
+}
+:root .rp-popup .wh-example summary::after {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: var(--dl-chevron);
+}
+:root .rp-popup .wh-example[open] summary::after {
+  transform: rotate(180deg);
+}
+:root .rp-popup .wh-example pre {
+  margin: 10px 0;
+  background: var(--panel);
+}
+
+/* ---------- Documents ---------- */
+:root .rp-popup .doc-shelf {
+  gap: 12px;
+}
+:root .rp-popup .doc-paper {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--chip);
+  font-weight: 400;
+}
+:root .rp-popup .doc-row {
+  padding: 0 6px 0 0;
+}
+:root .rp-popup .doc-row + .doc-row {
+  position: relative;
+  border-top: 0;
+}
+:root .rp-popup .doc-row + .doc-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  border-top: 1px solid var(--dl-line);
+}
+:root .rp-popup .doc-open {
+  min-height: 56px;
+  padding: 9px 8px 9px 14px;
+  border-radius: 0;
+}
+:root .rp-popup .doc-open:focus-visible {
+  outline-offset: -3px;
+}
+:root .rp-popup .doc-open b {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+:root .rp-popup .doc-open .rp-detail {
+  margin-top: 0;
+  font-size: 13px;
+}
+:root .rp-popup .doc-open > svg {
+  color: var(--muted);
+}
+:root .rp-popup .doc-tools + .rp-detail {
+  padding-inline: 14px;
+}
+
+/* ---------- Read a document ---------- */
+:root .rp-popup .dr-file {
+  border: 0;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+:root .rp-popup .dr-empty {
+  border: 1px dashed var(--edge);
+  box-shadow: none;
+}
+:root .rp-popup .dr-empty > svg {
+  color: var(--muted);
+}
+:root .rp-popup .dr-file-list {
+  padding: 4px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+:root .rp-popup .dr-item {
+  border-radius: 12px;
+}
+:root .rp-popup .dr-item[data-active='true'] {
+  border-color: transparent;
+  background: var(--chip);
+}
+:root .rp-popup .dr-include > span {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--faint);
+}
+:root .rp-popup .dr-include input:checked + span {
+  color: #fff;
+  border-color: var(--toggle-on);
+  background: var(--toggle-on);
+}
+:root .rp-popup .dr-toggle {
+  border: 0;
+  border-radius: 18px;
+  background: var(--chip);
+}
+:root .rp-popup .dr-summary button {
+  text-decoration: none;
+}
+:root .rp-popup .dr-batch-actions {
+  border-color: var(--dl-line);
+}
+:root .rp-popup .dr-batch-actions .pill {
+  justify-content: center;
+  min-height: 40px;
+}
+
+/* ---------- Writing canvas ---------- */
+:root .rp-popup.wc-dialog {
+  --blue: var(--faint);
+}
+:root .wc-dialog .wc-title {
+  font-size: 15px;
+  font-weight: 500;
+}
+:root .wc-dialog .wc-source textarea:focus-visible {
+  outline: 0;
+}
+:root .rp-popup .wc-choices:not(.wc-save-options) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+:root .rp-popup .wc-choices:not(.wc-save-options) > .pill {
+  justify-content: center;
+  min-height: 40px;
+}
+:root .rp-popup .mi-actions > .pill {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 40px;
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 699px) {
+  :root .rp-body:has(> :is(.sk-page, .sp-review, .wb, .cm-inspector, .cp-panel, .routine-list, .routine-editor, .wh-panel, .doc-shelf, .dr-reader, .mi-panel)) {
+    --pn-end: var(--sheet-bottom);
+    scroll-padding-bottom: 96px;
+  }
+
+  :root .rp-popup :is(.sk-back, .sp-back:has(> .lucide-arrow-left), .cp-back, .routine-back, .wb-link:has(> .lucide-arrow-left), .doc-tools > .pill:has(> .lucide-arrow-left)) {
+    min-height: 44px;
+    margin-block: -2px -12px;
+    padding: 0 12px 0 0;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  :root .rp-body.rp-body.rp-body.rp-body .sk-back {
+    margin-block: -2px 2px;
+  }
+  :root .rp-popup .wb > .wb-line:first-child {
+    margin-block: -2px -8px;
+  }
+  :root .rp-popup .wb-line > .wb-link {
+    position: relative;
+    z-index: 1;
+  }
+  :root .rp-popup .wb-line > .wb-link:has(> .lucide-arrow-left) {
+    margin-block: 0;
+  }
+
+  :root .rp-popup :is(.sk-page section > h3, .sp-review h3, .wb-detail ~ h3:not(:has(bdi)), .wb > .pill ~ h3) {
+    padding-inline: 16px;
+    font-size: 14px;
+    line-height: 19px;
+    letter-spacing: 0;
+  }
+  :root .rp-popup .wb-detail ~ h3:not(:has(bdi)) + p {
+    padding-inline: 16px;
+  }
+  :root .rp-popup .wb :is(.wb-line h3, .wb-line + h3, h3:has(bdi)) {
+    font-size: 17px;
+  }
+  :root .rp-popup :is(.sk-empty, .wb-empty, .doc-empty, .routine-empty, .cm-inspector > input ~ .rp-note, .cp-actions:has(> .cp-search) + .rp-detail) {
+    min-height: 58px;
+    border-radius: 18px;
+    box-shadow: none;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  :root .rp-popup :is(.wb-empty, .doc-empty, .routine-empty) {
+    padding: 30px 24px;
+  }
+  :root .rp-popup :is(.wb-empty, .doc-empty, .routine-empty) > :is(b, strong) {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .rp-popup :is(.wb-empty p, .doc-empty .rp-detail, .routine-empty .rp-detail) {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  :root .rp-popup :is(.sp-review, .wb, .cm-inspector, .dr-reader) > .pill.primary,
+  :root .rp-popup :is(.sk-actions, .cp-actions:not(:has(> .cp-search)), .dr-batch-actions, .mi-actions) > .pill,
+  :root .rp-popup .routine-editor .rp-submit button {
+    min-height: 50px;
+    border-radius: 25px;
+  }
+  :root .rp-popup :is(.sk-actions, .cp-actions) > .pill {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+
+  /* Cards on a sheet are plain: the ring is for the Mac. */
+  :root .rp-body.rp-body.rp-body :is(.rp-card, .sk-rows, .sk-reading, .sp-card, .sp-shared, .sp-copy, .wb-list, .wb-empty, .wb > .wb-detail, .cp-card, .wo-summary, .wh-example, .routine-entry, .doc-empty, .routine-empty, .mi-list, .mi-note, .mi-prompt) {
+    border-color: transparent;
+    box-shadow: none;
+  }
+  :root .rp-popup .wh-example + .wh-example::before {
+    content: '';
+    display: block;
+    margin-right: -16px;
+    border-top: 1px solid var(--dl-line);
+  }
+
+  /* Quiet text buttons keep their look and gain a full tap area. */
+  :root .rp-popup :is(.sk-reading button, .sk-archive, .cm-toggle, .dr-tools button, .dr-summary button, .wb .wb-link, .wo-overlaps, .mi-add) {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  :root .rp-popup :is(.cp-tabs, .wo-modes, .wc-switch) button {
+    position: relative;
+  }
+  :root .rp-popup :is(.cp-tabs, .wo-modes, .wc-switch) button::after,
+  :root .rp-popup :is(.routine-next button, .dr-toggle)::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  /* Skills */
+  :root .rp-popup .sk-tools {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  :root .rp-popup .sk-tools label {
+    min-width: 0;
+  }
+  :root .rp-popup .sk-tools .pill {
+    flex: none;
+    min-height: 46px;
+    padding-inline: 14px;
+    border-radius: 23px;
+  }
+  :root .rp-popup .sk-rows button {
+    min-height: 58px;
+    padding-inline: 14px;
+    gap: 12px;
+  }
+  :root .rp-popup .sk-rows button + button::before {
+    left: 58px;
+    right: 0;
+  }
+  :root .rp-popup .sk-rows strong {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .rp-popup .sk-rows small,
+  :root .rp-popup :is(.sk-origin, .sk-count) {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  :root .rp-popup .sk-reading {
+    padding-inline: 16px;
+  }
+  :root .rp-popup .sk-reading pre {
+    font-size: 14px;
+  }
+
+  /* Ask specialists */
+  :root .rp-popup .sp-review :is(p, .sp-who span:not(.avatar), .sp-models span),
+  :root .rp-popup .sp-title {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  :root .rp-popup .sp-review :is(small, .sp-title small) {
+    font-size: 13px;
+  }
+  :root .rp-popup .sp-who strong {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .rp-popup .sp-review > p {
+    padding-inline: 16px;
+  }
+  :root .rp-popup .sp-copy {
+    font-size: 16px;
+  }
+  :root .rp-popup .sp-choices {
+    max-height: none;
+  }
+
+  /* Team tasks */
+  :root .rp-popup .wb-watch {
+    padding: 14px 16px;
+    gap: 12px;
+    border-radius: 18px;
+    box-shadow: none;
+    font-size: 16px;
+    line-height: 21px;
+  }
+  :root .rp-popup .wb-watch small {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  :root .rp-popup .wb .wb-line > .pill.primary {
+    min-height: 44px;
+  }
+  :root .rp-popup .wb :is(p, .wb-attribution, .wb-project, .wb-scope, .wb-context, .wb-stage) {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  :root .rp-popup .wb time {
+    font-size: 13px;
+  }
+  :root .rp-popup .wb-detail {
+    padding: 14px 16px;
+  }
+  :root .rp-popup .wb-row .wb-detail {
+    padding-right: 6px;
+  }
+  :root .rp-popup .wb .wb-row {
+    padding-right: 14px;
+  }
+  :root .rp-popup .wb-detail strong {
+    font-size: 17px;
+    line-height: 22px;
+    letter-spacing: 0;
+  }
+  :root .rp-popup .wo-summary {
+    padding: 14px 16px 10px;
+    border: 0;
+    border-radius: 18px;
+    box-shadow: none;
+  }
+  :root .rp-popup .wo-summary .wb-line {
+    margin: 0;
+  }
+  :root .rp-popup .wo-overlaps {
+    border-radius: 14px;
+  }
+  :root .rp-popup .wo-group h3 {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .rp-popup .wb-detail + .wb-line > :is(.wb-link, .pill) {
+    min-height: 44px;
+    border-radius: 22px;
+    font-size: 15px;
+  }
+  :root .rp-popup .wb-detail + .wb-line > .pill {
+    flex-basis: 100%;
+  }
+
+  /* Chat memory */
+  :root .rp-popup .cm-inspector label {
+    font-size: 14px;
+  }
+  :root .rp-popup .cm-inspector > .pill:not(.primary) {
+    min-height: 46px;
+  }
+  :root .rp-popup .cm-inspector > small,
+  :root .rp-popup .cm-inspector article small {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  :root .rp-popup .cm-inspector article {
+    padding: 14px 16px 4px;
+    border-radius: 18px;
+    box-shadow: none;
+  }
+  :root .rp-popup .cm-source {
+    line-height: 22px;
+  }
+  :root .rp-popup .cm-confirm {
+    font-size: 14px;
+  }
+
+  /* Calls and meetings */
+  :root .rp-popup .cp-tabs svg {
+    display: none;
+  }
+  :root .rp-popup .cp-card > .cp-icon {
+    display: grid;
+  }
+  :root .rp-popup .rp-row > .cp-icon {
+    display: none;
+  }
+  :root .rp-popup :is(.cp-intro, .cp-warning) {
+    padding: 14px 16px;
+    border-radius: 18px;
+    box-shadow: none;
+  }
+  :root .rp-popup .cp-panel :is(strong, .cp-card dd) {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .rp-popup :is(.cp-warning, .cp-card dt) {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  :root .rp-popup .cp-card {
+    padding: 14px 16px;
+  }
+  :root .rp-popup .cp-card dl {
+    grid-template-columns: 94px minmax(0, 1fr);
+    gap: 12px 10px;
+  }
+  :root .rp-popup .cp-stage {
+    max-width: 34%;
+    font-size: 13px;
+  }
+  :root .rp-popup .cp-consent {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  :root .rp-popup :is(.cp-actions, .doc-tools, .doc-row) > .icon {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Routines and webhooks */
+  :root .rp-popup .routine-create {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  :root .rp-popup .routine-create .pill {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 46px;
+    padding-inline: 10px;
+  }
+  :root .rp-popup .routine-entry {
+    padding: 10px 16px;
+    border-radius: 18px;
+  }
+  :root .rp-popup .routine-row button:first-child {
+    min-height: 44px;
+  }
+  :root .rp-popup .routine-row button:first-child b {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .rp-popup :is(.routine-times, .routine-history, .routine-next button) {
+    font-size: 14px;
+  }
+  :root .rp-popup .routine-history :is(summary, li button) {
+    min-height: 44px;
+  }
+  :root .rp-popup .routine-history time {
+    font-size: 13px;
+  }
+  :root .rp-popup .routine-next button {
+    min-height: 36px;
+    padding-inline: 14px;
+  }
+  :root .rp-popup .routine-days button {
+    min-height: 46px;
+    border-radius: 14px;
+    box-shadow: none;
+    font-size: 14px;
+  }
+  :root .rp-popup .routine-days button[aria-pressed='false'] {
+    background: var(--surface);
+  }
+  :root .rp-popup .routine-clock {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  :root .rp-popup .routine-editor .rp-card .routine-consent {
+    padding: 14px 16px;
+  }
+  :root .rp-popup .routine-editor .rp-card ~ .rp-note {
+    padding-inline: 16px;
+  }
+  :root .rp-popup .routine-editor > div > p:not(.rp-note, .rp-card),
+  :root .rp-popup .routine-preview {
+    font-size: 16px;
+    line-height: 21px;
+  }
+  :root .rp-popup .wh-field .icon {
+    top: 27px;
+    width: 44px;
+    height: 44px;
+  }
+  :root .rp-popup .wh-panel > :is(.pill, div > .pill),
+  :root .rp-popup .wh-panel > div > .pill {
+    justify-content: center;
+    width: 100%;
+    min-height: 50px;
+    border-radius: 25px;
+  }
+  :root .rp-popup .wh-review > div > .pill {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 12px;
+  }
+  :root .rp-popup .wh-example {
+    padding-inline: 16px;
+    border-radius: 18px;
+  }
+  :root .rp-popup .wh-example:has(+ .wh-example) {
+    border-radius: 18px 18px 0 0;
+  }
+  :root .rp-popup .wh-example + .wh-example {
+    border-radius: 0 0 18px 18px;
+  }
+  :root .rp-popup .wh-example summary {
+    min-height: 50px;
+  }
+
+  /* Documents and reading */
+  :root .rp-popup .doc-open {
+    min-height: 58px;
+    padding-left: 16px;
+  }
+  :root .rp-popup .doc-row + .doc-row::before {
+    left: 60px;
+    right: 0;
+  }
+  :root .rp-popup .doc-open b {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  :root .rp-popup .doc-open .rp-detail {
+    font-size: 14px;
+  }
+  :root .rp-popup .doc-tools > .pill:has(> .lucide-arrow-left) {
+    margin-block: 0;
+  }
+  :root .rp-popup .dr-file {
+    min-height: 50px;
+    padding-inline: 16px;
+    border-radius: 18px;
+    font-size: 15px;
+  }
+  :root .rp-popup .dr-file:not(.dr-empty) {
+    box-shadow: none;
+  }
+  :root .rp-popup .dr-empty {
+    padding-block: 34px;
+    line-height: 21px;
+  }
+  :root .rp-popup .dr-empty strong {
+    font-size: 17px;
+  }
+  :root .rp-popup :is(.dr-excerpt-line, .dr-item button, .dr-source, .dr-summary, .dr-toggle) {
+    font-size: 15px;
+  }
+  :root .rp-popup :is(.dr-status, .dr-item strong small, .dr-count span) {
+    font-size: 13px;
+  }
+  :root .rp-popup .dr-file-list {
+    max-height: 30dvh;
+    border-radius: 18px;
+    box-shadow: none;
+  }
+  :root .rp-popup .dr-include {
+    width: 44px;
+  }
+  :root .rp-popup .dr-include > span {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+  }
+  :root .rp-popup .dr-toggle {
+    position: relative;
+    min-height: 36px;
+  }
+
+  /* Writing canvas: a full sheet with the round close at left, like the others. */
+  :root .rp-viewport.wc-viewport {
+    padding: 0;
+  }
+  :root .rp-popup.wc-dialog {
+    --wc-inset: 12px;
+    align-self: end;
+    width: 100%;
+    height: calc(100% - var(--sheet-gap));
+    max-height: calc(100% - var(--sheet-gap));
+    border: 0;
+    border-radius: 38px 38px 0 0;
+    box-shadow: none;
+  }
+  :root .wc-dialog .wc-head {
+    gap: 2px;
+    padding: var(--sheet-top) 16px 10px;
+    border-bottom: 0;
+  }
+  :root .wc-dialog .wc-head > svg {
+    display: none;
+  }
+  :root .wc-dialog .wc-head > .icon:last-child {
+    order: -1;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-right: 4px;
+    border-radius: 50%;
+    color: var(--text);
+    background: var(--dl-round);
+    box-shadow: inset 0 0 0 1px rgb(128 128 128/0.2);
+  }
+  :root .wc-dialog .wc-head input {
+    height: 44px;
+    padding-inline: 2px;
+    font-size: 17px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+  :root .wc-dialog :is(.wc-head, .wc-tools, .wc-find) .icon {
+    flex: none;
+    height: 44px;
+  }
+  :root .wc-dialog .wc-head .icon:not(:last-child),
+  :root .wc-dialog .wc-find .icon {
+    width: 44px;
+  }
+  :root .wc-dialog .wc-host-save {
+    padding-inline: 14px;
+  }
+  :root .wc-dialog .wc-host-save svg {
+    display: none;
+  }
+  :root .wc-dialog .wc-tools {
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0 16px 8px 8px;
+  }
+  :root .wc-dialog .wc-tools .icon {
+    flex: 0 1 44px;
+    width: 44px;
+    min-width: 0;
+  }
+  :root .wc-dialog .wc-rule {
+    display: none;
+  }
+  :root .wc-dialog .wc-switch {
+    flex: none;
+  }
+  :root .wc-dialog .wc-switch button {
+    min-height: 38px;
+    padding: 0 10px;
+  }
+  :root .wc-dialog .wc-find .pill {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  :root .wc-dialog .wc-find input {
+    height: 44px;
+  }
+  :root .wc-dialog .wc-count {
+    padding-inline: 20px;
+    font-size: 13px;
+  }
+  :root .wc-dialog footer {
+    gap: 8px;
+    padding: 4px 16px var(--sheet-bottom);
+  }
+  :root .wc-dialog .wc-files {
+    gap: 6px;
+  }
+  :root .wc-dialog .wc-files .pill {
+    min-height: 44px;
+    padding-inline: 6px;
+    color: var(--text);
+    background: var(--surface);
+    font-size: 14px;
+  }
+  :root .wc-dialog .wc-files .pill svg {
+    display: none;
+  }
+  :root .wc-dialog .wc-draft .pill {
+    justify-content: center;
+    min-height: 50px;
+    padding-inline: 10px;
+    border-radius: 25px;
+  }
+  :root .rp-popup .wc-choices:not(.wc-save-options) {
+    grid-template-columns: 1fr;
+  }
+  :root .rp-popup .wc-choices.wc-choices > .pill {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 50px;
+    border-radius: 25px;
+  }
+}
+/* Cancel first, like every other pair of buttons. */
+:root .rp-popup .cm-confirm > .pill.primary {
+  order: 1;
+}
+
+/* ---------- Details beside the chat ---------- */
+@media (min-width: 700px) {
+  :root .rb-details .rb-bar {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  :root .rb-details .rb-bar > [aria-label='Close'] {
+    margin-left: auto;
+  }
+  :root .rb-details .rb-round[data-popup-open] {
+    background: var(--hover);
+  }
+  :root .rb-details .rb-machine {
+    min-height: 58px;
+  }
+  :root .rb-details .rb-machine > i {
+    width: 64px;
+    height: 41px;
+  }
+  :root .rb-details .rb-machine > i > * {
+    opacity: 0.6;
+  }
+  :root .rb-details .rb-line {
+    min-height: 42px;
+  }
+  :root .rb-details .bot-voice:has(label:only-child) .bot-voice-list {
+    padding: 0 7px 0 12px;
+  }
+  :root .rb-details .bot-voice label:only-child {
+    min-height: 37px;
+  }
+  :root .rb-details .bot-voice label:only-child select {
+    flex: none;
+    width: auto;
+    max-width: 180px;
+    margin-left: auto;
+    field-sizing: content;
+    min-height: 24px;
+    height: 24px;
+    padding: 0 20px 0 7px;
+    border-color: var(--line);
+    border-radius: 8px;
+    appearance: none;
+    background: var(--dl-chevron) right 5px center / 13px no-repeat;
+  }
+}

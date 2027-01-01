@@ -1,0 +1,278 @@
+/* The two charts share the same search and creation controls. */
+.team-views {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rp-stroke);
+}
+.team-views button {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--muted);
+  font-weight: 500;
+  border-radius: 11px;
+}
+.team-views button:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+.team-views button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--panel);
+  box-shadow:
+    0 1px 4px #0001,
+    inset 0 0 0 1px var(--rp-stroke);
+}
+.team-tools[data-reporting='true'] .team-search {
+  flex-basis: 112px;
+}
+.team-tools[data-reporting='true'] .team-create {
+  flex: 0 1 auto;
+}
+.team-reporting {
+  --step: 26px;
+  --cap: 5;
+  --branch: color-mix(in srgb, var(--text) 30%, var(--panel));
+}
+.team-reporting header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 3px;
+}
+.team-reporting h3 {
+  font-weight: 550;
+  font-size: 15px;
+  letter-spacing: -0.2px;
+}
+.team-reporting header span {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.team-reporting .rp-note {
+  margin: 2px 3px 4px;
+}
+.team-reporting ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.team-report-row {
+  --offset: calc(var(--step) * min(var(--depth), var(--cap)));
+  position: relative;
+  padding: 9px 1px 0 var(--offset);
+}
+.team-report-row i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--step) * (var(--column) - 0.5));
+  border-left: 1.5px solid var(--branch);
+  pointer-events: none;
+}
+.team-report-row i.team-elbow {
+  left: calc(var(--offset) - var(--step) * 0.5);
+  width: calc(var(--step) * 0.5);
+  height: 37px;
+  border-bottom: 1.5px solid var(--branch);
+  border-radius: 0 0 0 9px;
+}
+/* When indentation reaches the cap, continue the line from the edge
+   of the manager card above instead of leaving a floating elbow. */
+.team-report-row .team-elbow::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  width: calc(clamp(0, var(--depth) - var(--cap), 1) * (var(--step) * 0.5 + 13px));
+  border-top: 1px solid var(--branch);
+}
+.team-node {
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--rp-stroke);
+  padding: 4px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.team-node[data-editing='true'],
+.team-report-row[data-match='true'] .team-node {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 74%, transparent);
+}
+.team-report-row[data-match='true'] .team-node {
+  background: color-mix(in srgb, var(--blue) 6%, var(--surface));
+}
+.team-node button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.team-node button:enabled:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.team-node button svg {
+  flex: none;
+}
+.team-contact {
+  min-height: 48px;
+  width: 100%;
+  padding: 6px 10px 6px 7px;
+  font-weight: 550;
+}
+.team-contact > span:not(.avatar) {
+  padding-inline: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.team-contact > svg {
+  color: var(--muted);
+}
+.team-contact .team-title {
+  font-weight: 400;
+}
+.team-relationships {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 3px;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.team-relationships button {
+  padding: 4px 10px;
+  min-height: 36px;
+}
+.team-relationships bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.team-manager .lucide-check {
+  color: var(--green);
+}
+.team-relationships .team-collapse {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  gap: 4px;
+}
+.team-manager-edit {
+  margin: 4px 5px 5px;
+  border-top: 1px solid var(--rp-stroke);
+  padding-top: 10px;
+  font-size: 13px;
+}
+.team-manager-edit label {
+  display: block;
+  font-weight: 500;
+}
+.team-manager-edit select {
+  display: block;
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 8px;
+  font-size: 15px;
+  font-weight: 400;
+  margin-top: 5px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  text-overflow: ellipsis;
+}
+.team-manager-edit select:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.team-manager-edit > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 10px;
+}
+.team-manager-edit button {
+  padding: 6px 12px;
+  min-height: 38px;
+  justify-content: center;
+  text-align: center;
+  font-weight: 500;
+}
+.team-manager-edit [type='submit'] {
+  color: var(--panel);
+  background: var(--text);
+}
+.team-manager-edit [type='submit']:enabled:hover {
+  color: var(--panel);
+  background: color-mix(in srgb, var(--text) 92%, var(--panel));
+}
+.rp-popup .team-manager-edit [role='alert'] {
+  padding: 10px 0 0;
+  color: var(--danger);
+}
+@media (max-width: 540px) {
+  .team-views button {
+    min-height: 40px;
+  }
+  .team-reporting {
+    --step: 20px;
+    --cap: 3;
+  }
+  .team-report-row i:is([data-column='4'], [data-column='5']) {
+    display: none;
+  }
+  .team-relationships button,
+  .team-manager-edit button {
+    min-height: 42px;
+  }
+  .team-manager-edit select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .team-reporting {
+    --step: 16px;
+  }
+  .team-views button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .team-views {
+    grid-template-columns: minmax(0, 0.73fr) minmax(0, 1fr);
+  }
+  .team-reporting header {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .team-reporting header span {
+    font-size: 11.5px;
+  }
+  .team-manager-edit > div {
+    gap: 4px;
+  }
+  .team-manager-edit button {
+    padding: 5px 7px;
+    flex: 1 0 auto;
+  }
+  .team-contact {
+    padding-right: 7px;
+  }
+  .team-contact > span:not(.avatar) {
+    padding-inline: 1px;
+  }
+  .team-relationships button {
+    padding-inline: 7px;
+  }
+}
