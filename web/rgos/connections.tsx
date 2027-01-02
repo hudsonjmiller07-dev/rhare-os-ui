@@ -15,9 +15,12 @@ import {
   X,
 } from 'lucide-react'
 import { Overlay, ProviderLogo, ProviderTile } from './marks'
-import { names, request, failure, type Model, type Snapshot } from './client'
+import { useSavedPage, usePagePosition } from './brand/device-place'
+import { models, names, request, failure, type Model, type Snapshot } from './client'
 import { lastAttempt } from './provider-outcome'
+import { OwnComputerSetup } from './own-computer'
 import { HostDetails, type HostStatus as Status } from './bot-computer'
+import { startLink, type SignIn } from './app-link'
 import { AppMatches, ComposioEntry, Integrations, type Toolkit } from './integrations'
 import { AppGallery, useAppStates } from './brand/connect-apps'
 import { appFor } from './brand/connect-card'
@@ -44,6 +47,7 @@ function pending(signIn?: BrowserSignIn) {
   return !!signIn && ['checking', 'browser', 'code', 'verifying'].includes(signIn.phase)
 }
 type Accounts = {
+  codeSignIn?: boolean
   signIn?: BrowserSignIn
   canLaunch: boolean
   providers: ProviderInfo[]
@@ -104,13 +108,20 @@ export function Connections({
   close: () => void
   refresh: () => Promise<void>
 }) {
+  const saved = useSavedPage('connections')
+  const restored = saved === 'computer' || saved === 'integrations' ? saved : models.find(id => id === saved)
   const [page, go] = useState<Client | 'integrations' | undefined>(
-    start === 'bland_ai' || start === 'recallai' || typeof start === 'object' ? 'integrations' : start,
+    start === 'bland_ai' || start === 'recallai' || typeof start === 'object' ? 'integrations' : start ?? restored,
   )
+  const [setupKey, setup] = useState(false)
+  const [signIn, launching] = useState<SignIn>()
   const [selectedApp, selectApp] = useState(() => (typeof start === 'object' ? appFor(start.app) : undefined))
   const [directory, setDirectory] = useState<{ configured?: boolean; catalog?: { total: number }; csrf?: string }>()
   const appCount = directory?.catalog?.total
+  const [directoryError, failedDirectory] = useState(false)
+  const [directoryAttempt, reloadDirectory] = useState(0)
   const [filter, setFilter] = useState(0)
+  usePagePosition('connections', page ?? 'index', page ? '.ca-scroll' : '.cg-list')
   const [view, setView] = useState('All')
   const place = useRef<{ top: number; key?: string }>({ top: 0 })
   const accounts = useAppStates(directory, state.csrf)
@@ -123,6 +134,7 @@ export function Connections({
   const [compError, problem] = useState('')
   const [loading, check] = useState(true)
   function retry() {
+    reloadDirectory(n => n + 1)
     check(true)
     report('')
     problem('')
@@ -151,11 +163,17 @@ export function Connections({
       controller.signal,
     )
       .then((data) => {
-        if (!controller.signal.aborted) setDirectory(data)
+        if (controller.signal.aborted) return
+        setDirectory(data)
+        failedDirectory(false)
       })
-      .catch(() => {})
+      .catch(() => {
+        if (controller.signal.aborted) return
+        setDirectory(undefined)
+        failedDirectory(true)
+      })
     return () => controller.abort()
-  }, [page, state.csrf])
+  }, [page, state.csrf, directoryAttempt])
   const ticket = pending(account?.signIn) ? account?.signIn?.ticket : undefined
   const [delayed, setDelayed] = useState(false)
   useEffect(() => {
@@ -240,12 +258,16 @@ export function Connections({
     return (
       <Overlay close={close} label="Connect apps" variant="connect">
         <Integrations
-          csrf={state.csrf}
+          csrf={directory?.csrf ?? state.csrf}
           initialSearch={appQuery}
           initialApp={selectedApp}
+          initialKey={setupKey}
+          initialSignIn={signIn}
           initialConnected={filter === 3}
           back={() => {
             selectApp(undefined)
+            setup(false)
+            launching(undefined)
             go(undefined)
           }}
           close={close}
@@ -280,7 +302,12 @@ export function Connections({
           query={query}
           search={search}
           place={place}
-          openApp={(app) => {
+          addKey={() => {
+            setup(true)
+            go('integrations')
+          }}
+          openApp={(app, launch) => {
+            if (launch) launching(startLink(app, directory?.csrf ?? state.csrf))
             setFilter(0)
             selectApp(app)
             go('integrations')
@@ -291,7 +318,7 @@ export function Connections({
             go('integrations')
           }}
           templates={templates}
-          problem={!!(error || compError)}
+          problem={!!(error || compError || directoryError)}
           retry={retry}
           waiting={delayed && !!ticket}
           close={close}
@@ -439,6 +466,9 @@ export function Connections({
             <>
               <h2>Computer</h2>
               <HostDetails initial={computer} count={state.bots.length} />
+              {state.ownComputer && state.phoneAlerts === undefined && (
+                <OwnComputerSetup computer={state.ownComputer} csrf={state.csrf} />
+              )}
             </>
           ) : page !== 'computer' && account && info ? (
             <Subscription
@@ -503,8 +533,10 @@ function Subscription({
   const native = account.canLaunch && info.installed && !state.remote && (id === 'chatgpt' || id === 'claude')
   const signIn = account.signIn?.provider === id ? account.signIn : undefined
   const running = pending(signIn)
-  // A phone that is paired with the Mac can look, not connect.
-  const byCode = connectsByCode(id) && info.installed && state.phoneAlerts === undefined
+  // Rhare's code login predates the optional support flag. A paired phone
+  // can only view subscriptions, even when the host supports code login.
+  const byCode = (account.codeSignIn === undefined || account.codeSignIn === true) &&
+    connectsByCode(id) && info.installed && state.phoneAlerts === undefined
   const [disconnected, setDisconnected] = useState(false)
   const fresh = disconnected || signIn?.phase === 'failed'
   const other = !signIn && pending(account.signIn) ? account.signIn?.provider : undefined

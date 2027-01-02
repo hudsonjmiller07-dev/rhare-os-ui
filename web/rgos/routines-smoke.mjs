@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { createApp } from '../../rgos/server/http.mjs'
 import { createRuntime } from '../../rgos/server/runtime.mjs'
 import { PROVIDERS } from '../../rgos/server/providers.mjs'
+import { openChatTools, pickChatTool } from './check-ui.mjs'
 
 let clock = Date.parse('2027-04-01T08:00:00Z')
 const changes = new Set()
@@ -64,11 +65,7 @@ try {
   const dialog = page.getByRole('dialog')
   const button = (name) => dialog.getByRole('button', { name, exact: true })
   const open = async () => {
-    // In a wide window these open from the details panel.
-    const tools = page.getByRole('button', { name: 'Chat tools' })
-    if (page.viewportSize().width >= 700) await page.getByRole('button', { name: 'Bot details' }).first().tap()
-    await tools.tap()
-    await page.getByRole('menuitem', { name: 'Routines' }).tap()
+    await pickChatTool(page, 'Routines', 'tap')
     await expect(dialog).toHaveAccessibleName('Routines')
   }
   async function capture(label) {
@@ -91,7 +88,7 @@ try {
   const zone = dialog.getByRole('combobox', { name: 'Time zone', exact: true })
   const firstChat = origin + '/n/' + alice.threadId
   await page.goto(origin + '/n/' + group.threadId)
-  await page.getByRole('button', { name: 'Chat tools' }).click()
+  await openChatTools(page)
   await expect(page.getByRole('menuitem', { name: 'Routines' })).toHaveCount(0)
   await page.goto(firstChat)
   const draft = page.getByLabel('Message', { exact: true })
@@ -164,6 +161,7 @@ try {
   await button('Close').tap()
   await expect(draft).toHaveValue('Unsent draft')
   await expect(page.getByRole('log')).toContainText('Scheduled fixture answer.')
+  await expect(page.getByRole('log')).not.toContainText(prompt)
   await page.goto(origin + '/n/' + bob.threadId)
   await open()
   await expect(edit).toHaveCount(0)
@@ -193,14 +191,16 @@ try {
   await expect(toggle).not.toBeChecked()
   await toggle.tap()
   await expect(toggle).toBeChecked()
-  await tick('2027-04-06T09:03:00Z')
+  // More than six hours late is the only run that is still missed.
+  await tick('2027-04-06T15:03:00Z')
   await expect(dialog).toContainText('Last · Missed')
   assert.equal(runs.length, 1)
   await page.setViewportSize({ width: 1280, height: 800 })
   await dialog.locator('summary').click()
   await capture('history')
+  // This device reopens the panel it was on.
   await page.reload()
-  await open()
+  await expect(dialog).toHaveAccessibleName('Routines')
   await expect(toggle).toBeChecked()
   await expect(dialog).toContainText('Last · Missed')
   assert.deepEqual(errors, [])

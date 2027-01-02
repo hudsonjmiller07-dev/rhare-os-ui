@@ -1,3 +1,4 @@
+import { steeringLabel } from './task-index'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import {
@@ -395,7 +396,8 @@ export default function ChatPage({
                       : active
                         ? run?.status === 'paused'
                           ? 'Paused. Return to chat to review this task.'
-                          : (run?.queued ? 'Queued for ' : 'Revising with ') + bot?.name + '…'
+                          : steeringLabel(messages.values(), run) ??
+                            (run?.queued ? 'Queued for ' : 'Revising with ') + bot?.name + '…'
                         : 'No usable edit. Check the reply in chat.')}
                 </small>
                 <div className="pg-options">

@@ -38,38 +38,72 @@ function span(className: string, text: string) {
   return el
 }
 
+// Measure at a fixed origin before moving. The previous trigger's position
+// must never determine the next label's available space.
+function place(label: HTMLElement, anchor: HTMLElement, beside: boolean) {
+  const viewport = window.visualViewport
+  const left = (viewport?.offsetLeft ?? 0) + margin
+  const top = (viewport?.offsetTop ?? 0) + margin
+  const width = (viewport?.width ?? innerWidth) - 2 * margin
+  const height = (viewport?.height ?? innerHeight) - 2 * margin
+  label.style.setProperty('--hover-width', width + 'px')
+  label.style.setProperty('--hover-height', height + 'px')
+  const box = anchor.getBoundingClientRect()
+  const size = label.getBoundingClientRect()
+  const right = left + width - size.width
+  const bottom = top + height - size.height
+  const side = beside && box.right + margin <= right
+  const x = side ? box.right + margin : box.left + (box.width - size.width) / 2
+  const below = box.top - top < top + height - box.bottom
+  const y = side
+    ? box.top + (box.height - size.height) / 2
+    : below
+      ? box.bottom + margin
+      : box.top - margin - size.height
+  label.style.translate = `${Math.max(left, Math.min(right, x))}px ${Math.max(top, Math.min(bottom, y))}px`
+}
+
 export function installHoverLabels() {
   const label = document.createElement('div')
   label.className = 'hover-label'
   // The button already carries this text for assistive technology.
   label.setAttribute('aria-hidden', 'true')
-  // The browser's top layer keeps it above open dialogs.
-  const layered = 'showPopover' in label
-  if (layered) label.popover = 'manual'
   let over: HTMLElement | undefined
   let title: string | undefined
   let text = ''
   let timer = 0
   let shown = false
   let hidden = -Infinity
+  const changed = new MutationObserver(leave)
+  const resized = new ResizeObserver(() => {
+    if (!over?.isConnected || !over.matches(':hover')) return leave()
+    position(over)
+  })
 
   function hide() {
     window.clearTimeout(timer)
-    if (!shown) return
+    changed.disconnect()
+    resized.disconnect()
     shown = false
-    hidden = performance.now()
+    hidden = -Infinity
     label.remove()
   }
   function leave() {
+    const wasShown = shown
     hide()
+    if (wasShown) hidden = performance.now()
     // Hold back the browser's own tooltip only while the pointer is here.
-    if (over && title && !over.title) over.title = title
+    over?.removeEventListener('pointerleave', leave)
+    if (over && title && over.getAttribute('title') === '') over.title = title
     over = title = undefined
+  }
+  function position(el: HTMLElement) {
+    place(label, el, !!el.closest('.workspace:not(.expanded) > .roster'))
   }
   function show() {
     const el = over
-    if (!el?.isConnected || el.matches('[data-popup-open]')) return
-    const keys = el.dataset.keys ?? known[text]
+    if (!el?.isConnected || !el.matches(':hover') || el.matches('[data-popup-open]')) return leave()
+    const keys = el.dataset.keys ?? (el.getAttribute('aria-label') === text && Object.hasOwn(known, text) && known[text])
     label.replaceChildren(span('hover-label-text', text))
     if (keys) {
       const caps = span('hover-label-keys', '')
@@ -77,20 +111,13 @@ export function installHoverLabels() {
       label.append(caps)
     }
     if (el.dataset.tipDetail) label.append(span('hover-label-detail', el.dataset.tipDetail))
-    ;(layered ? document.body : (el.closest('dialog[open]') ?? document.body)).append(label)
-    if (layered) label.showPopover()
-    const box = el.getBoundingClientRect()
-    const { offsetWidth: width, offsetHeight: height } = label
-    const beside = !!el.closest('.workspace:not(.expanded) > .roster')
-    const x = beside ? box.right + 8 : box.left + box.width / 2 - width / 2
-    const y = beside
-      ? box.top + box.height / 2 - height / 2
-      : box.top < innerHeight / 2
-        ? box.bottom + 8
-        : box.top - height - 8
-    label.style.left = Math.max(margin, Math.min(innerWidth - width - margin, x)) + 'px'
-    label.style.top = Math.max(margin, Math.min(innerHeight - height - margin, y)) + 'px'
+    // Stay in the trigger's layer. A hint needs no popover or viewport backdrop.
+    const host = el.closest('dialog[open]') ?? document.body
+    host.append(label)
+    position(el)
     shown = true
+    resized.observe(el)
+    resized.observe(label)
   }
 
   document.addEventListener(
@@ -100,23 +127,30 @@ export function installHoverLabels() {
       const target = event.target instanceof Element ? event.target : null
       const el = target?.closest<HTMLElement>('button,a[href],[role=button],[data-tip]') ?? undefined
       if (el === over) return
-      const swap = shown || performance.now() - hidden < 120
-      leave()
+      if (over) leave()
       if (!el || el.closest('[role=menu],[role=listbox]')) return
       text = words(el)
+      if (!text && !el.title) return
       over = el
+      el.addEventListener('pointerleave', leave)
       if (el.title) {
         title = el.title
-        el.removeAttribute('title')
+        el.title = ''
       }
       if (!text) return
-      if (swap) show()
+      changed.observe(el, {
+        attributeFilter: ['aria-label', 'title', 'data-tip', 'data-tip-detail', 'data-keys', 'data-popup-open'],
+      })
+      if (performance.now() - hidden < 120) show()
       else timer = window.setTimeout(show, rest)
     },
     true,
   )
-  document.documentElement.addEventListener('pointerleave', leave)
-  window.addEventListener('blur', hide)
+  document.addEventListener('pointercancel', leave, true)
+  window.addEventListener('blur', leave)
+  window.addEventListener('resize', leave)
+  window.visualViewport?.addEventListener('resize', leave)
+  window.visualViewport?.addEventListener('scroll', leave)
   document.addEventListener('pointerdown', hide, true)
   document.addEventListener('scroll', hide, { capture: true, passive: true })
   document.addEventListener('keydown', hide, true)
@@ -132,7 +166,7 @@ export function TileCards({
   preview: (id: string) => { icon: ReactNode; name: string; text: string } | undefined
   children: ReactNode
 }) {
-  const [card, setCard] = useState<{ id: string; x: number; y: number }>()
+  const [card, setCard] = useState<{ id: string; tile: HTMLElement }>()
   const over = useRef('')
   const timer = useRef(0)
   function hide() {
@@ -149,24 +183,25 @@ export function TileCards({
     document.addEventListener('scroll', close, { capture: true, passive: true })
     document.addEventListener('keydown', close, true)
     window.addEventListener('blur', close)
+    window.addEventListener('resize', close)
     return () => {
       window.clearTimeout(timer.current)
       document.removeEventListener('scroll', close, true)
       document.removeEventListener('keydown', close, true)
       window.removeEventListener('blur', close)
+      window.removeEventListener('resize', close)
     }
   }, [])
   function enter(event: PointerEvent) {
-    if (event.pointerType !== 'mouse' || event.buttons || !matchMedia('(min-width: 700px)').matches) return
+    if (event.pointerType !== 'mouse' || event.buttons || !hovers.matches || !matchMedia('(min-width: 700px)').matches) return
     const tile = event.target instanceof Element ? event.target.closest<HTMLElement>('.chat-link') : null
-    if (!tile) return hide()
+    if (!tile?.closest('.workspace.expanded')) return hide()
     const id = tile.id.replace('roster-chat-', '')
     if (id === over.current) return
     window.clearTimeout(timer.current)
     over.current = id
     const open = () => {
-      const box = tile.getBoundingClientRect()
-      setCard({ id, x: box.right + 8, y: box.top + 6 })
+      if (tile.isConnected && tile.matches(':hover')) setCard({ id, tile })
     }
     if (card) open()
     else timer.current = window.setTimeout(open, 600)
@@ -184,7 +219,13 @@ export function TileCards({
       {children}
       {shown &&
         createPortal(
-          <div className="tile-card" aria-hidden="true" style={{ left: card.x, top: card.y }}>
+          <div
+            className="tile-card"
+            aria-hidden="true"
+            ref={(el) => {
+              if (el) place(el, card.tile, true)
+            }}
+          >
             <strong>
               {shown.icon}
               <span>{shown.name}</span>

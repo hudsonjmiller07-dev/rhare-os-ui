@@ -619,6 +619,7 @@ const tests = {
   async 'no key yet'(size) {
     await visit(size, async (t) => {
       await t.says('Add your Composio key first')
+      await expect(t.pill().locator('svg.lucide-key')).toBeVisible()
       await t.picture('no-key')
       await t.press(t.pill())
       assert.deepEqual(await t.page.evaluate(() => window.calls), ['key'])
@@ -626,6 +627,7 @@ const tests = {
       assert.equal(t.world.calls.length, 0)
       t.world.key = true // Saved in the Vault box.
       await t.says('Mara needs this app')
+      await expect(t.pill().locator('svg.lucide-key')).toHaveCount(0)
       const popup = await t.popup(t.pill())
       await popup.waitForURL(signIn)
     }, { seed: (world) => (world.key = false) })

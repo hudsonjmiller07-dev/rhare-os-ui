@@ -165,17 +165,30 @@ async function visit(size, options) {
   const watched = () => page.evaluate(() => (cancelAnimationFrame(window.watching), window.frames2))
 
   await say('Rewrite the intro')
-  await expect(words).toHaveText('Typing…')
+  await expect(words).toHaveText('Handling it')
+  // Let the send animation scroll to the new row before measuring whether
+  // the text change itself moves the face.
+  await expect.poll(() => log.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThanOrEqual(1)
+  await words.evaluate(async el => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+    let stable = 0, last
+    for (let i = 0; i < 90 && stable < 5; i++) {
+      await frame()
+      const top = el.getBoundingClientRect().top
+      stable = top === last ? stable + 1 : 0
+      last = top
+    }
+  })
   await watch()
   turn.part('{"doing":"Polishing the opening","text":"Fresh')
-  await expect(words).toHaveText('Polishing the opening')
+  await expect(words).toHaveText('Putting it together')
   await pause(500)
   await picture('doing')
   const steady = await watched()
-  assert.deepEqual([...new Set(steady.map((f) => f.words))], ['Typing…', 'Polishing the opening'])
+  assert.deepEqual([...new Set(steady.map((f) => f.words))], ['Handling it', 'Putting it together'])
   assert.equal(new Set(steady.map((f) => f.icon)).size, 1, 'the row moved or the icon restarted: ' + [...new Set(steady.map((f) => f.icon))])
   await expect(line).toHaveAccessibleName('View task activity')
-  await expect(line).toHaveAccessibleDescription('Ada · Polishing the opening · Claude')
+  await expect(line).toHaveAccessibleDescription('Ada · Putting it together · Claude')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
   // The words leave as the message lands, in one frame, and the chat stays at its end.
   await watch()
@@ -187,16 +200,16 @@ async function visit(size, options) {
   assert.ok(landing.every((f) => f.bottom <= 2), 'the chat jumped: ' + [...new Set(landing.map((f) => f.bottom))])
   await expect(log).not.toContainText('Polishing')
 
-  // A fast reply never shows other words.
+  // A fast reply must never echo a model's unchecked status text.
   await watch()
   await say('Quick one')
   turn.part('{"doing":"Checking the calendar","text":"Fri')
   await pause(250)
   turn.done({ doing: 'Checking the calendar', text: 'Friday works.' })
   await expect(log.getByText('Friday works.')).toHaveCount(1)
-  assert.deepEqual([...new Set((await watched()).map((f) => f.words).filter(Boolean))], ['Typing…'])
+  assert.ok((await watched()).every(({ words }) => !words || ['Handling it', 'Putting it together'].includes(words)))
 
-  // The follow-up to a saved key says so until its answer begins.
+  // Saving a key never identifies the action on the working line.
   await say('Set up the store')
   turn.done({ text: 'I need the shop key first.', vaultRequest: { kind: 'env', label: 'Shop key' } })
   await expect(log.getByText('I need the shop key first.')).toHaveCount(1)
@@ -204,20 +217,20 @@ async function visit(size, options) {
   turn = undefined
   await watch()
   await runtime.action({ type: 'vaultSaved', messageId: messages.at(-1).id })
-  await expect(words).toHaveText('Saving the secret')
+  await expect(words).toHaveText('Handling it')
   await pause(300)
   await picture('saving')
   turn.part('{"text":"Got')
-  await expect(words).toHaveText('Typing…')
+  await expect(words).toHaveText('Putting it together')
   // On screen, not only in the page: the answer below can come before the next frame.
-  await page.waitForFunction(() => window.frames2.at(-1)?.words === 'Typing…')
+  await page.waitForFunction(() => window.frames2.at(-1)?.words === 'Putting it together')
   await picture('typing')
   turn.done({ text: 'Got it, the shop key is saved.' })
   await expect(log.getByText('the shop key is saved')).toHaveCount(1)
   await expect(line).toHaveCount(0)
-  assert.deepEqual([...new Set((await watched()).map((f) => f.words).filter(Boolean))], ['Saving the secret', 'Typing…'])
+  assert.deepEqual([...new Set((await watched()).map((f) => f.words).filter(Boolean))], ['Handling it', 'Putting it together'])
 
-  // Minutes count from the first full one, also in a view opened later.
+  // Opening the same chat later restores the current phrase, without a timer.
   await say('Write the guide')
   turn.part('{"doing":"Writing the guide","text":"Step')
   const later = await context.newPage()
@@ -226,24 +239,24 @@ async function visit(size, options) {
   await later.goto(origin + '/n/' + ada.threadId)
   const long = later.getByRole('log').locator('.task-words')
   await later.clock.runFor(2000)
-  await expect(long).toHaveText('Writing the guide')
+  await expect(long).toHaveText('Putting it together')
   await later.clock.runFor(61000)
-  await expect(long).toHaveText('Writing the guide · 1m')
+  await expect(long).toHaveText('Putting it together')
   await later.clock.runFor(60000)
-  await expect(long).toHaveText('Writing the guide · 2m')
+  await expect(long).toHaveText('Putting it together')
   if (output) await later.screenshot({ path: join(output, 'minutes-' + size + '.png') })
   const sweep = () => later.evaluate(() => {
     const el = document.querySelector('.task-words')
-    return [getComputedStyle(el, '::after').animationName, getComputedStyle(el, '::after').content, getComputedStyle(el).color]
+    return [getComputedStyle(el).animationName, getComputedStyle(el).maskImage]
   })
   assert.equal((await sweep())[0], 'task-sweep')
   await later.emulateMedia({ reducedMotion: 'reduce' })
-  assert.equal((await sweep())[1], 'none')
+  assert.equal((await sweep())[0], 'none')
   await later.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
   await later.evaluate(() => localStorage.setItem('rgos.preferences.v1', JSON.stringify({ theme: 'light' })))
   await later.reload()
   await later.clock.runFor(2000)
-  await expect(long).toHaveText(/^Writing the guide\s· \dm$/)
+  await expect(long).toHaveText('Putting it together')
   await expect(later.locator(':root')).toHaveAttribute('data-theme', 'light')
   if (output) await later.screenshot({ path: join(output, 'light-' + size + '.png') })
   await later.close()

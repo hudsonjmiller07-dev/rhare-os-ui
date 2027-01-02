@@ -154,7 +154,7 @@ function WebhookForm({ current, bot, threadId, action, close, open, paired }: Pr
             </label>
           </div>
           <p className="rp-note">
-            Event text goes to the approved models and appears in this chat. The bot treats it as untrusted
+            The approved models receive event text in the background. Results appear in chat. The bot treats it as untrusted
             data. No memory, tools or external actions. Runs are excluded from recall.
           </p>
           <p className="rp-note">

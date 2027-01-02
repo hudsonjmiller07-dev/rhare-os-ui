@@ -707,95 +707,54 @@
   margin: 0;
   font-size: 13px;
 }
-:root .wu .rp-card {
-  padding: 14px;
+:root .rp-settings .pu-meter[data-full] .pu-number {
+  color: var(--danger);
 }
-:root .wu-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+:root .rp-settings .pu-meter[data-full] .pu-track > span {
+  background: var(--danger);
 }
-:root .wu-top strong {
-  display: block;
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+/* One card for each subscription: the maker and its name, then the limits. */
+:root .rp-settings .pu-section > .rp-card + .rp-card {
+  margin-top: 12px;
 }
-:root .wu-views {
-  display: flex;
-  flex: none;
-  padding: 2px;
-  border-radius: 14px;
-  background: var(--dl-active);
+:root .rp-settings .pu-plan {
+  margin: 0 14px;
+  padding: 8px 0 9px;
 }
-:root .wu-views button {
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 12px;
-  font-size: 13px;
-  color: var(--muted);
+:root .rp-settings .pu-top {
+  gap: 9px;
+  min-height: 36px;
 }
-:root .wu-views button:is(:hover, [aria-pressed='true']) {
-  color: var(--text);
-}
-:root .wu-views button[aria-pressed='true'] {
-  background: var(--hover);
-}
-:root[data-theme='light'] .wu-views button[aria-pressed='true'] {
-  background: #fff;
-  box-shadow: 0 1px 3px #0003;
-}
-:root .wu-bar {
-  display: flex;
-  gap: 2px;
-  height: 6px;
-  margin: 14px 0 12px;
-  border-radius: 3px;
-  background: var(--dl-active);
-  overflow: hidden;
-}
-:root .wu-bar i {
-  flex: 0 1 0;
-  min-width: 4px;
-}
-:root .wu-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
+:root .rp-popup.rp-settings .pu-section.pu-section .pu-top h3 {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   padding: 0;
-  list-style: none;
-  font-size: 13px;
-  line-height: 18px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
 }
-:root .wu-legend li {
-  display: grid;
-  grid-template-columns: 8px auto;
-  align-items: center;
-  column-gap: 7px;
-  min-width: 0;
-}
-:root .wu-legend li > i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-:root .wu-legend bdi {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted);
-}
-:root .wu-legend li > span {
-  grid-column: 2;
-  font-variant-numeric: tabular-nums;
-}
-:root .wu p {
+:root .rp-settings .pu-top > :is(a, button) {
+  width: 32px;
+  height: 32px;
   margin: 0;
+  color: var(--faint);
 }
-
+:root .rp-settings .pu-top > a {
+  margin-right: -9px;
+}
+:root .rp-settings .pu-top > button {
+  margin-right: -8px;
+}
+:root .rp-settings .pu-top > :is(a, button):hover {
+  color: var(--text);
+}
+:root .rp-settings .pu-empty {
+  margin: 2px 0 6px;
+  font-size: 13px;
+  line-height: 20px;
+}
 /* Loading shows two quiet bars in place of the coming text. */
 :root .rp-settings [aria-busy='true'] > .pu-empty,
 :root .rp-popup .vt-body > p[role='status'] {
@@ -1433,6 +1392,10 @@
     line-height: 18px;
     letter-spacing: 0.2px;
   }
+  :root .team-calm .team-heading {
+    /* The Add target extends 9px below the heading. Leave room before the first bot. */
+    margin-bottom: 12px;
+  }
   :root .team-calm .team-heading button {
     min-height: 44px;
     margin: -15px 0 -9px;
@@ -1455,19 +1418,6 @@
   :root .rg-version .icon {
     width: 44px;
     height: 32px;
-  }
-  :root .wu-top {
-    flex-direction: column;
-  }
-  :root .wu-views {
-    align-self: stretch;
-    border-radius: 22px;
-  }
-  :root .wu-views button {
-    flex: 1;
-    height: 40px;
-    border-radius: 20px;
-    font-size: 15px;
   }
   :root .rp-settings .rp-row:has(> .rp-grow > .rp-detail):not(.sd-device) {
     min-height: 72.67px;
@@ -2023,8 +1973,32 @@
   :root .rp-popup .rg-mic {
     max-width: 58%;
   }
+  /* The bar gets the full width, with the words above and below it. */
   :root .rp-settings .pu-meter {
-    grid-template-columns: minmax(0, 1fr) clamp(40px, 18vw, 84px) 72px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+    padding: 7px 0 9px;
+  }
+  :root .rp-settings .pu-meter .pu-line > span:first-child,
+  :root .rp-settings .pu-meter .pu-number {
+    font-size: 15px;
+  }
+  :root .rp-settings .pu-meter .pu-number {
+    grid-area: 1 / 2;
+  }
+  :root .rp-settings .pu-meter .pu-track {
+    grid-area: 2 / 1 / auto / span 2;
+  }
+  :root .rp-settings .pu-meter time {
+    grid-area: 3 / 1 / auto / span 2;
+  }
+  :root .rp-settings .pu-plan {
+    margin: 0 16px;
+  }
+  :root .rp-settings .pu-top > :is(a, button) {
+    width: 44px;
+    height: 44px;
+    margin-right: -14px;
   }
   :root .rp-popup.rp-settings .vt-inline.vt-inline .vt-heading {
     position: static;

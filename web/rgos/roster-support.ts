@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { request } from './client'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 
 // Manual reminders are per conversation, even before the first reply. Keep
@@ -34,7 +35,11 @@ function subscribe(listener: () => void) {
     window.removeEventListener('storage', sync)
   }
 }
+export const ReminderFeed = createContext<{ ids: string[]; csrf: string; refresh: () => Promise<void> } | undefined>(undefined)
+const reminder = 'rhare:reminder'
+const imported = 'rhare.reminders-imported'
 function flag(id: string, unread: boolean) {
+  if (id) window.dispatchEvent(new CustomEvent(reminder, { detail: { id, unread } }))
   if (!id) return
   const ids = new Set(decode(snapshot()))
   if (ids.has(id) === unread) return
@@ -53,12 +58,64 @@ function flag(id: string, unread: boolean) {
 export const markThreadUnread = (id: string) => flag(id, true)
 export const clearThreadUnread = (id: string) => flag(id, false)
 
-export function useRosterUnread(automatic: ReadonlySet<string>, selected?: string): ReadonlySet<string> {
+export function useRosterUnread(automatic: ReadonlySet<string>, selected?: string, restored?: string): ReadonlySet<string> {
   const saved = useSyncExternalStore(subscribe, snapshot)
+  const feed = useContext(ReminderFeed)
+  const queue = useRef(Promise.resolve())
+  const pending = useRef(new Map<string, boolean>())
+  // The dot answers the tap at once, before the other devices know.
+  const [shown, show] = useState<ReadonlyMap<string, boolean>>(pending.current)
   useLayoutEffect(() => {
-    if (selected) clearThreadUnread(selected)
+    if (!feed) return
+    const { ids, csrf, refresh } = feed
+    const send = (event: Event) => {
+      const { id, unread, quiet } = (event as CustomEvent<{ id: string; unread: boolean; quiet?: boolean }>).detail
+      if ((pending.current.get(id) ?? ids.includes(id)) === unread) return
+      pending.current.set(id, unread)
+      show(new Map(pending.current))
+      queue.current = queue.current.then(async () => {
+        try {
+          await request('/api/owner', { reminder: { id, unread } }, csrf, AbortSignal.timeout(10000))
+          await refresh()
+        } catch {
+          if (!quiet) window.dispatchEvent(new Event('rhare:flag-failed'))
+        } finally {
+          if (pending.current.get(id) === unread) {
+            pending.current.delete(id)
+            show(new Map(pending.current))
+          }
+        }
+      })
+    }
+    window.addEventListener(reminder, send)
+    return () => window.removeEventListener(reminder, send)
+  }, [feed])
+  // The app opening where it was is not the owner opening that chat.
+  const opening = useRef(restored)
+  useLayoutEffect(() => {
+    if (selected && selected !== opening.current) clearThreadUnread(selected)
+    opening.current = undefined
   }, [selected])
-  return useMemo(() => new Set([...automatic, ...decode(saved)]), [automatic, saved])
+  // Marks made before they were shared join in once. A chat deleted since is skipped.
+  const sharing = !!feed
+  useLayoutEffect(() => {
+    if (!sharing) return
+    try {
+      if (localStorage.getItem(imported)) return
+      localStorage.setItem(imported, '1')
+    } catch {
+      return
+    }
+    for (const id of decode(snapshot()))
+      window.dispatchEvent(new CustomEvent(reminder, { detail: { id, unread: true, quiet: true } }))
+  }, [sharing])
+  const ids = feed?.ids
+  return useMemo(() => {
+    if (!ids) return new Set([...automatic, ...decode(saved)])
+    const marked = new Set(ids)
+    for (const [id, unread] of shown) unread ? marked.add(id) : marked.delete(id)
+    return new Set([...automatic, ...marked])
+  }, [automatic, saved, ids, shown])
 }
 
 // Keep scrolling native on touch screens. Some phones dispatch contextmenu,

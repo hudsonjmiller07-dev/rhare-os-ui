@@ -57,9 +57,15 @@ const paintFirst: Plugin = {
 
 export function brand(): Plugin[] {
   const source = fileURLToPath(new URL('./rgos/', import.meta.url))
+  const buildTime = Date.now()
   const names: Plugin = {
     name: 'installation-brand',
     enforce: 'pre',
+    // Give a newly built release its own entry even for a server, worker
+    // or icon-only change. The browser can still reuse all unchanged chunks.
+    augmentChunkHash(chunk) {
+      if (branded && chunk.isEntry && chunk.name === 'index') return String(buildTime)
+    },
     config: () => ({ define: { __BUILT__: JSON.stringify(built()) } }),
     transform(code, id) {
       if (!branded) return
@@ -79,6 +85,7 @@ export function brand(): Plugin[] {
         const link = 'href="/apple-touch-icon.png"'
         if (!html.includes(link)) throw Error('The Home Screen icon link is missing from index.html.')
         return rename(html)
+          .replace('src="/main.tsx"', 'src="/brand/launch.ts"')
           .replace('#121212', ground)
           .replace(link, `sizes="180x180" href="data:image/png;base64,${icon}"`)
           .replace('</head>', firstPaint)

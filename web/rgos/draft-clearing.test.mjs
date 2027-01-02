@@ -61,7 +61,7 @@ async function device() {
     })
     return exports
   }
-  const api = load(storage, { './attachment-limits': { fileIssue: () => '' } })
+  const api = load(storage, { './attachment-limits': load(compile('./attachment-limits')) })
   const { DraftBook } = load(book, { './client': { failure: e => e.message }, './draft-storage': { ...api, unlock: async () => vault } })
   state.tab = async () => {
     const tab = new DraftBook()

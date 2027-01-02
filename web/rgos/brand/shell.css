@@ -135,7 +135,7 @@
     width: 87px;
   }
   :root .workspace.expanded > .roster > * {
-    width: 239px;
+    width: calc(var(--sb-width, 240px) - 1px);
   }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
@@ -147,8 +147,32 @@
 /* A phone on its side: keep clear of the camera and the rounded corners. */
 @media (min-width: 700px) {
   :root .workspace {
+    position: relative;
     padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
     background: linear-gradient(var(--rail) 0 0) 0 / env(safe-area-inset-left) 100% no-repeat;
+  }
+  /* Straddle the grid line so the roster's overflow clip doesn't cut off the target. */
+  .sb-resize {
+    position: absolute;
+    grid-column: 1 / 2;
+    inset: 0 -5px 0 auto;
+    width: 10px;
+    z-index: 9;
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+  }
+  .sb-resize:is(:hover, :active, :focus-visible)::before {
+    content: '';
+    position: absolute;
+    inset: 0 4px;
+    background: var(--blue);
+  }
+  :root .workspace:has(> .sb-resize:active) {
+    transition: none;
+    cursor: col-resize;
+    user-select: none;
+    -webkit-user-select: none;
   }
 }
 
@@ -192,11 +216,11 @@
 
 /* Open sidebar */
 :root .workspace.expanded {
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: var(--sb-width, 240px) minmax(0, 1fr);
 }
 :root .workspace.expanded:has(> .details-pane),
 :root .workspace.expanded:has(> .pg-side) {
-  grid-template-columns: 240px minmax(0, 1fr) auto;
+  grid-template-columns: var(--sb-width, 240px) minmax(0, 1fr) auto;
 }
 :root .expanded .sb-top {
   height: 60px;
@@ -303,9 +327,23 @@
 :root[data-theme='light'] .dot {
   background: var(--accent);
 }
-:root .expanded .row-dot {
-  order: 1;
-  margin-left: auto;
+/* The two blue dots share one 8px disc and a 2px ring at the edge of the photo. */
+:root {
+  --avatar-dot: #71afff;
+}
+:root .roster .portrait > .dot {
+  inset: auto 2px 2px auto;
+  width: 8px;
+  height: 8px;
+  background: var(--avatar-dot);
+  box-shadow: 0 0 0 2px var(--rail);
+}
+:root .chat-link:is(:hover, [aria-current]) .portrait > .dot {
+  box-shadow: 0 0 0 2px var(--sb-row);
+}
+/* Keep the bottom-right corner for the unread dot or the main star. */
+:root .workspace .roster .portrait:has(> .dot, > .main-star) > :is(.asks, .paused, .queued, .failed) {
+  inset: 0 0 auto auto;
 }
 :root .expanded .roster-more {
   top: 10px;
@@ -341,9 +379,6 @@
 :root .expanded .rs-hidden .rs-unhide {
   top: 10px;
   right: 44px;
-}
-:root .expanded .rs-hidden .row-dot {
-  margin-right: 66px;
 }
 :root .expanded .rs-hidden .rail-text small {
   padding-right: 0;
@@ -408,7 +443,7 @@
 @media (min-width: 700px) {
   /* A scrollbar that takes up room must not squeeze the rows. */
   :root .expanded .rail-list > * {
-    width: 215px;
+    width: calc(var(--sb-width, 240px) - 25px);
   }
   :root .rs-pins .portrait {
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
@@ -443,23 +478,8 @@
   :root .rs-pins .rail-text small {
     display: none;
   }
-  :root .roster .portrait .dot {
-    inset: auto 0 0 auto;
-    width: 9px;
-    height: 9px;
-    box-shadow: 0 0 0 2px var(--rail);
-  }
   :root .expanded .rs-pins .portrait .dot {
-    inset: auto 4px 5px auto;
-    width: 10px;
-    height: 10px;
-  }
-  :root .chat-link:is(:hover, [aria-current]) .portrait .dot {
-    box-shadow: 0 0 0 2px var(--sb-row);
-  }
-  /* Two marks never share a corner. */
-  :root .roster .portrait:has(> :is(.asks, .paused, .queued, .failed)) .dot {
-    inset: 0 0 auto auto;
+    inset: auto 5px 5px auto;
   }
   :root .expanded .chat-link:not(.rs-pins *) .rail-text small {
     position: relative;
@@ -488,8 +508,16 @@
     transform: rotate(-6deg) scale(1.06);
   }
 }
-:root .tile-card {
+:root :is(.tile-card, .hover-label) {
   position: fixed;
+  inset: 0 auto auto 0;
+  max-width: min(280px, var(--hover-width));
+  max-height: min(190px, var(--hover-height));
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+:root .tile-card {
   z-index: 60;
   width: 258px;
   padding: 10px 12px 11px;
@@ -498,8 +526,6 @@
   color: var(--text);
   background: var(--surface);
   box-shadow: 0 6px 20px #0003;
-  pointer-events: none;
-  animation: tile-card 0.14s ease-out;
 }
 :root .tile-card strong {
   display: flex;
@@ -508,11 +534,6 @@
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-}
-:root .tile-card strong > span:last-child {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 :root .tile-card .bot-glyph {
   overflow: visible !important;
@@ -528,67 +549,42 @@
   font-size: 13px;
   line-height: 18px;
 }
-/* A working bot: its character draws together into three dots, small to big,
-   and the swell moves along them. The size comes from the character. */
-:root .portrait > :is(.avatar, .mosaic) {
-  transition:
-    scale 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.16s;
-}
-:root .workspace .roster .portrait[data-working] > :is(.avatar, .mosaic) {
-  scale: 0.3;
-  opacity: 0;
-}
-:root .busy-dots {
+/* The main bot's star, over the lower right edge of its picture. */
+:root .main-star {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.055em;
-  line-height: 0;
-  animation: busy-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-:root .busy-dots b {
-  width: 0.29em;
-  height: 0.29em;
+  z-index: 1;
+  right: -3px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  background: currentColor;
-  opacity: 0.6;
-  scale: 0.8;
+  background: #f0802f;
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--rail);
 }
-@media (prefers-reduced-motion: no-preference) {
-  :root .busy-dots b {
-    animation: busy-dot 1.2s ease-in-out infinite;
-  }
-  :root .busy-dots b:nth-child(2) {
-    animation-delay: 0.16s;
-  }
-  :root .busy-dots b:nth-child(3) {
-    animation-delay: 0.32s;
-  }
+:root .main-star svg {
+  width: 70%;
+  height: 70%;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
-@keyframes busy-in {
-  from {
-    opacity: 0;
-    scale: 0.4;
-  }
+:root .chat-link:is(:hover, [aria-current]) .main-star {
+  box-shadow: 0 0 0 2px var(--sb-row);
 }
-@keyframes busy-dot {
-  0%, 60%, 100% {
-    opacity: 0.6;
-    scale: 0.8;
-    translate: 0 0;
+@media (min-width: 700px) {
+  :root .expanded .rs-pins .main-star {
+    right: 0;
+    bottom: 1px;
+    width: 21px;
+    height: 21px;
+    box-shadow: 0 0 0 2.5px var(--rail);
   }
-  30% {
-    opacity: 1;
-    scale: 1;
-    translate: 0 -13%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  :root .portrait > :is(.avatar, .mosaic) {
-    transition: none;
+  :root .expanded .rs-pins .chat-link:is(:hover, [aria-current]) .main-star {
+    box-shadow: 0 0 0 2.5px var(--sb-row);
   }
 }
 @keyframes tile-card {
@@ -600,14 +596,11 @@
 
 /* Labels for icon buttons, on hover */
 :root .hover-label {
-  position: fixed;
-  inset: auto;
-  z-index: 90;
+  z-index: 130;
   display: grid;
   align-items: center;
   column-gap: 9px;
   width: max-content;
-  max-width: min(280px, calc(100vw - 16px));
   min-height: 30px;
   margin: 0;
   padding: 4px 10px;
@@ -618,8 +611,6 @@
   box-shadow: 0 4px 14px #0003;
   font-size: 13.5px;
   line-height: 20px;
-  pointer-events: none;
-  animation: hover-label 0.1s ease-out;
 }
 :root[data-theme='light'] .hover-label {
   color: var(--text);
@@ -627,10 +618,13 @@
   background: var(--panel);
 }
 :root .hover-label:has(.hover-label-keys) {
-  grid-template-columns: auto auto;
+  grid-template-columns: minmax(0, auto) auto;
 }
 :root .hover-label-text {
-  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  overflow: hidden;
 }
 :root .hover-label-detail {
   grid-column: 1/-1;
@@ -658,11 +652,6 @@
   color: var(--muted);
   background: var(--chip);
 }
-@keyframes hover-label {
-  from {
-    opacity: 0;
-  }
-}
 :root .rail-tool:is(:hover, :focus-visible):after {
   content: none;
 }
@@ -689,7 +678,7 @@
 :root .sb-profile > span:last-child {
   position: relative;
   top: 1px;
-  overflow: var(--name-overflow, hidden);
+  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -938,9 +927,6 @@
   }
   :root .expanded .rs-hidden .rs-unhide {
     right: 6px;
-  }
-  :root .expanded .rs-hidden .row-dot {
-    margin-right: 32px;
   }
   /* A phone has this row at the top of the form. */
   :root .rb-group {

@@ -1,6 +1,6 @@
 # Rhare OS · UX/UI
 
-The look and screens of Rhare OS: every page, panel, stylesheet, icon and brand asset of the app, copied from the live version (`6a069af`, Dec 31, 2026). This is an export for design and front-end work. The worker that stores chats and talks to the bots is not part of it.
+The look and screens of Rhare OS: every page, panel, stylesheet, icon and brand asset of the app, copied from the live version (`9b18521`, Jan 1, 2027). This is an export for design and front-end work. The worker that stores chats and talks to the bots is not part of it.
 
 ## What is here
 
@@ -14,8 +14,12 @@ The look and screens of Rhare OS: every page, panel, stylesheet, icon and brand 
 | `web/src/` | The API client types and the install-as-app (PWA) pieces the screens use. |
 | `web/rgos/*-smoke.mjs` | Browser checks for each screen. They describe the expected behavior but need the full Rhare OS worker to run. |
 | `rgos/DESIGN.md` | The interaction review and acceptance checks behind the design. |
-| `rgos/server/` | Three small shared helpers the screens import. Nothing else from the worker. |
+| `rgos/server/` | Seven small shared helpers the screens import. Nothing else from the worker. |
 | `rgos/mac/Info.plist` | Read only for the version label shown in About. |
+
+## What changed since the last export
+
+See `CHANGES.md` for the list, phone and desktop, with the files to look at.
 
 ## Build it
 

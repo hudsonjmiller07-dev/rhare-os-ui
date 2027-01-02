@@ -12,10 +12,13 @@ import process from 'node:process'
 // A new check goes on one of these lists. The run fails until it does.
 // The Rhare look is what ships. Long ones come first, to end sooner.
 const RHARE = `
-  auto-update vault-box owner-tour brand app-logos connect-card bot-messages bot-tools-chat browser-login browser-takeover
+  agent-progress notification-preview reply-dots working-line
+  agent burst big-upload composer-controls connections-profile details-layout instant key-lines layout-worker mobile-layout own-computer own-place postiz quiet-runs sidebar-update steer team-routines update-order
+  auto-update fast-start model-chip swipe swipe-back vault-box vault-import owner-tour brand app-logos connect-card bot-messages bot-tools-chat browser-login browser-takeover
   bulk-vision connect-code draft-restart first-message gmail-draft hold instant-send links question-cards reactions
+  connect-apps
   routine-run routines routines-history settings-allowed settings-connections settings-watches
-  match slack-draft smooth smooth-chat video-upload vision
+  match slack-draft smooth smooth-chat usage-rings alive video-upload vision voice-message voice-server voice-phone
 `
 // These look for controls that only the look without the brand has.
 const ORIGINAL = `
@@ -33,7 +36,8 @@ const PARTS = { 'avatar-image': 'avatar', notifications: 'https', 'paired-alerts
 const BY_SIZE = ['brand', 'match', 'vault-box']
 const MINUTES = 5
 // Updates the app some twenty times in a row and cannot be split.
-const LONGER = { 'auto-update': 10 }
+// Includes the visible offer on idle releases and two independent signed-in devices.
+const LONGER = { 'auto-update': 15 }
 const AT_ONCE = 3
 
 const here = import.meta.dirname

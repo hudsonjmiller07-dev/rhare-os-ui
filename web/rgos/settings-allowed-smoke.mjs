@@ -78,6 +78,14 @@ async function visit(name, { full, ...size }) {
       await expect(settings.getByText('Allowed models')).toBeVisible()
     }
     await open()
+    const team = settings.getByRole('switch', { name: 'Bots can read each other’s chats' })
+    await expect(team).toBeChecked()
+    await team.click()
+    await expect(team).not.toBeChecked()
+    assert.equal((await runtime.snapshot()).teamReading, false)
+    await team.click()
+    await expect(team).toBeChecked()
+    assert.equal((await runtime.snapshot()).teamReading, true)
     const list = (title) => settings.locator('[data-setting="' + title + '"]')
     if (!full) {
       await expect(list('Always allowed')).toHaveCount(0)

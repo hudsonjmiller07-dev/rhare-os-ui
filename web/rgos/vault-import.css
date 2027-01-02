@@ -1,0 +1,33 @@
+.vt-import {
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+  color: var(--vt-fg);
+  line-height: 1.45;
+}
+.vt-import .vt-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  background: var(--vt-chip);
+  border-radius: 24px;
+}
+.vt-import .vt-box { padding: 16px; margin-top: 10px; }
+.vt-import label, .vt-import summary, .vt-import button {
+  min-height: 44px;
+  cursor: pointer;
+}
+.vt-import label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--vt-line);
+}
+.vt-import input[type=checkbox] { width: 19px; height: 19px; flex: none; }
+.vt-import :is(small, p) { display: block; font-size: 13px; color: var(--vt-muted); }
+.vt-import p { margin: 6px 0 10px; }
+.vt-import p[role] { color: inherit; font-weight: 550; }
+.vt-import summary { padding: 12px 0; border-top: 1px solid var(--vt-line); }
+.vt-import .vt-actions { flex-wrap: wrap; margin: 10px 0; align-items: center; }
+.vt-import button:disabled { opacity: .55; cursor: default; }

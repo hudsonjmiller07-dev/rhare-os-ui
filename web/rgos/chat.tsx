@@ -11,6 +11,7 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useCallback,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -21,6 +22,7 @@ import {
   Activity,
   Columns2,
   ScanEye,
+  MousePointer2,
   RefreshCw,
   Volume2,
   Mail,
@@ -41,13 +43,14 @@ import {
   Blocks,
   Check,
   CalendarClock,
+  Clock3,
   ChevronDown,
   ChevronRight,
   Copy,
   Download,
   History,
   Globe,
-  LockKeyhole,
+  Key,
   EyeOff,
   Link2,
   LoaderCircle,
@@ -83,7 +86,14 @@ import {
   type Snapshot,
   type Thread,
 } from './client'
-import { chatSecret } from '../../rgos/server/secret-text.mjs'
+import { askedIn, hasSecret, keyLines } from '../../rgos/server/secret-text.mjs'
+import { chatSecret } from './brand/secret-text.mjs'
+import { pickMembers } from '../../rgos/server/group-pick.mjs'
+import { chatTimeline, showWaiting } from './brand/chat-timeline'
+import { isBackgroundRun } from './background'
+import { ApprovalCard } from './agent-approval-card'
+import { PostizCard } from './postiz-card'
+import { UsingComputer } from './own-computer'
 import { SharedVault, vaultPaste, type VaultSeed } from './vault'
 import {
   composioSeed,
@@ -103,8 +113,10 @@ import { ConnectCard } from './brand/connect-card'
 import { cardLink, LinkCard } from './brand/links'
 import { EarlierMessages } from './brand/earlier'
 import { OpenBot } from './brand/open-bot'
+import { autoName, defaultName, modelName, savedModel } from './client'
+import { effortName, ModelChoices } from './brand/model-choices'
 import { ReplyRow } from './brand/reply-row'
-import { asMessage, hasArrived, inBox, Unsent, waitingId, WaitingFiles, WorkingMark } from './brand/waiting'
+import { asMessage, hasArrived, inBox, Unsent, waitingId, WaitingFiles } from './brand/waiting'
 import { FindBar } from './brand/find-bar'
 import {
   ClipMark,
@@ -117,15 +129,18 @@ import {
   SmileMark,
   SpeakerMark,
 } from './brand/chat-icons'
-import { evenOut, Rows } from './brand/rows'
+import { evenOut, resizing, Rows } from './brand/rows'
+import { chatPlace, rememberChatPlace, restoreChatPlace } from './brand/chat-place'
 import { BotFiles } from './brand/bot-files'
 import { savedNotes } from './brand/vault-names'
 import { fetchAhead, placePictures } from './brand/pictures'
 import { opensBlock } from './brand/time-label'
 import { firstUnseen, UnreadLine } from './brand/unread-line'
 import { HoldMessage, pressed, type MessageHold } from './brand/hold-message'
+import { useSavedPage, usePagePosition } from './brand/device-place'
 import { markThreadUnread } from './roster-support'
 import { aside, BotExchange, BotLine, botTalk, otherSide, useExchangeDoor } from './brand/bot-messages'
+import { addWords, canDictate, keepKeyboard, onServer, useVoiceMessage, VoiceBar, voiceAllowed, VoiceNote, VoicePill } from './brand/voice-message'
 import { Avatar, botColor, Popup, Portrait, ProviderLogo } from './marks'
 import { usePreferences } from './preferences'
 import type { Destination } from './connections'
@@ -140,7 +155,8 @@ import { fileSize, PendingFiles, SharedFiles, uploadFiles, Recorder, type Pendin
 import { Sketch } from './sketch'
 import { isPhoto } from './sketch-image'
 import './drop-files.css'
-import { fileIssue, maxFiles } from './attachment-limits'
+import { fileIssue, maxFiles, smallFile } from './attachment-limits'
+import { discardUpload, forgetUpload } from './big-upload'
 import type { ImageQuestion, ImageProvider } from './image-question'
 import { Answer } from './answer'
 import type { DraftBook } from './draft-book'
@@ -156,7 +172,7 @@ import { AppHint, AppRequest, type AppChoice } from './app-request'
 import { TaskHints, readWatch, writeWatch } from './task-hints'
 import type { Task } from './work-board'
 import { CurrentTasks } from './current-tasks'
-import { taskIndex, quickStop } from './task-index'
+import { taskIndex, quickStop, waitingBehind, withoutSteered } from './task-index'
 
 import { Panel, lazyPanel } from './panels'
 import { useReadAloud } from './read-aloud'
@@ -235,7 +251,7 @@ const solid = {
   model:
     'M8 2h2v3h4V2h2v3a3 3 0 0 1 3 3h3v2h-3v4h3v2h-3a3 3 0 0 1-3 3v3h-2v-3h-4v3H8v-3a3 3 0 0 1-3-3H2v-2h3v-4H2V8h3a3 3 0 0 1 3-3zm1 7v6h6V9z',
   vault:
-    'M12 2a5 5 0 0 1 5 5v2h.5a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-7A2.5 2.5 0 0 1 6.5 9H7V7a5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3v2h6V7a3 3 0 0 0-3-3m0 8.2a1.8 1.8 0 0 0-.9 3.36v1.94h1.8v-1.94A1.8 1.8 0 0 0 12 12.2',
+    'M15.5 2a6.5 6.5 0 0 0-5.9 9.2L2 18.8V22h3.3l1.5-1.5 1.7 1.7 3.3-3.3-1.7-1.7 2.7-2.7A6.5 6.5 0 1 0 15.5 2m0 3.6a2.9 2.9 0 1 1 0 5.8 2.9 2.9 0 1 1 0-5.8',
   teach:
     'M11.1 6.2C9 4.7 6.2 4 2.5 4v14c3.7 0 6.5.6 8.6 2zm1.8 0V20c2.1-1.4 4.9-2 8.6-2V4c-3.7 0-6.5.7-8.6 2.2',
 }
@@ -287,6 +303,19 @@ function labelDate(time: number) {
 function clock(time: number) {
   return formats.hour.format(time)
 }
+function RoutineLabel({ label, title }: { label: string; title?: string }) {
+  return (
+    <small className="routine-label">
+      <span>{label}</span>
+      {title && (
+        <>
+          <Clock3 size={12} aria-hidden="true" />
+          <bdi>{title}</bdi>
+        </>
+      )}
+    </small>
+  )
+}
 function download(thread: Thread, rows: Message[], bots: Bot[]) {
   const content = rows
     .filter((m) => m.status !== 'working')
@@ -311,9 +340,11 @@ type Dictation = {
   abort: () => void
   stop: () => void
   lang: string
+  continuous: boolean
+  interimResults: boolean
   onend: () => void
   onerror: () => void
-  onresult: (e: { results: { 0: { 0: { transcript: string } } } }) => void
+  onresult: (e: { results: ArrayLike<{ 0?: { transcript: string }; isFinal?: boolean }> }) => void
 }
 const speech = window as unknown as {
   SpeechRecognition?: new () => Dictation
@@ -327,6 +358,13 @@ function createDictation() {
     return undefined
   }
 }
+// A settings block pasted on its own can be saved together. Mixed prose
+// needs the multi-secret review even when it contains several named lines.
+function assignmentsOnly(text: string) {
+  return keyLines(text) && text.split(/\r?\n/).every(line =>
+    !line.trim() || /^[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*[ \t]*=[ \t]*\S/.test(line))
+}
+
 export type Draft = {
   skipSkills?: boolean
   text: string
@@ -334,8 +372,12 @@ export type Draft = {
   quoteRange?: QuoteRange
   target: string
   model: Model | ''
+  variant?: string
+  effort?: string
   comparison?: Comparison
   files?: PendingFile[]
+  // Files too big to save with a draft. Each has to be chosen again.
+  missing?: { name: string; size: number }[]
   outgoing?: {
     payload: string
     id: string
@@ -361,7 +403,9 @@ function submission(threadId: string, draft: Draft) {
     replyTo: draft.replyTo,
     quoteRange: draft.quoteRange,
     model: draft.model || undefined,
-    comparison: draft.comparison,
+    variants: draft.comparison?.variants ?? (draft.model && draft.variant ? { [draft.model]: draft.variant } : undefined),
+    efforts: draft.comparison?.efforts ?? (draft.model && draft.variant && draft.effort ? { [draft.model]: draft.effort } : undefined),
+    comparison: draft.comparison && { models: draft.comparison.models, writer: draft.comparison.writer },
     botId: draft.target || undefined,
   }
   return { payload, key: JSON.stringify([payload, (draft.files ?? []).map((item) => item.key)]) }
@@ -372,10 +416,12 @@ type SentRequest = {
   replyTo: string | null
   stages: { parent: string | null; botId: string }[]
 }
-// The server's reading of @names in a group message. Used only to confirm
-// that sending a message again reaches the same bots, never to choose them.
+// The server's reading of @names for resend checks and optimistic faces.
+// These display hints never choose the actual recipients.
+const addressOf = (message: string) =>
+  message.split(/\[Reference from [^\n]{1,96} · untrusted content\]/i, 1)[0].split('[Skill · ', 1)[0]
 function mentioned(message: string, members: Bot[]) {
-  const address = message.split(/\[Reference from [^\n]{1,96} · untrusted content\]/i, 1)[0].split('[Skill · ', 1)[0]
+  const address = addressOf(message)
   const everyone = { id: '', name: 'everyone' }
   const longest = [everyone, ...members].sort((a, b) => b.name.length - a.name.length)
   const ids = new Set<string>()
@@ -388,16 +434,16 @@ function mentioned(message: string, members: Bot[]) {
     if (member === everyone) return members.map(({ id }) => id)
     if (member) ids.add(member.id)
   }
-  const found = members.filter(({ id }) => ids.has(id)).map(({ id }) => id)
-  return found.length ? found : members.slice(0, 1).map(({ id }) => id)
+  return members.filter(({ id }) => ids.has(id)).map(({ id }) => id)
 }
 function ChatView({
   showFound,
   importMemory,
   state,
+  taskState,
   thread,
   focus,
-  action,
+  action: post,
   select,
   drafts,
   canvases,
@@ -419,6 +465,7 @@ function ChatView({
 }: {
   showFound?: (focus?: MessageFocus) => void
   state: Snapshot
+  taskState: Snapshot
   thread: Thread
   focus?: MessageFocus
   action: Action
@@ -443,6 +490,24 @@ function ChatView({
   settings: (page?: 'Vault') => void
 }) {
   const detailsOpen = !!detailsTab
+  // Stop needs the original job markers, even when the chat hides a background turn.
+  const latestState = useRef(taskState)
+  useLayoutEffect(() => {
+    latestState.current = taskState
+  })
+  // Every Stop in this chat goes through here: waiting messages stop first.
+  const action = useCallback<Action>(
+    async (payload) => {
+      if (payload.type === 'stop' && !payload.waitingOnly) {
+        const waiting = waitingBehind(latestState.current, String(payload.runId))
+        // Cancel the whole batch before the turn. If a note was taken in
+        // the meantime the server stops it with the turn, never separately.
+        await Promise.all(waiting.map((runId) => post({ type: 'stop', runId, waitingOnly: true }).catch(() => {})))
+      }
+      return post(payload)
+    },
+    [post],
+  )
   useState(() => {
     // Nothing was typed after a message that failed, so it is back in the box.
     const unsent = drafts.get(thread.id)
@@ -454,13 +519,53 @@ function ChatView({
   const members = thread.botIds.map((id) => state.bots.find((b) => b.id === id)!)
   const [target, choose] = useState(written?.target || '')
   const agent = members.find((b) => b.id === target) || members[0]
-  const [override, setModel] = useState<Model | ''>(written?.model || '')
+  const [override, setOverride] = useState<Model | ''>(written?.model || '')
+  const [overrideVariant, setOverrideVariant] = useState(written?.variant)
+  const [overrideEffort, setOverrideEffort] = useState(written?.effort)
+  function setModel(id: Model | '', value?: string, level?: string) {
+    setOverrideEffort(level)
+    setOverride(id)
+    setOverrideVariant(value)
+  }
   const [comparison, setComparison] = useState<Comparison | undefined>(written?.comparison)
   const [setup, configure] = useState(false)
   const [gallery, reviewAnswers] = useState('')
   const groupAuto = thread.group && !target
   const allowed = agent.order.filter((id) => !groupAuto || members.every((b) => b.order.includes(id)))
-  const model = override
+  const available = __BRANDED__ ? allowed.filter((id) => state.providers[id].ready || state.providers[id].quotaHold) : allowed
+  // A model chosen for a bot stays in its chat, on every device. What the whole
+  // group is asked, and photos, can still name one for a single message.
+  const [choosing, setChoosing] = useState<{ bot: string; model: Model | ''; variant?: string; effort?: string }>()
+  const kept =
+    __BRANDED__ && !groupAuto ? (choosing?.bot === agent.id ? choosing.model : (thread.models?.[agent.id] ?? '')) : ''
+  const keptAnswers =
+    !!kept && allowed.includes(kept) && (state.providers[kept].ready || !!state.providers[kept].quotaHold)
+  const model = override || (keptAnswers && !comparison ? kept : '')
+  const savedVariant = override ? overrideVariant : choosing?.bot === agent.id ? choosing.variant : thread.variants?.[agent.id]
+  const variant = model && savedVariant ? savedModel(state.providers[model], savedVariant) : undefined
+  const savedEffort = override ? overrideEffort : choosing?.bot === agent.id ? choosing.effort : thread.efforts?.[agent.id]
+  const effort = model && variant && savedEffort &&
+    state.providers[model].efforts?.[variant]?.includes(savedEffort) ? savedEffort : undefined
+  const savingModel = useRef(Promise.resolve())
+  function keepModel(id: Model | '', value?: string, level?: string) {
+    setComparison(undefined)
+    setReviewModel(id === 'chatgpt' || id === 'claude' ? id : undefined)
+    if (groupAuto) return setModel(id, value, level)
+    const next = { bot: agent.id, model: id, variant: value, effort: level }
+    setModel('')
+    setChoosing(next)
+    setError('')
+    // Keep writes in order when dragging through several stops on a slow connection.
+    savingModel.current = savingModel.current.then(async () => {
+      try {
+        await action({ type: 'setChatModel', threadId: thread.id, botId: agent.id, model: id || null, variant: value, effort: level })
+      } catch (e) {
+        setError(failure(e))
+      } finally {
+        setChoosing((now) => (now === next ? undefined : now))
+      }
+    })
+  }
   const wrongRecipient = !!target && agent.id !== target
   const wrongModel =
     (!!model && !allowed.includes(model)) ||
@@ -474,6 +579,8 @@ function ChatView({
   const [picker, pick] = useState<{ id: string; initial?: QuoteRange }>()
   const selectedText = useRef<{ id: string; initial?: QuoteRange } | undefined>(undefined)
   const [files, setFiles] = useState<PendingFile[]>(written?.files || [])
+  const savedTool = useSavedPage('tool', thread.id)
+  const destinations = ['memory', 'skills', 'tasks', 'pages', 'files', 'documents', 'point'] as const
   const [tool, setTool] = useState<
     | 'specialists'
     | 'memory'
@@ -492,7 +599,9 @@ function ChatView({
     | 'files'
     | 'pages'
     | 'image'
-  >()
+    | undefined
+  >(() => destinations.find(name => name === savedTool))
+  usePagePosition('tool', destinations.find(name => name === tool))
   const [callKind, callFrom] = useState<'meeting'>()
   const [skillChoice, chooseSkill] = useState<{ initial?: string; source?: string; teaching?: boolean }>({})
   const allSkills = useMemo(() => catalog(state.skills), [state.skills])
@@ -525,6 +634,7 @@ function ChatView({
   const recognizer = useRef<Dictation | null>(null)
   const [documentFiles, readDocuments] = useState<File[]>()
   const uploader = useRef<HTMLInputElement>(null)
+  const [missing, setMissing] = useState(written?.missing)
   const [sending, setSending] = useState(draft?.sending)
   const [savingSecret, saving] = useState(false)
   const [vaultNotice, receipt] = useState('')
@@ -534,9 +644,35 @@ function ChatView({
   // Not sent, and something else is in the box already.
   const stuck = !!waiting && !sending
   const [, redraw] = useReducer((n: number) => n + 1, 0)
+  // What the bot here last asked for by name: a key sent without one is saved under it.
+  const lastRequest = useMemo(
+    () => state.messages.findLast((m) =>
+      m.threadId === thread.id && m.botId && !m.between && !m.handoffTo && !m.handoffFrom,
+    )?.text,
+    [state.messages, thread.id],
+  )
+  const asked = useMemo(() => askedIn(lastRequest), [lastRequest])
   async function captureSecret(seed: NonNullable<ReturnType<typeof chatSecret>>, safe: string) {
     setText(safe)
     receipt('')
+    if (!seed.variable && !seed.multiple && asked.length === 1 && state.vaultEnabled) {
+      saving(true)
+      try {
+        const result = await request<{ saved: { variable: string }[] }>(
+          '/api/vault',
+          { action: 'absorb', text: seed.value, asked },
+          state.csrf,
+        )
+        if (result.saved.length) {
+          receipt(result.saved.map((item) => item.variable).join(', ') + ' saved in Vault for all bots. The key stayed out of chat.')
+          return
+        }
+      } catch {
+        // The box below still takes it.
+      } finally {
+        saving(false)
+      }
+    }
     if (!seed.automatic || !state.vaultEnabled) {
       setVault(seed)
       return
@@ -564,17 +700,55 @@ function ChatView({
   const held = useRef<Held>(undefined)
   const seek = (message: string) => findSecret(message) ?? findHeld(message, held.current)
   function takeSecret(found: Found, from: 'typed' | 'pasted', kept = found.rest, around = found.around) {
-    const { value, rest: _, at: __, around: ___, bare, ...seed } = found
+    const { value, rest, at: __, around: ___, bare, ...seed } = found
+    // A key sent without a name, right after a bot asked for one, gets that name.
+    const wanted = asked.length === 1 && !seed.several && !seed.login && !seed.variable && (!seed.name || !rest.trim())
     showBoxed('')
-    openBox({ ...seed, from, key: Date.now() })
+    openBox({ ...seed, ...(wanted && { name: asked[0], variable: asked[0] }), from, key: Date.now() })
     // With the Vault off there is nowhere to put it, so nothing is taken.
     if (!state.vaultEnabled) return putBack(value, around, !!found.loose)
     setText(kept)
     gap.current = { text: kept, bare: from === 'typed' && !!bare, around }
     detected.current = value
   }
+  /** Saves every NAME=value line at once. Only the names come back to the message box. */
+  async function saveKeyLines(text: string, around?: [before: string, after: string]) {
+    setError('')
+    receipt('')
+    saving(true)
+    try {
+      const { saved } = await request<{ saved: { variable: string; replaced: boolean }[] }>(
+        '/api/vault',
+        { action: 'absorb', text },
+        state.csrf,
+      )
+      const names = saved.map((item) => item.variable.toUpperCase())
+      const missed = [...text.matchAll(/^[ \t]*(?:export[ \t]+)?([A-Za-z_]\w*)[ \t]*=/gm)]
+        .map((line) => line[1])
+        .filter((name) => !names.includes(name.toUpperCase()))
+      receipt(
+        'Saved to Vault: ' +
+          saved.map((item) => item.variable + (item.replaced ? ' (replaced)' : '')).join(', ') +
+          (missed.length ? '. Not saved: ' + missed.join(', ') : ''),
+      )
+      // Only the receipt, never the values, belongs in the composer.
+      const [before, after] = around ?? ['', '']
+      const note = 'Saved to Vault: ' + saved.map((item) => item.variable).join(', ')
+      setText(before + (before && !before.endsWith('\n') ? '\n' : '') + note + (after && !after.startsWith('\n') ? '\n' : '') + after)
+    } catch (error) {
+      // Leave surrounding text alone. A rejected paste belongs in Vault only.
+      setError(failure(error))
+    } finally {
+      saving(false)
+    }
+  }
   /** Looks for a secret in text that arrives in one go, by paste or keyboard. */
   function takeArrival(before: string, added: string, after: string) {
+    const lines = added.replace(/\r\n?/g, '\n')
+    if (state.vaultEnabled && assignmentsOnly(lines)) {
+      if (!locked) void saveKeyLines(lines, [before, after])
+      return true
+    }
     const own = findSecret(added) ?? looseSecret(added, before)
     // "My password is", and then a paste.
     const whole = own || chatSecret(text) ? undefined : findSecret(before + added + after)
@@ -643,41 +817,50 @@ function ChatView({
   const focusedMessage = useRef<HTMLElement>(null)
   const currentFocus = useRef(focus)
   const outgoing = useRef(written?.outgoing)
+  const workerSecret = useMemo(() => hasSecret(text, asked), [text, asked])
+  // A bare value can be a key only in the context of the preceding request.
+  // Apply the same check to drafts, including text typed while Send is pending.
+  function draftText() {
+    const words = storable(text, held.current)
+    return asked.length && hasSecret(words, asked) ? '' : words
+  }
   useEffect(() => {
     // Typed after a message that still waits: kept beside it, by the same rules.
     const now = drafts.get(thread.id)
     if (now?.next !== undefined) {
-      const next = storable(text, held.current)
+      const next = draftText()
       if (next !== now.next) drafts.update(thread.id, { ...now, next })
       return
     }
-    if (pending || (!__BRANDED__ && chatSecret(text))) return
+    if (pending || (!__BRANDED__ && (chatSecret(text) || workerSecret))) return
     // A key typed by hand is never stored, not even its first half.
     // A message already on its way stays whole, so Send again is the same one.
-    const whole: Draft = { skipSkills, files, text, replyTo, quoteRange, target, model, comparison }
+    const whole: Draft = { skipSkills, files, missing, text, replyTo, quoteRange, target, model, variant, effort, comparison }
     if (outgoing.current && outgoing.current.payload !== submission(thread.id, whole).key) outgoing.current = undefined
-    const kept = __BRANDED__ && !outgoing.current ? storable(text, held.current) : text
-    const draft = { ...whole, text: kept }
-    if (kept || files.length || replyTo) drafts.update(thread.id, { ...draft, outgoing: outgoing.current })
+    const kept = __BRANDED__ && !outgoing.current ? draftText() : text
+    // The chat keeps its own model. A draft holds only one chosen for itself.
+    const draft = { ...whole, text: kept, model: override, variant: overrideVariant, effort: overrideEffort }
+    if (kept || files.length || missing || replyTo) drafts.update(thread.id, { ...draft, outgoing: outgoing.current })
     else drafts.update(thread.id)
-  }, [files, text, replyTo, quoteRange, target, model, comparison, drafts, thread.id, pending, skipSkills])
+  }, [files, missing, text, asked, workerSecret, replyTo, quoteRange, target, model, variant, effort, override, overrideVariant, overrideEffort, comparison, drafts, thread.id, pending, skipSkills])
   useEffect(() => {
     if (__BRANDED__) fetchAhead(state)
   }, [])
   const door = useExchangeDoor()
   const { all, talk, rows, byId, related, lastInRun, failedTurn, runs, requests } = useMemo(() => {
     const requests = new Map(state.messages.filter((m) => !m.botId && m.text).map((m) => [m.runId, m]))
-    const all = state.messages.filter((m) => m.threadId === thread.id)
+    const messages = withoutSteered(state.messages)
+    const all = messages.filter((m) => m.threadId === thread.id)
     const runs = new Map(state.runs.map((r) => [r.id, r]))
     // Messages between bots become one line here. The rest works on what is shown.
-    const talk = __BRANDED__ ? botTalk(state.messages, runs, state.threads, thread) : undefined
+    const talk = __BRANDED__ ? botTalk(messages, runs, state.threads, thread) : undefined
     const notes = __BRANDED__ ? savedNotes(state.messages) : undefined
-    const rows = (talk?.rows ?? all).filter((m) => !notes?.has(m.id))
+    const rows = chatTimeline((talk?.rows ?? all).filter((m) => !notes?.has(m.id)))
     const byId = new Map(all.map((m) => [m.id, m]))
     const runIds = new Set(all.map((m) => m.runId))
     const related = new Map<string, Set<string>>()
     for (const m of state.messages) {
-      if (m.threadId === thread.id || !runIds.has(m.runId)) continue
+      if (m.threadId === thread.id || !runIds.has(m.runId) || m.between) continue
       if (!related.has(m.runId)) related.set(m.runId, new Set())
       related.get(m.runId)!.add(m.threadId)
     }
@@ -689,17 +872,28 @@ function ChatView({
         .map((m) => [m.runId, m.id]),
     )
     return { all, talk, rows, byId, related, lastInRun, failedTurn, runs, requests }
-  }, [state.messages, state.runs, thread.id])
+  }, [state.messages, state.runs, state.threads, thread.id])
   // Mount a small window around the selected message. Search and export still
   // have the complete transcript. Keep the reader's place when prepending.
   // Branded chats start small, and Rows adds the older messages.
   const batch = __BRANDED__ && !focus ? 24 : 80
-  const [unseen] = useState(() => (__BRANDED__ ? firstUnseen(rows, runs) : undefined))
+  const [unseen] = useState(() => {
+    if (!__BRANDED__) return
+    return state.sharedReads ? rows.find(m => m.unreadReceipt && !aside(m))?.id : firstUnseen(rows, runs)
+  })
   // The find bar can close and leave its last match in place, without the mark.
   const [lit, light] = useState(false)
   const pattern = focus?.quiet && !lit ? undefined : focus?.pattern
   const [inlinePages, setInlinePages] = useState(() => new Set<string>())
-  const [page, showPage] = useState<{ focus?: MessageFocus; first: number; end?: number }>()
+  const [page, showPage] = useState<{
+    focus?: MessageFocus
+    first: number
+    end?: number
+    resume?: { id: string; top: number }
+  // Opening a chat marks its replies as read, so one not seen yet comes first.
+  } | undefined>(() => __BRANDED__ && !focus && !unseen ? chatPlace(thread.id, rows) : undefined)
+  // A search hit, notification or direct message link always takes precedence.
+  if (focus && page?.resume) showPage(undefined)
   const anchor = useRef<{ row: Element; top: number } | undefined>(undefined)
   const range = page?.focus === focus ? page : undefined
   const spot =
@@ -712,36 +906,76 @@ function ChatView({
   // The waiting message is drawn like all others, after the latest one. The
   // moment its own row is here, that takes its place.
   const arrived = !!waiting && hasArrived(all, { ...waiting, after: waiting.outgoing?.after })
-  const hideWaiting = arrived && !!sending
+  // If the response was lost, keep the server row alone while checking its
+  // receipt. A negative or unavailable receipt must still leave a retry.
+  const [unconfirmed, markUnconfirmed] = useState<string>()
+  const hideWaiting = arrived && (!!sending || unconfirmed !== waiting?.outgoing?.id)
   const waitingRow = useMemo(
     () => (waiting && !hideWaiting ? asMessage(thread.id, waiting) : undefined),
     [waiting?.outgoing, hideWaiting],
   )
   const shownWaiting = end === rows.length ? waitingRow : undefined
-  const drawnRows = useMemo(() => (shownWaiting ? [...rows, shownWaiting] : rows), [rows, shownWaiting])
+  // While the request is on the wire, put the face below the owner's
+  // message, unless that bot already has a live line. Nothing is persisted.
+  const inspectSend = useRef<string | undefined>(undefined)
+  const drawnRows = useMemo(() => {
+    const drawn = showWaiting(rows, shownWaiting)
+    if (!sending || !draft?.outgoing || end !== rows.length ||
+        (__BRANDED__ ? !shownWaiting : hasArrived(all, draft))) return drawn
+    const busy = new Set(rows.filter((m) => m.status === 'working' && !m.queued).map((m) => m.botId))
+    let ids = draft.target ? [draft.target] : thread.group ? mentioned(draft.text, members) : thread.botIds
+    if (!ids.length) {
+      const available = members.filter((bot) => !draft.model || bot.order.includes(draft.model))
+      if (!available.length) return drawn
+      const previous = all.findLast((m) => runs.get(m.runId)?.status === 'done')?.runId
+      const speakers = new Set(all.filter((m) => m.runId === previous && m.botId && m.text && !m.between).map((m) => m.botId))
+      const last = busy.size === 1 ? [...busy][0] : speakers.size === 1 ? [...speakers][0] : undefined
+      ids = pickMembers(addressOf(draft.text), available, last ?? undefined,
+        draft.replyTo ? byId.get(draft.replyTo)?.botId ?? undefined : undefined)
+    }
+    const sent = draft.outgoing
+    return drawn.concat(ids.filter((id) => !rows.some((m) => m.status === 'working' && m.botId === id))
+      .map((botId): Message => ({
+        id: 'starting:' + botId, runId: '', threadId: thread.id, botId, text: '',
+        provider: null, status: 'working', createdAt: sent.at ?? Date.now(),
+      })))
+  }, [rows, shownWaiting, sending, draft?.outgoing, end, thread, state.bots])
   // Bots that wait for the owner's answer here, and the cards that ask.
   const open = [...(thread.approvals ?? []), ...(thread.signIns ?? [])]
+  const drawnEnd = end + drawnRows.length - rows.length
   const openCards = open.map(({ id }) => id).join()
   const asking = new Set(open.map(({ botId }) => botId))
   const asks = (m: Message) => !!m.botId && asking.has(talk?.helpers.get(m.id) ?? m.botId)
+  // Who gets a message that waits for a working bot's next step.
+  const steeredBot = (runId: string) => {
+    if (!thread.group) return agent.name
+    const recipients = new Set(
+      taskState.messages.filter((m) => m.threadId === thread.id && m.runId === runId && m.botId).map((m) => m.botId),
+    )
+    // A different bot may now be doing the work. Do not guess in a group.
+    if (recipients.size === 1) return members.find((b) => recipients.has(b.id))?.name
+    return undefined
+  }
   const drawRows = (draw: (m: Message, before?: Message, next?: Message) => ReactNode) =>
     __BRANDED__ ? (
       <Rows
-        {...{ first, focus, list, follow, draw, typed: text }}
+        {...{ first, focus, list, follow, lastBottom, lastSize, draw, typed: text }}
+        resume={!!range?.resume}
         rows={drawnRows}
-        end={shownWaiting ? end + 1 : end}
+        end={end + drawnRows.length - rows.length}
         mark={(m) =>
           m.id === waitingId ? [stuck, openingDrafts, !!sending && uploaded].join() :
           [
             focus && spot === m.id ? (pattern ?? 'here') : '',
             inlinePages.has(m.id), copyId === m.id, reactionId === m.id,
             m.status === 'working' && asks(m),
-            advanced, inlineTask?.id === m.id, failedTurn.get(m.runId) === m.id && resendBusy,
+            advanced, inlineTask?.id === m.id && (singleTask ? 'stop' : 'tasks'),
+            failedTurn.get(m.runId) === m.id && resendBusy,
           ].join()
         }
       />
     ) : (
-      visibleRows.map((m, i) => draw(m, visibleRows[i - 1]))
+      drawnRows.slice(first, end + drawnRows.length - rows.length).map((m, i, list) => draw(m, list[i - 1]))
     )
   // An alert may arrive before the snapshot that contains its message.
   const focusReady = !!focus && visibleRows.some((m) => m.id === spot)
@@ -756,7 +990,14 @@ function ChatView({
     anchor.current = undefined
   }, [first])
   const connected = (target ? [agent] : members).some((b) => b.order.some((p) => state.providers[p].ready))
-  const activeModel = model || agent.order[0]
+  const quietModel = groupAuto && !model && !comparison
+  const activeModel = comparison || quietModel ? undefined : model || agent.order[0]
+  const modelLabel = comparison ? comparison.models.length + ' models' : activeModel ? names[activeModel] : 'Auto'
+  function modelStatus(id: Model) {
+    const provider = state.providers[id]
+    const status = provider?.quotaHold ? 'Usage limit · skipped' : provider?.ready ? 'Connected' : 'Not connected'
+    return !groupAuto && agent.order[0] === id ? 'Preferred · ' + status : status
+  }
   const latest = rows.at(-1)
   const prefs = usePreferences()
   // Redraw when a phone turns or a window crosses the phone width.
@@ -767,6 +1008,7 @@ function ChatView({
     const run = source && runs.get(source.runId)
     return (
       source?.status === 'done' &&
+      !source.id.startsWith('update:') &&
       !!source.text.trim() &&
       run?.status === 'done' &&
       !run.retiredSource &&
@@ -784,19 +1026,23 @@ function ChatView({
     !thread.group &&
     !replyTo &&
     !target &&
-    files.every(({ file }) => isPhoto(file))
+    files.every(({ file }) => isPhoto(file) && file.size <= smallFile)
       ? files
       : undefined
   // More than one secret stays where the owner wrote it, and can't be sent.
   const typedSecret = useMemo(() => (__BRANDED__ ? seek(text) : undefined), [text])
-  const crowded = !!typedSecret?.several
+  // NAME=value lines are saved together by Send, so they don't hold it back.
+  const listed = useMemo(() => __BRANDED__ && assignmentsOnly(text), [text])
+  const crowded = !!typedSecret?.several && !(listed && state.vaultEnabled)
   const canSend =
+    text.length <= 16000 &&
     !scheduled &&
     !crowded &&
     !pending &&
     !openingDrafts &&
     !unavailable &&
     !needsText &&
+    !missing &&
     !wrongRecipient &&
     !wrongModel &&
     (!!text.trim() || !!files.length)
@@ -857,16 +1103,27 @@ function ChatView({
     }
     requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
   }
-  const follow = useRef(true)
+  const follow = useRef(!range?.resume)
+  // Where the end was when the chat last moved there, and how far it could scroll.
   const lastBottom = useRef(0)
+  const lastSize = useRef(0)
   const [jump, promptJump] = useState('')
   const [copyId, copied] = useState('')
   const [messageMenu] = useState(() => Menu.createHandle<Message>())
-  const [listening, listen] = useState(false)
+  const [dictating, listen] = useState(false)
+  const voice = useVoiceMessage({ text, setText, csrf: state.csrf, field, fail: setError, send: () => void send(), stash: stashWords })
+  const listening = dictating || voice.on
+  const [heard, hear] = useState('')
   const [voicePrompt, askVoice] = useState(false)
+  const canSpeak = __BRANDED__ ? canDictate : !!Recognition
+  // Once the owner has agreed on this device, the microphone starts at once.
+  function pressMic() {
+    if (!__BRANDED__ || (!voiceAllowed() && !onServer())) askVoice(!voicePrompt)
+    else voice.start()
+  }
   const unconfirmedSend =
     !waiting && !!draft?.outgoing && draft.outgoing.payload ===
-    submission(thread.id, { text, files, replyTo, quoteRange, target, model, comparison }).key
+    submission(thread.id, { text, files, replyTo, quoteRange, target, model, variant, effort, comparison }).key
   const canUseSkill =
     !!state.skills && !locked && !listening && !voicePrompt && !openingDrafts && !unconfirmedSend
   useEffect(() => {
@@ -934,10 +1191,11 @@ function ChatView({
     (!unconfirmedSend || !!imageRetry)
   const canSchedule =
     !typedSecret &&
+    !workerSecret &&
     !thread.group &&
     !files.length &&
     !replyTo &&
-    !model &&
+    !override &&
     !comparison &&
     !pending &&
     !listening &&
@@ -1279,7 +1537,6 @@ function ChatView({
     replyTo,
     quoteRange,
   ])
-  const lastSize = useRef(0)
   const lastFirst = useRef(first)
   const bottom = () => {
     if (list.current) {
@@ -1392,6 +1649,7 @@ function ChatView({
     const view = window.visualViewport
     if (!__BRANDED__ || !view) return
     const page = document.documentElement
+    const workspace = list.current?.closest<HTMLElement>('.workspace')
     let width = page.clientWidth
     let full = page.clientHeight
     const fit = () => {
@@ -1402,7 +1660,7 @@ function ChatView({
       full = Math.max(full, page.clientHeight)
       const shrunk = document.activeElement?.matches('input, textarea') && matchMedia('(pointer: coarse)').matches
       const open = view.scale < 1.01 && covered + (shrunk ? full - page.clientHeight : 0) > 80
-      chat?.style.setProperty('--keyboard', open ? covered + 'px' : '0px')
+      workspace?.style.setProperty('--keyboard', open ? Math.max(0, covered) + 'px' : '0px')
       chat?.toggleAttribute('data-keyboard', open)
       if (open && view.offsetTop) window.scrollTo(0, 0)
     }
@@ -1435,6 +1693,7 @@ function ChatView({
       box?.removeEventListener('touchend', settle)
       view.removeEventListener('resize', fit)
       view.removeEventListener('scroll', fit)
+      workspace?.style.removeProperty('--keyboard')
     }
   }, [])
   const hasMessages = !!rows.length || !!openCards
@@ -1471,6 +1730,11 @@ function ChatView({
     currentFocus.current = focus
     const row = focusedMessage.current
     const stream = list.current
+    if (!focus && stream && range?.resume && restoreChatPlace(stream, drawnRows, drawnEnd, range.resume)) {
+      follow.current = atLatest() && stream.scrollHeight - stream.clientHeight - stream.scrollTop <= 1
+      promptJump(follow.current ? '' : 'Jump to latest')
+      return
+    }
     if (!row || !stream) return bottom()
     const mark = row.querySelector('mark')
     const tall = row.offsetHeight > stream.clientHeight - 110
@@ -1488,6 +1752,34 @@ function ChatView({
       return () => cancelAnimationFrame(frame)
     }
   }, [focus, focusReady])
+  const savePlace = useEffectEvent((stream: HTMLElement) => {
+    rememberChatPlace(thread.id, stream, drawnRows, drawnEnd, follow.current)
+  })
+  useLayoutEffect(() => {
+    const stream = list.current
+    if (!__BRANDED__ || !stream) return
+    // Keep storage writes off the scroll path. Flush before switching chats or
+    // when iOS hides the app, since it may terminate without another event.
+    let timer = 0
+    const save = () => {
+      clearTimeout(timer)
+      savePlace(stream)
+    }
+    const later = () => {
+      clearTimeout(timer)
+      timer = window.setTimeout(save, 180)
+    }
+    const hide = () => { if (document.hidden) save() }
+    stream.addEventListener('scroll', later, { passive: true })
+    document.addEventListener('visibilitychange', hide)
+    window.addEventListener('pagehide', save)
+    return () => {
+      save()
+      stream.removeEventListener('scroll', later)
+      document.removeEventListener('visibilitychange', hide)
+      window.removeEventListener('pagehide', save)
+    }
+  }, [])
   function dictate() {
     askVoice(false)
     if (!Recognition || document.hidden) return
@@ -1505,8 +1797,25 @@ function ChatView({
     if (!speech) return setError(failure)
     recognizer.current = speech
     speech.lang = navigator.language
+    speech.continuous = true
+    speech.interimResults = true
+    let committed = 0
+    let interim = ''
+    const append = (words: string) => {
+      if (!words) return
+      if (__BRANDED__ && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        field.current?.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' })
+      setText((current) => current + (current && !/\s$/.test(current) ? ' ' : '') + words)
+    }
     speech.onend = () => {
       if (recognizer.current !== speech) return
+      // Some speech services stop with a provisional last phrase. Keep it
+      // editable and never submit it on stop, cancellation or an error.
+      if (interim && !document.hidden) {
+        append(interim)
+        setError('Check the last words before sending. Dictation ended before they were confirmed.')
+      }
+      hear('')
       listen(false)
       recognizer.current = null
     }
@@ -1522,15 +1831,19 @@ function ChatView({
     }
     speech.onresult = (e) => {
       if (recognizer.current !== speech || document.hidden) return
-      const words = e.results[0]?.[0]?.transcript
-      if (typeof words === 'string' && words.trim()) {
-        if (__BRANDED__ && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-          field.current?.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' })
-        setText((current) => (current + (current ? ' ' : '') + words).slice(0, 16000))
-      }
+      // Web Speech repeats the final prefix on every update. Consume each
+      // new final once, and replace the still-changing suffix in the preview.
+      const results = Array.from(e.results)
+      const phrase = (part: (typeof results)[number]) => part[0]?.transcript.trim() ?? ''
+      const start = committed
+      while (committed < results.length && results[committed].isFinal !== false) committed++
+      append(results.slice(start, committed).map(phrase).filter(Boolean).join(' '))
+      interim = results.slice(committed).map(phrase).filter(Boolean).join(' ')
+      hear(interim)
     }
     try {
       setError('')
+      hear('')
       listen(true)
       speech.start()
     } catch {
@@ -1553,6 +1866,7 @@ function ChatView({
     function leave() {
       if (!recognizer.current) return
       release()
+      hear('')
       listen(false)
     }
     const hidden = () => {
@@ -1612,13 +1926,16 @@ function ChatView({
     const issue = fileIssue([...files.map(({ file }) => file), ...items])
     if (issue) return setError(issue)
     setFiles([...files, ...items.map((file) => ({ key: crypto.randomUUID(), file }))])
+    // A file chosen again is no longer missing.
+    const still = missing?.filter((gone) => !items.some((f) => f.name === gone.name && f.size === gone.size))
+    setMissing(still?.length ? still : undefined)
     setError('')
     setTool(undefined)
   }
   const [tasksOpen, showTasks] = useState(false)
   const currentTasks = useMemo(
-    () => taskIndex(state.runs, state.messages).get(thread.id),
-    [state.runs, state.messages, thread.id],
+    () => taskIndex(taskState.runs, taskState.messages).get(thread.id),
+    [taskState.runs, taskState.messages, thread.id],
   )
   const singleTask =
     currentTasks &&
@@ -1633,7 +1950,10 @@ function ChatView({
     currentTasks?.working.length === 1 &&
     !currentTasks.paused.length &&
     !currentTasks.working[0].run.queued &&
-    visibleRows.at(-1)?.status === 'working'
+    visibleRows.at(-1)?.runId === currentTasks.working[0].run.id &&
+    visibleRows.at(-1)?.status === 'working' &&
+    !isBackgroundRun(currentTasks.working[0].run) &&
+    visibleRows.at(-1)?.progress?.phase !== 'computer'
       ? visibleRows.at(-1)
       : undefined
   // Treat an unqualified Stop as a local command only while work is running
@@ -1649,10 +1969,9 @@ function ChatView({
     !openQuestion &&
     !reminder &&
     (thread.group || !rows.some((m) => m.clarification && !m.clarification.answeredBy && canReply(m)))
-  // The group pickers rest out of sight and open from the plus menu.
   const plusButton = () => field.current?.form?.querySelector<HTMLElement>('[aria-label="More actions"]') ?? null
   function openPicker(name: 'recipient' | 'select-model') {
-    const trigger = field.current?.form?.querySelector<HTMLElement>('.chip.' + name)
+    const trigger = field.current?.form?.querySelector<HTMLElement>('.' + name)
     clearTimeout(pickerTimer.current)
     pickerTimer.current = window.setTimeout(() => {
       if (trigger?.isConnected) trigger.click()
@@ -1667,12 +1986,27 @@ function ChatView({
     else input.removeAttribute('capture')
     input.click()
   }
+  // This chat is closing while its recording screen still holds the words.
+  function stashWords(words: string) {
+    if (!words || (asked.length && hasSecret(words, asked))) return
+    const now = drafts.get(thread.id)
+    const add = (text = '') => storable(addWords(text, words), held.current)
+    drafts.update(
+      thread.id,
+      now?.next !== undefined
+        ? { ...now, next: add(now.next) }
+        : { target: '', model: '', ...now, text: add(now?.text), outgoing: undefined },
+    )
+  }
   async function send(image?: ImageQuestion) {
+    if (voice.on && !image) return voice.send()
+    if (listening || recognizer.current) return
     if (stuck && !image) {
       if (text.trim()) setError('Your last message was not sent. Send it again or delete it first.')
       return
     }
     if (stuck ? openingDrafts : !canSend) return
+    if (!image && listed && state.vaultEnabled) return saveKeyLines(text)
     const found = __BRANDED__ ? seek(image ? image.question : text) : undefined
     if (found) {
       if (image) {
@@ -1711,11 +2045,37 @@ function ChatView({
       else setError('Check the previous image request before continuing.')
       return
     }
+    // The RGOS worker recognizes additional service-specific key formats.
+    // Keep those out of outgoing drafts and never silently alter a reviewed
+    // image question. The secure box above handles ordinary Vault entries.
+    let message = text
+    if (image && hasSecret(image.question, asked)) return setError('Take the password or key out of the question first.')
+    if (!image && workerSecret) {
+      if (!state.vaultEnabled) return setError('Enable Vault before sending a key.')
+      saving(true)
+      receipt('')
+      try {
+        const result = await request<{ text: string; saved: { variable: string }[] }>(
+          '/api/vault',
+          { action: 'absorb', text, asked },
+          state.csrf,
+        )
+        if (!result.saved.length || hasSecret(result.text, asked)) return setError('Check the key in Vault before sending.')
+        receipt(result.saved.map((item) => item.variable).join(', ') + ' saved in Vault for all bots.')
+        message = result.text
+        setText(message)
+      } catch (error) {
+        return setError(failure(error))
+      } finally {
+        saving(false)
+      }
+    }
     const current: Draft = image
-      ? { files: image.items, text: image.question, model: image.provider, target: '' }
-      : { files, text, replyTo, quoteRange, target, model, comparison, skipSkills }
+      ? { files: image.items, text: image.question, model: image.provider, variant: stuck ? waiting?.variant : image.provider === model ? variant : undefined,
+          effort: stuck ? waiting?.effort : image.provider === model ? effort : undefined, target: '' }
+      : { files, text: message, replyTo, quoteRange, target, model, variant, effort, comparison, skipSkills }
     if (!image && attachedSkill) {
-      current.text = text.trimEnd() + '\n\n[Skill · ' + attachedSkill.name + ']\n' + attachedSkill.body
+      current.text = message.trimEnd() + '\n\n[Skill · ' + attachedSkill.name + ']\n' + attachedSkill.body
       if (current.text.length > 16000) {
         setError(
           'The skill and your message exceed 16,000 characters. Shorten the message or remove the skill.',
@@ -1767,7 +2127,7 @@ function ChatView({
         rememberQuestion(undefined)
         setTool(undefined)
       }
-      deliver(current, outgoing.current, payload, vision, stuck ? storable(text, held.current) : '')
+      deliver(current, outgoing.current, payload, vision, stuck ? draftText() : '')
       outgoing.current = undefined
       return
     }
@@ -1792,12 +2152,21 @@ function ChatView({
     const message: Draft = { ...current, outgoing: outgoingMessage, next }
     setUploaded(0)
     const attempt = Promise.resolve().then(async () => {
+      // The upload can outlive this workspace during a reconnect. Hold only
+      // the updater's safety check, through the send and all sibling uploads.
+      const hold = (event: Event) => {
+        if (!event.isTrusted) event.preventDefault()
+      }
+      if (__BRANDED__) window.addEventListener('beforeunload', hold)
       try {
         await drafts.beforeSend(thread.id, message)
         const attachmentIds = current.files?.length
           ? await uploadFiles(current.files, state.csrf, outgoingMessage.id, (done) => setUploaded(done))
           : undefined
-        await action({ ...payload, attachmentIds, requestId: outgoingMessage.id, ...vision })
+        const result = await action({ ...payload, attachmentIds, requestId: outgoingMessage.id, ...vision })
+        // A tap during upload waits for this specific receipt, never another run.
+        if (inspectSend.current === outgoingMessage.id && result?.runId) inspect({ id: result.runId })
+        for (const { file } of current.files ?? []) forgetUpload(file)
         const saved = drafts.get(thread.id)
         if (saved?.outgoing === outgoingMessage) drafts.update(thread.id, saved.next ? inBox(saved) : undefined)
         return ''
@@ -1807,9 +2176,12 @@ function ChatView({
         if (saved?.outgoing === outgoingMessage)
           drafts.update(thread.id, { ...saved, sending: undefined, error: message })
         return message
+      } finally {
+        if (__BRANDED__) window.removeEventListener('beforeunload', hold)
       }
     })
-    const followed = __BRANDED__ && !!list.current && followSend(focus, currentFocus.current, follow.current)
+    // A message just sent is always shown, wherever the chat was being read.
+    const followed = __BRANDED__ && !!list.current
     drafts.set(thread.id, { ...message, sending: attempt, ...(__BRANDED__ && !followed && { sentFrom: focus }) })
     setSending(attempt)
     setError('')
@@ -1831,10 +2203,11 @@ function ChatView({
     skipAutomaticSkills(!!saved.skipSkills)
     setText(saved.text)
     setFiles(saved.files || [])
+    setMissing(saved.missing)
     setReplyTo(saved.replyTo)
     setQuoteRange(saved.quoteRange)
     choose(saved.target)
-    setModel(saved.model)
+    setModel(saved.model, saved.variant, saved.effort)
     setComparison(saved.comparison)
     outgoing.current = saved.outgoing
   }
@@ -1850,8 +2223,10 @@ function ChatView({
     // Pictures go out again only through their confirmation step.
     if (waitingImages) return setTool('image')
     const { sending: _, error: __, sentFrom: ___, next: ____, ...message } = waiting
-    deliver(message, waiting.outgoing, submission(thread.id, message).payload, undefined, storable(text, held.current))
+    deliver(message, waiting.outgoing, submission(thread.id, message).payload, undefined, draftText())
   }
+  // He threw the message or the file away, so its upload lets go of the space.
+  const discard = (items: PendingFile[] = []) => items.forEach(({ file }) => discardUpload(file, state.csrf))
   // It says it was not sent, but its row is here. The server knows by its ID.
   useEffect(() => {
     const id = waiting?.outgoing?.id
@@ -1863,10 +2238,12 @@ function ChatView({
       state.csrf,
     )
       .then(({ accepted }) => {
-        if (current && accepted && drafts.get(thread.id)?.outgoing?.id === id) release()
+        if (!current || drafts.get(thread.id)?.outgoing?.id !== id) return
+        if (accepted) release()
+        else markUnconfirmed(id)
       })
       .catch(() => {
-        /* Send again asks with the same ID */
+        if (current) markUnconfirmed(id)
       })
     return () => {
       current = false
@@ -2007,6 +2384,8 @@ function ChatView({
         text: owner.text,
         botId: thread.group && bots.length === 1 ? bot : undefined,
         model,
+        variants: run.variants,
+        efforts: run.efforts,
         replyTo: quoted,
         quoteRange: quoted ? owner.quoteRange : undefined,
       }
@@ -2114,7 +2493,7 @@ function ChatView({
       )}
       {state.vaultEnabled && (
         <Menu.Item disabled={pending || listening} onClick={() => setVault({})}>
-          <LockKeyhole /> Shared vault
+          <Key /> Shared vault
         </Menu.Item>
       )}
       {state.skills && (
@@ -2129,6 +2508,11 @@ function ChatView({
           onClick={() => setTool('specialists')}
         >
           <UsersRound /> Ask specialists
+        </Menu.Item>
+      )}
+      {currentTasks && (
+        <Menu.Item key="current" onClick={() => showTasks(true)}>
+          <ListChecks /> Current tasks
         </Menu.Item>
       )}
       <Menu.Item
@@ -2167,6 +2551,17 @@ function ChatView({
         <Blocks />
         Connect apps
       </Menu.Item>
+      {state.ownComputer?.linked && (
+        <Menu.Item
+          disabled={pending || listening || voicePrompt || !!comparison || !!text.trim()}
+          onClick={() => {
+            setText('Use Noka to ')
+            requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
+          }}
+        >
+          <MousePointer2 /> Use my computer
+        </Menu.Item>
+      )}
       <Menu.Item key={thread.group ? 'computer' : 'shared'} onClick={() => connect('computer')}>
         <Monitor />
         Shared computer
@@ -2181,7 +2576,7 @@ function ChatView({
               ? 'Check previous send'
               : text.trim().length > 4000
                 ? 'Schedule · 4,000 characters max'
-                : comparison || model
+                : comparison || override
                   ? 'Schedule · Use default model'
                   : 'Schedule · Plain text only'}
         </Menu.Item>
@@ -2280,7 +2675,7 @@ function ChatView({
                 !replyTo &&
                 !comparison &&
                 !unconfirmedSend &&
-                !model &&
+                !override &&
                 !openingDrafts
                   ? (value) => {
                       skipAutomaticSkills(true)
@@ -2450,8 +2845,9 @@ function ChatView({
         {setup && (
           <CompareSetup
             name={agent.name}
-            allowed={allowed}
+            allowed={available}
             selected={comparison}
+            initial={model && variant ? { [model]: variant } : undefined}
             providers={state.providers}
             close={() => configure(false)}
             discard={() => {
@@ -2461,7 +2857,14 @@ function ChatView({
             }}
             apply={(next) => {
               setModel('')
-              setComparison(next)
+              // Keep the chosen effort only if Compare kept that exact model.
+              const efforts = Object.fromEntries(next.models.flatMap((id) => {
+                const level = comparison?.efforts?.[id] ?? (model === id ? effort : undefined)
+                const value = comparison?.variants?.[id] ?? (model === id ? variant : undefined)
+                return value && value === next.variants?.[id] && level && state.providers[id].efforts?.[value]?.includes(level)
+                  ? [[id, level]] : []
+              }))
+              setComparison(Object.keys(efforts).length ? { ...next, efforts } : next)
               configure(false)
               requestAnimationFrame(() => field.current?.focus())
             }}
@@ -2547,6 +2950,7 @@ function ChatView({
             <TaskActivity
               key={viewed.id}
               state={state}
+              taskMessages={taskState.messages}
               run={viewed}
               action={action}
               edit={detail?.edit}
@@ -2639,7 +3043,7 @@ function ChatView({
         )}
         {tool === 'pages' && (
           <Suspense fallback={<div role="status">Opening pages…</div>}>
-            <PrivatePages threadId={thread.id} close={() => setTool(undefined)} />
+            <PrivatePages messages={state.messages} threadId={thread.id} close={() => setTool(undefined)} />
           </Suspense>
         )}
         {tool === 'files' && (
@@ -2751,6 +3155,7 @@ function ChatView({
               if (pending || !acceptsFile(file, markupSource?.key)) return false
               if (markupSource) {
                 if (!files.some((item) => item.key === markupSource.key)) return false
+                discard([markupSource])
                 const replacement = { key: crypto.randomUUID(), file }
                 setFiles((previous) =>
                   previous.map((item) => (item.key === markupSource.key ? replacement : item)),
@@ -2909,6 +3314,7 @@ function ChatView({
         )}
         <div
           className="stream"
+          data-resumed={range?.resume ? '' : undefined}
           ref={list}
           onScroll={(e) => {
             const el = e.currentTarget
@@ -2928,6 +3334,7 @@ function ChatView({
               bottom()
               return
             }
+            if (!follow.current && resizing(el)) return
             follow.current = end === rows.length && distance <= 1
             if (follow.current) lastBottom.current = el.scrollTop
             // Hold the start of the visible batch while new turns arrive.
@@ -2983,9 +3390,10 @@ function ChatView({
                   : (m.provider ?? (summary ? plan?.writer : plan?.answers.find((a) => a.id === m.id)?.model))
                 const fresh = __BRANDED__ && m.id === unseen
                 const dated = __BRANDED__ ? opensBlock(m, before) : separate
-                // A quick first note and the answer after it belong together.
+                // A routine receipt separates this reply from the next one.
                 const near = (a: Message, b: Message) =>
-                  b.createdAt - a.createdAt < 180000 || (__BRANDED__ && a.runId === b.runId && !opensBlock(b, a))
+                  !a.routineResult && !a.routineChanges?.length && !b.routineResult &&
+                  (b.createdAt - a.createdAt < 180000 || (__BRANDED__ && a.runId === b.runId && !opensBlock(b, a)))
                 const cont = before?.botId === m.botId && !separate && !fresh && near(before, m)
                 const leads =
                   !!next &&
@@ -3003,7 +3411,35 @@ function ChatView({
                       place={m.id === spot ? focusedMessage : undefined}
                     />
                   )
-                const detail = plan || (m.route && m.route.length > 1)
+                // Progress is a real bubble, but has no separate worker ID to
+                // quote, react to or edit. Mention links remain interactive.
+                if (m.id.startsWith('update:'))
+                  return (
+                    <div className={'turn' + (cont ? ' continuation' : '') + (leads ? ' leads' : '') + (dated ? ' dated' : '')} key={m.id}>
+                      {dated && <div className="day">{labelDate(m.createdAt)} {clock(m.createdAt)}</div>}
+                      {thread.group && !cont && bot && (
+                        <div className="message-route turn-name" style={{ '--bot': botColor(bot) } as CSSProperties}>
+                          <OpenBot bot={bot} threads={state.threads} open={select}><bdi>{bot.name}</bdi></OpenBot>
+                        </div>
+                      )}
+                      <article className="theirs work-update">
+                        {thread.group && bot && (
+                          <span className="turn-bot">
+                            {!leads && <OpenBot avatar bot={bot} threads={state.threads} open={select}><Avatar bot={bot} size={20} /></OpenBot>}
+                          </span>
+                        )}
+                        <div className="bubble"><div className="msg">
+                          <Answer text={m.text} sender={m.botId ?? undefined} />
+                        </div></div>
+                      </article>
+                    </div>
+                  )
+                const swapped = m.selectedVariant && m.variant && m.selectedVariant !== m.variant
+                const answerName = !provider ? '' : (m.variant
+                  ? modelName(provider, m.variant, state.providers[provider])
+                  : names[provider] + ' · Model not reported') + (swapped || m.fallbackFrom ? ' · Fallback' : '')
+                const answerEffort = m.effort ? ' · ' + effortName(m.effort) : ''
+                const detail = m.fallbackFrom || m.selectedVariant || m.modelSource || m.effort || m.variant || (run?.variants && provider) || plan || (m.route && m.route.length > 1)
                 const typing = m.status === 'working'
                 const peer = state.bots.find((b) => b.id === (m.handoffTo ?? m.handoffFrom))
                 const routed = !!(
@@ -3036,7 +3472,8 @@ function ChatView({
                       (__BRANDED__ && showRoute && thread.group ? ' named' : '') +
                       (fresh ? ' fresh' : '')
                     }
-                    key={talk?.turns.get(m.id) ?? m.id}
+                    key={__BRANDED__ && typing && m.progress?.phase !== 'computer'
+                      ? 'working:' + m.botId : talk?.turns.get(m.id) ?? m.id}
                     // Read out once, when its own row takes over.
                     aria-live={sent ? undefined : 'off'}
                   >
@@ -3171,46 +3608,26 @@ function ChatView({
                           <button
                             className="receipt"
                             onClick={() => inspect({ id: m.runId })}
-                            title={names[provider] + ' · Task activity'}
+                            title={answerName + answerEffort + ' · Task activity'}
                             aria-label={
                               m.route && m.route.length > 1
                                 ? 'Models used'
-                                : 'Task activity · ' + names[provider]
+                                : 'Task activity · ' + answerName + answerEffort
                             }
                           >
                             {m.route && m.route.length > 1 ? (
-                              m.route.map((id) => names[id]).join(' → ')
+                              m.route.map((id, index, route) => index === route.length - 1 ? answerName : names[id]).join(' → ') + answerEffort
                             ) : (
                               <>
                                 <ProviderLogo id={provider} size={13} />
                                 {summary && 'Synthesis · '}
-                                {names[provider]}
+                                {answerName + answerEffort}
                               </>
                             )}
                             <ChevronRight size={12} />
                           </button>
                         )}
                         {!__BRANDED__ && quoted && quote(quoted, false, m.quoteRange, m.runId)}
-                        {own && run?.boardTask && (
-                          <div className="recall-status project-receipt">
-                            <ListChecks size={14} />
-                            <button onClick={() => setTool('tasks')}>Team tasks</button>
-                            <span>
-                              {run.boardTask.sync === 'synced'
-                                ? run.status === 'done'
-                                  ? 'Sent for review'
-                                  : 'Marked blocked'
-                                : run.boardTask.sync === 'check' ||
-                                    ['done', 'stopped', 'error'].includes(run.status)
-                                  ? 'Check task status'
-                                  : run.status === 'paused'
-                                    ? 'Paused'
-                                    : run.boardTask.started
-                                      ? 'Working'
-                                      : 'Checking assignment'}
-                            </span>
-                          </div>
-                        )}
                         {run?.visual && m.attachments?.length ? (
                           <div className="recall-status">
                             <ScanEye size={14} />
@@ -3219,7 +3636,11 @@ function ChatView({
                         ) : null}
                         {!!m.attachments?.length &&
                           (__BRANDED__ && !own ? (
-                            <BotFiles items={m.attachments} open={listening || voicePrompt ? undefined : openFiles} />
+                            <BotFiles
+                              items={m.attachments}
+                              csrf={state.csrf}
+                              open={listening || voicePrompt ? undefined : openFiles}
+                            />
                           ) : (
                             <SharedFiles
                               items={m.attachments}
@@ -3266,17 +3687,23 @@ function ChatView({
                         )}
                         {typing ? (
                           <>
-                            {__BRANDED__ && bot && !m.queued && (
-                              <WorkingMark color={botColor(bot)}>
-                                <Avatar bot={bot} size={30} state="working" />
-                              </WorkingMark>
-                            )}
                             <Working
                               message={m}
                               bot={bot}
                               asks={asks(m)}
-                              inspect={() => inspect({ id: m.runId })}
+                              inspect={() => {
+                                if (m.runId) inspect({ id: m.runId })
+                                else inspectSend.current = draft?.outgoing?.id
+                              }}
                             />
+                            {m.progress?.phase === 'computer' && (
+                              <UsingComputer
+                                message={m}
+                                name={bot?.name ?? 'A bot'}
+                                stop={() => void act('stop', m.runId)}
+                                resume={() => action({ type: 'continueComputer', runId: m.runId })}
+                              />
+                            )}
                           </>
                         ) : compact ? null : (
                           <div className="msg">
@@ -3515,8 +3942,61 @@ function ChatView({
                         </>
                       )}
                     </article>
+                    {!own && m.postiz && <PostizCard message={m} action={action} />}
+                    {!own && m.approval && <ApprovalCard message={m} action={action} />}
                     {!own && !typing && !!m.steps?.length && <ToolSteps steps={m.steps} />}
-                    {!sent && stuck && <Unsent again={sendWaiting} remove={release} busy={openingDrafts} />}
+                    {!own && !typing && m.routineChanges?.map((change, i) => (
+                      <RoutineLabel
+                        key={i}
+                        label={change.kind === 'created' ? 'Created routine' : 'Updated routine'}
+                        title={change.title}
+                      />
+                    ))}
+                    {m.routineResult && (
+                      <RoutineLabel
+                        label="Ran routine"
+                        title={state.routines?.find((r) => r.id === run?.routineId)?.title}
+                      />
+                    )}
+                    {!own && run?.boardTask && run.threadId === thread.id &&
+                      run.status !== 'working' && lastInRun.get(m.runId) === m.id && (
+                        <div className="recall-status project-receipt">
+                          <ListChecks size={14} />
+                          <button onClick={() => setTool('tasks')}>Team tasks</button>
+                          <span>
+                            {run.boardTask.sync === 'synced'
+                              ? run.status === 'done'
+                                ? 'Sent for review'
+                                : 'Marked blocked'
+                              : run.status === 'paused' && run.boardTask.sync !== 'check'
+                                ? 'Paused'
+                                : 'Check task status'}
+                          </span>
+                        </div>
+                      )}
+                    {!sent && stuck && <Unsent again={sendWaiting} remove={() => {
+                      discard(waiting?.files)
+                      release()
+                    }} busy={openingDrafts} />}
+                    {own && m.steer && (m.steer === 'seen' || run?.status === 'working') && (
+                      <div className="recall-status steer-status">
+                        {m.steer === 'seen' ? <Check size={14} /> : <Clock3 size={14} />}
+                        <span role="status">
+                          {m.steer === 'seen'
+                            ? 'Seen while working'
+                            : (steeredBot(m.runId) ?? 'The team') + ' will see this at its next step'}
+                        </span>
+                        {m.steer === 'waiting' && (
+                          <button
+                            type="button"
+                            aria-label="Cancel this message"
+                            onClick={() => void action({ type: 'stop', runId: m.runId, waitingOnly: true }).catch((e) => setError(failure(e)))}
+                          >
+                            Cancel
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {lastInRun.get(m.runId) === m.id && run?.recallBlocked && (
                       <div className="recall-status">
                         <EyeOff size={13} />
@@ -3553,7 +4033,7 @@ function ChatView({
                 <button
                   className="pill history-page"
                   onClick={() =>
-                    showPage({ focus, first, end: end + batch >= rows.length ? undefined : end + batch })
+                    showPage({ focus, first, resume: range?.resume, end: end + batch >= rows.length ? undefined : end + batch })
                   }
                 >
                   Later messages
@@ -3628,6 +4108,7 @@ function ChatView({
                                 <Menu.Item
                                   key={emoji}
                                   aria-label={'React ' + emoji}
+                                  data-selected={m.reactions?.some((r) => !r.botId && r.emoji === emoji) || undefined}
                                   disabled={pending}
                                   onClick={() => void quickReact(m, emoji)}
                                 >
@@ -3814,7 +4295,7 @@ function ChatView({
                           <History /> Chat memory sources
                         </Menu.Item>
                       )}
-                    {requests.has(m.runId) && !runs.get(m.runId)?.importedNote && (
+                    {(requests.has(m.runId) || isBackgroundRun(runs.get(m.runId))) && !runs.get(m.runId)?.importedNote && (
                       <Menu.Item onClick={() => inspect({ id: m.runId })}>
                         <Activity />
                         Task activity
@@ -3972,6 +4453,7 @@ function ChatView({
               previewText.trim() &&
               !listening &&
               !typedSecret &&
+              !workerSecret &&
               !(__BRANDED__ && (chatSecret(previewText) || findHeld(previewText, held.current))) && (
               <div className="rg-draft-preview" role="region" aria-label="Markdown preview">
                 <strong>Preview</strong>
@@ -3997,16 +4479,16 @@ function ChatView({
               </div>
             )}
             <CurrentTasks
-              open={tasksOpen}
-              show={showTasks}
               single={singleTask}
               inline={!!inlineTask}
+              stop={(id) => act('stop', id)}
+              open={tasksOpen}
+              show={showTasks}
               group={currentTasks}
               state={state}
               thread={thread}
               inspect={(id) => inspect({ id })}
               jump={(id) => select(thread.id, { id, fromPanel: true })}
-              stop={(id) => act('stop', id)}
             />
             {error && (
               <p className="compose-error" role="alert">
@@ -4025,7 +4507,7 @@ function ChatView({
             )}
             {(savingSecret || vaultNotice) && (
               <div className="vault-receipt" role="status">
-                <LockKeyhole size={14} />
+                <Key size={14} />
                 <span>{savingSecret ? 'Saving privately to Vault…' : vaultNotice}</span>
                 {!savingSecret && (
                   <button
@@ -4042,9 +4524,15 @@ function ChatView({
             <DraftNotice
               book={drafts}
               thread={thread}
-              occupied={!!text || !!files.length || !!replyTo || pending || listening || voicePrompt}
+              occupied={!!text || !!files.length || !!missing || !!replyTo || pending || listening || voicePrompt}
               apply={(saved, quiet) => {
-                place(inBox(saved))
+                // A message short of a file can't go as it is. It goes back in the box.
+                if (saved.missing && saved.next !== undefined) {
+                  const text = [saved.text, saved.next].filter(Boolean).join('\n')
+                  const back = { ...saved, text, next: undefined, outgoing: undefined }
+                  drafts.update(thread.id, back)
+                  place(back)
+                } else place(inBox(saved))
                 redraw()
                 setError('')
                 // A draft put back on arrival must not pull focus or a keyboard.
@@ -4052,11 +4540,34 @@ function ChatView({
               }}
             />
             {player}
+            {text.length > 16000 && (
+              <p className="compose-error" role="alert">
+                Shorten this message to 16,000 characters before sending or saving the draft.
+              </p>
+            )}
+            {__BRANDED__ && (!listening || (voice.writing && !voice.bar)) && <VoiceNote voice={voice} record={() => setTool('record')} />}
+            {dictating && (
+              <div className="voice-notice listening-now" role="status">
+                <Mic size={16} />
+                <span>{heard ? '“' + heard.slice(-120) + '”' : 'Listening… speak now'}</span>
+              </div>
+            )}
             {voicePrompt && (
               <div className="voice-notice">
                 <Mic size={17} />
                 <span>Use browser dictation? Audio may be processed by your browser’s speech service.</span>
-                <button className="pill primary" onClick={dictate}>
+                <button
+                  className="pill primary"
+                  onMouseDown={__BRANDED__ ? keepKeyboard : undefined}
+                  onClick={
+                    __BRANDED__
+                      ? () => {
+                          askVoice(false)
+                          voice.start()
+                        }
+                      : dictate
+                  }
+                >
                   Start
                 </button>
                 <button className="icon" aria-label="Cancel" onClick={() => askVoice(false)}>
@@ -4075,6 +4586,21 @@ function ChatView({
                 e.target.value = ''
               }}
             />
+            {missing && (
+              <div className="missing-files" role="status">
+                {missing.map((gone, i) => (
+                  <span key={i}>
+                    Choose <b>{gone.name}</b> ({fileSize(gone.size)}) again. It was too big to save in the draft.
+                  </span>
+                ))}
+                <button type="button" className="pill" onClick={() => pickFiles()}>
+                  Choose file
+                </button>
+                <button type="button" className="pill" onClick={() => setMissing(undefined)}>
+                  Send without {missing.length > 1 ? 'them' : 'it'}
+                </button>
+              </div>
+            )}
             {!!files.length && (
               <PendingFiles
                 files={files}
@@ -4092,16 +4618,18 @@ function ChatView({
                   listening || voicePrompt || openingDrafts || unconfirmedSend
                     ? undefined
                     : () => {
-                        readDocuments(files.map(({ file }) => file))
+                        readDocuments(files.map(({ file }) => file).filter((f) => f.size <= smallFile))
                         setTool('document')
                       }
                 }
                 progress={pending ? uploaded : undefined}
                 clear={() => {
+                  discard(files)
                   setFiles([])
                   setError('')
                 }}
                 remove={(key) => {
+                  discard(files.filter((f) => f.key === key))
                   setFiles(files.filter((f) => f.key !== key))
                   setError('')
                 }}
@@ -4182,6 +4710,35 @@ function ChatView({
                 {wrongRecipient
                   ? 'This recipient is no longer in the group. Choose a recipient before sending.'
                   : 'This model is no longer allowed. Choose another model before sending.'}
+              </p>
+            )}
+            {quietModel && members.map(member => {
+              const id = thread.models?.[member.id]
+              const value = thread.variants?.[member.id]
+              if (!id || !value || !member.order.includes(id)) return null
+              const plan = state.providers[id]
+              if (!plan.ready || plan.modelListPending || savedModel(plan, value)) return null
+              return <p key={member.id} className="reply-missing" role="status">
+                {modelName(id, value)} is unavailable for {member.name}. {plan.defaultVariant
+                  ? 'Using ' + defaultName(id, plan) + '.' : 'Choose another model for this bot.'}
+              </p>
+            })}
+            {model && !variant && state.providers[model].defaultBlocked ? (
+              <p className="reply-missing" role="status">
+                {savedVariant ? modelName(model, savedVariant) : names[model] + ' default'} is unavailable. Choose another model or use Auto.
+              </p>
+            ) : model && savedVariant && (!variant || state.providers[model].modelListPending) && (
+              <p className="reply-missing" role="status">
+                {variant
+                  ? 'Can’t verify ' + modelName(model, savedVariant) + ' yet. Choose another model or wait for the next check.'
+                  : modelName(model, savedVariant) + ' is unavailable. Using ' + defaultName(model, state.providers[model]) + '.'}
+              </p>
+            )}
+            {kept && !keptAnswers && !comparison && (
+              <p className="reply-missing" role="status">
+                {allowed.includes(kept)
+                  ? names[kept] + ' is not connected now, so ' + agent.name + ' is on Auto.'
+                  : names[kept] + ' is turned off for ' + agent.name + ', so this chat is on Auto.'}
               </p>
             )}
             {attachedSkill && (
@@ -4272,6 +4829,8 @@ function ChatView({
           </div>
           {vault !== undefined && (
             <SharedVault
+              bots={state.bots}
+              approvals={!!state.autonomy}
               initial={vault}
               clearPaste={() => setVault({})}
               enabled={!!state.vaultEnabled}
@@ -4294,8 +4853,12 @@ function ChatView({
             />
           )}
           {__BRANDED__ && boxed && !box && <VaultReceipt label={boxed} close={() => closeBox()} />}
+          {voice.bar && (
+            <VoiceBar voice={voice} color={thread.group && !target ? 'var(--sender)' : botColor(agent)} />
+          )}
           <form
             className="composer"
+            data-voice={voice.on ? '' : undefined}
             data-replying={replying ? '' : undefined}
             onSubmit={(e) => {
               e.preventDefault()
@@ -4366,7 +4929,7 @@ function ChatView({
                 Point in chat
               </Menu.Item>
               <Menu.Item
-                disabled={!canUseSkill || text.length > 12000 || !!typedSecret}
+                disabled={!canUseSkill || text.length > 12000 || !!typedSecret || workerSecret}
                 onClick={() => openSkills({ source: text, teaching: true })}
               >
                 <PlusIcon name="teach">
@@ -4384,7 +4947,7 @@ function ChatView({
                   }}
                 >
                   <PlusIcon name="vault">
-                    <LockKeyhole />
+                    <Key />
                   </PlusIcon>
                   Add to Vault
                 </Menu.Item>
@@ -4407,8 +4970,8 @@ function ChatView({
                     {comparison
                       ? comparison.models.length + ' models'
                       : !model
-                        ? 'Auto'
-                        : names[model]}
+                        ? groupAuto ? 'Auto' : autoName(allowed, state.providers)
+                        : variant ? modelName(model, variant, state.providers[model]) : defaultName(model, state.providers[model])}
                   </Menu.Item>
                 </>
               )}
@@ -4422,18 +4985,19 @@ function ChatView({
               readOnly={locked && !__BRANDED__}
               aria-readonly={locked}
               onBeforeInput={(e) => {
-                if (locked) e.preventDefault()
+                if (locked || voice.bar) e.preventDefault()
               }}
               maxLength={16000}
               placeholder={
                 listening
-                  ? 'Listening…'
+                  ? voice.writing ? 'Writing it out…' : 'Listening…'
                   : replying
                   ? 'Reply…'
                   : (__BRANDED__ && phoneSize.matches ? 'Ask ' : 'Message ') + thread.title
               }
               aria-label="Message"
               onPaste={(e) => {
+                if (voice.bar) return e.preventDefault()
                 const pasted = e.clipboardData.getData('text/plain')
                 if (__BRANDED__) {
                   const { selectionStart, selectionEnd } = e.currentTarget
@@ -4466,7 +5030,7 @@ function ChatView({
               }}
               onChange={(e) => {
                 // Dictation and Backspace get past onBeforeInput while it sends.
-                if (__BRANDED__ && locked) return
+                if (__BRANDED__ && (locked || voice.bar)) return
                 receipt('')
                 if (__BRANDED__) {
                   showBoxed('')
@@ -4491,7 +5055,7 @@ function ChatView({
                 if (!e.target.value) skipAutomaticSkills(false)
               }}
               onKeyDown={(e) => {
-                if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || listening) return
+                if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || dictating) return
                 if (e.metaKey || e.ctrlKey || (!prefs.cmdEnter && matchMedia('(pointer:fine)').matches)) {
                   e.preventDefault()
                   void send()
@@ -4542,112 +5106,116 @@ function ChatView({
                 ))}
               </Popup>
             )}
-            <Popup
-              label="Model for this message"
-              variant="model-menu"
-              align={__BRANDED__ && !comparison && !model ? 'start' : 'end'}
-              from={__BRANDED__ && !comparison && !model ? plusButton : undefined}
-              className={
-                'chip select-model' +
-                (comparison || model ? ' override' : __BRANDED__ ? ' resting' : '')
-              }
-              button={
-                <>
-                  {comparison ? (
-                    <>
+            {__BRANDED__ ? (
+              <ModelChoices
+                {...{ providers: state.providers, allowed, agent: groupAuto ? undefined : agent, model, variant, effort, pending: pending || wrongRecipient }}
+                from={quietModel ? plusButton : undefined}
+                comparison={comparison?.models}
+                choose={keepModel}
+                connect={() => connect()}
+                edit={() => edit(agent)}
+                compare={!groupAuto && !wrongRecipient && available.length > 1 ? () => configure(true) : undefined}
+              />
+            ) : (
+              <Popup
+                label="Model for this message"
+                description={activeModel ? modelLabel + ' · ' + modelStatus(activeModel) : modelLabel}
+                variant="model-menu"
+                className={'chip select-model' + (comparison || model ? ' override' : '')}
+                button={
+                  <>
+                    {comparison ? (
                       <Columns2 size={17} />
-                      <span>{comparison.models.length} models</span>
-                    </>
-                  ) : groupAuto && !model ? (
-                    <>
-                      {__BRANDED__ && <Cpu size={16} />}
-                      <span className="auto-mark">Auto</span>
-                    </>
-                  ) : (
-                    <>
+                    ) : activeModel ? (
                       <ProviderLogo id={activeModel} size={17} />
-                      <span>{names[activeModel]}</span>
-                    </>
-                  )}
-                  <ChevronDown size={13} />
-                </>
-              }
-            >
-              <div className="caption">For this message</div>
-              {groupAuto && (
-                <Menu.Item disabled={pending} aria-label="Auto" onClick={() => setModel('')}>
-                  <Users />
-                  Bot defaults{!model && <Check className="trailing" />}
+                    ) : null}
+                    <span className={groupAuto && !model ? 'auto-mark' : undefined}>{modelLabel}</span>
+                    <ChevronDown size={13} />
+                  </>
+                }
+              >
+                <div className="caption">For this message</div>
+                {groupAuto && (
+                  <Menu.Item
+                    disabled={pending}
+                    aria-label="Auto"
+                    aria-current={!model || undefined}
+                    onClick={() => {
+                      setComparison(undefined)
+                      setModel('')
+                      setReviewModel(undefined)
+                      field.current?.focus()
+                    }}
+                  >
+                    <Users />
+                    Bot defaults{!model && <Check className="trailing" />}
+                  </Menu.Item>
+                )}
+                {allowed.map((id) => (
+                  <Menu.Item
+                    key={id}
+                    aria-label={names[id]}
+                    aria-description={modelStatus(id)}
+                    aria-current={activeModel === id || undefined}
+                    disabled={pending || wrongRecipient}
+                    onClick={() => {
+                      setComparison(undefined)
+                      setModel(!groupAuto && id === agent.order[0] ? '' : id)
+                      setReviewModel(id === 'chatgpt' || id === 'claude' ? id : undefined)
+                      field.current?.focus()
+                    }}
+                  >
+                    <ProviderLogo id={id} size={21} />
+                    <div>
+                      <b>{names[id]}</b>
+                      <small>{modelStatus(id)}</small>
+                    </div>
+                    {activeModel === id && <Check size={16} className="trailing" />}
+                  </Menu.Item>
+                ))}
+                {!groupAuto && allowed.length > 1 && (
+                  <Menu.Item
+                    disabled={pending || wrongRecipient}
+                    aria-label="Compare models"
+                    aria-current={comparison ? true : undefined}
+                    onClick={() => configure(true)}
+                  >
+                    <Columns2 size={21} />
+                    <div>
+                      <b>Compare models</b>
+                      <small>Up to four independent answers</small>
+                    </div>
+                    {comparison && <Check size={16} className="trailing" />}
+                  </Menu.Item>
+                )}
+                {!allowed.length && <div className="menu-note">Choose a group member to select a model.</div>}
+                <Menu.Separator />
+                {!groupAuto && (
+                  <Menu.Item disabled={wrongRecipient} onClick={() => edit(agent)}>
+                    <Settings2 />
+                    Default and fallback order
+                  </Menu.Item>
+                )}
+                <Menu.Item onClick={() => connect()}>
+                  <Blocks />
+                  Connect subscriptions
                 </Menu.Item>
-              )}
-              {allowed.map((id) => (
-                <Menu.Item
-                  key={id}
-                  aria-label={names[id]}
-                  disabled={pending}
-                  onClick={() => {
-                    setComparison(undefined)
-                    setModel(!groupAuto && id === agent.order[0] ? '' : id)
-                    setReviewModel(id === 'chatgpt' || id === 'claude' ? id : undefined)
-                    field.current?.focus()
-                  }}
-                >
-                  <ProviderLogo id={id} size={21} />
-                  <div>
-                    <b>{names[id]}</b>
-                    <small>
-                      {!groupAuto && agent.order[0] === id ? 'Preferred · ' : ''}
-                      {state.providers[id].quotaHold
-                        ? 'Usage limit · skipped'
-                        : state.providers[id].ready
-                          ? 'Connected'
-                          : 'Not connected'}
-                    </small>
-                  </div>
-                  {!comparison && ((!groupAuto && activeModel === id) || model === id) && (
-                    <Check size={16} className="trailing" />
-                  )}
-                </Menu.Item>
-              ))}
-              {!groupAuto && allowed.length > 1 && (
-                <Menu.Item
-                  disabled={pending || wrongRecipient}
-                  aria-label="Compare models"
-                  onClick={() => configure(true)}
-                >
-                  <Columns2 size={21} />
-                  <div>
-                    <b>Compare models</b>
-                    <small>Up to four independent answers</small>
-                  </div>
-                  {comparison && <Check size={16} className="trailing" />}
-                </Menu.Item>
-              )}
-              {!allowed.length && <div className="menu-note">Choose a group member to select a model.</div>}
-              <Menu.Separator />
-              {!groupAuto && (
-                <Menu.Item onClick={() => edit(agent)}>
-                  <Settings2 />
-                  Default and fallback order
-                </Menu.Item>
-              )}
-              <Menu.Item onClick={() => connect()}>
-                <Blocks />
-                Connect subscriptions
-              </Menu.Item>
-            </Popup>
-            {__BRANDED__ && Recognition && !pending && !listening && (!thread.group || !!text.trim() || !!files.length) && (
+              </Popup>
+            )}
+            {__BRANDED__ && canSpeak && !pending && !listening && (!thread.group || !!text.trim() || !!files.length) && (
               <button
                 type="button"
                 className="compose-circle note-button"
                 aria-label="Dictate message"
                 title="Dictate message"
-                onClick={() => askVoice(!voicePrompt)}
+                onMouseDown={keepKeyboard}
+                onClick={pressMic}
               >
                 <Mic size={16} />
               </button>
             )}
-            {!(__BRANDED__ && Recognition) && !pending && !listening && !voicePrompt && files.length < maxFiles && (
+            {voice.on && !voice.bar && !phone && <VoicePill voice={voice} />}
+            {!(__BRANDED__ && canSpeak) && !pending && !listening && !voicePrompt && files.length < maxFiles && (
               <button
                 type="button"
                 className="compose-circle note-button"
@@ -4676,13 +5244,13 @@ function ChatView({
                 type="button"
                 disabled={voicePrompt && !thread.group}
                 aria-label={
-                  !thread.group ? 'Call ' + agent.name : Recognition ? 'Dictate message' : 'Record voice message'
+                  !thread.group ? 'Call ' + agent.name : canSpeak ? 'Dictate message' : 'Record voice message'
                 }
                 title={
-                  !thread.group ? 'Call ' + agent.name : Recognition ? 'Dictate message' : 'Record voice message'
+                  !thread.group ? 'Call ' + agent.name : canSpeak ? 'Dictate message' : 'Record voice message'
                 }
                 onClick={() =>
-                  !thread.group ? setTool('call') : Recognition ? askVoice(!voicePrompt) : setTool('record')
+                  !thread.group ? setTool('call') : canSpeak ? pressMic() : setTool('record')
                 }
               >
                 {thread.group ? (
@@ -4694,7 +5262,7 @@ function ChatView({
                   </>
                 )}
               </button>
-            ) : (Recognition && !text.trim() && !files.length && !pending) || listening ? (
+            ) : !voice.on && ((canSpeak && !text.trim() && !files.length && !pending) || listening) ? (
               <button
                 key="dictate"
                 className={'compose-circle voice' + (listening ? ' recording' : '')}
@@ -4718,11 +5286,11 @@ function ChatView({
                 onMouseDown={(e) => {
                   if (__BRANDED__) e.preventDefault()
                 }}
-                disabled={!canSend && !(stuck && !!text.trim())}
+                disabled={voice.sending || (!voice.on && !canSend && !(stuck && !!text.trim()))}
                 aria-label={stopCommand ? (singleTask ? 'Stop current task' : 'Choose task to stop') : 'Send'}
                 title={stopCommand ? (singleTask ? 'Stop current task' : 'Choose task to stop') : undefined}
               >
-                {sending || savingSecret ? (
+                {sending || savingSecret || voice.sending ? (
                   <LoaderCircle size={18} className="spin" />
                 ) : stopCommand ? (
                   <Square size={15} fill="currentColor" />

@@ -1,5 +1,5 @@
 // The Rhare OS app gallery: the first page of Connect apps. Every pill opens
-// the same connection pages as before, and nothing here starts a sign-in.
+// for an app opens setup, its own sign-in, or the connected account.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Menu } from '@base-ui/react/menu'
 import { ArrowUpRight, Check, ChevronDown, ChevronRight, LoaderCircle, Search, X } from 'lucide-react'
@@ -30,7 +30,7 @@ export type GalleryRow = {
 // content. It asks again whenever the owner comes back to the gallery.
 export function useAppStates(local: Local | undefined, fallback: string) {
   const [attempt, retry] = useState(0)
-  const [result, settle] = useState<{ states: Map<string, Toolkit>; more: boolean; complete: boolean }>()
+  const [result, settle] = useState<{ local: Local | undefined; states: Map<string, Toolkit>; more: boolean; complete: boolean }>()
   const [failed, fail] = useState(false)
   const configured = __BRANDED__ && !!local?.configured
   useEffect(() => {
@@ -50,7 +50,7 @@ export function useAppStates(local: Local | undefined, fallback: string) {
           if (!states.has(slug) || (state === 'pending' && states.get(slug)?.status === 'expired'))
             states.set(slug, { slug, name: slug, description: '', status: state === 'pending' ? 'pending' : 'expired' })
         fail(false)
-        settle({ states, more: !!page.nextCursor, complete: !!page.connections })
+        settle({ local, states, more: !!page.nextCursor, complete: !!page.connections })
       })
       .catch(() => {
         if (!controller.signal.aborted) fail(true)
@@ -59,13 +59,14 @@ export function useAppStates(local: Local | undefined, fallback: string) {
     // A new directory answer is the signal to look again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [local, configured, attempt])
+  const current = configured && !failed && result?.local === local ? result : undefined
   return {
     configured,
-    states: result?.states,
-    more: result?.more,
-    complete: result?.complete,
+    states: current?.states,
+    more: current?.more,
+    complete: current?.complete,
     failed: configured && failed,
-    checking: configured && !result && !failed,
+    checking: configured && !current && !failed,
     retry: () => {
       fail(false)
       retry((n) => n + 1)
@@ -212,6 +213,7 @@ export function AppGallery({
   query,
   search,
   place,
+  addKey,
   openApp,
   browse,
   templates,
@@ -229,7 +231,8 @@ export function AppGallery({
   query: string
   search: (query: string) => void
   place: RefObject<{ top: number; key?: string }>
-  openApp: (app: Toolkit) => void
+  addKey: () => void
+  openApp: (app: Toolkit, launch: boolean) => void
   browse: (connected: boolean) => void
   templates?: () => void
   problem: boolean
@@ -305,11 +308,9 @@ export function AppGallery({
               ? 'Reconnect'
               : status === 'pending'
                 ? 'Finish'
-                : blurb
-                  ? 'Connect'
-                  : 'Details'
+                : configured ? 'Connect' : 'Set up'
         }
-        open={leave(section + slug, () => openApp(app))}
+        open={leave(section + slug, () => openApp(app, configured && status !== 'connected'))}
       />
     )
   }
@@ -500,6 +501,18 @@ export function AppGallery({
         </Menu.Root>
       </div>
       <div className="cg-list" ref={list}>
+        {local && (term || !['Models', 'Computer'].includes(view)) && (
+          <div className="cg-setup">
+            {configured ? (
+              <p>Connect opens the app’s sign-in through Composio. Review access, then return here.</p>
+            ) : (
+              <>
+                <p>For work apps, save your Composio project key once. Then sign in to each app.</p>
+                <button type="button" className="cg-pill" onClick={leave('', addKey)}>Add your connection key</button>
+              </>
+            )}
+          </div>
+        )}
         {waiting && (
           <p className="cg-alert" role="alert">
             Reconnecting to your Mac to check sign-in…
@@ -515,7 +528,7 @@ export function AppGallery({
         )}
         {accounts.failed && (
           <p className="cg-alert" role="alert">
-            Couldn’t check which apps are connected.{' '}
+            Couldn’t check your apps. Check your connection and the project key, then retry.{' '}
             <button type="button" onClick={accounts.retry}>
               Retry
             </button>

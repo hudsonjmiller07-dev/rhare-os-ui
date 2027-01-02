@@ -1,3 +1,4 @@
+import { steeringLabel } from './task-index'
 import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   AudioLines,
@@ -403,6 +404,12 @@ export default function VoiceMode({
     }
     const rows = state.messages.filter((m) => m.runId === runId && m.threadId === thread.id)
     const owner = rows.find((m) => !m.botId)
+    // What the working bot took mid-turn has no reply of its own: the running turn answers it in chat.
+    if (owner?.steer === 'seen') {
+      session.pending = undefined
+      finishTurn(session)
+      return
+    }
     const botReply = rows.findLast((m) => m.botId === bot.id && m.status === 'done')
     if (
       !owner ||
@@ -463,8 +470,8 @@ export default function VoiceMode({
   const speaking = stage === 'speaking'
   const waiting = stage === 'waiting'
   const latest = history.at(-1)
-  const queued =
-    waiting && state.runs.some((run) => run.id === runId && run.queued && run.status === 'working')
+  const activeRun = waiting ? state.runs.find((run) => run.id === runId && run.status === 'working') : undefined
+  const delivery = steeringLabel(state.messages, activeRun) || (activeRun?.queued ? 'Queued in chat' : undefined)
   const cancellable =
     waiting &&
     state.runs.some((run) => run.id === runId && run.threadId === thread.id && run.status === 'working')
@@ -520,7 +527,7 @@ export default function VoiceMode({
             </span>
           ))}
         </div>
-        <h3 role="status">{blocked ? 'Voice unavailable' : queued ? 'Queued in chat' : headings[stage]}</h3>
+        <h3 role="status">{blocked ? 'Voice unavailable' : delivery ?? headings[stage]}</h3>
         {blocked ? (
           <>
             <p role="alert">{blocked}</p>

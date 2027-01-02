@@ -33,6 +33,7 @@ self.addEventListener('push', (event) => {
   let payload: {
     title?: unknown
     body?: unknown
+    preview?: unknown
     data?: { notification_id?: unknown; message_id?: unknown }
     tag?: unknown
   } | null
@@ -46,16 +47,22 @@ self.addEventListener('push', (event) => {
   const tag = payload?.tag
   const body = payload?.body
   const title = payload?.title
+  // The push worker is built separately from the branded page. Only
+  // accept the two application names, even for a legacy queued notice.
+  const brand = typeof title === 'string' && (title === 'Rhare OS' || title.startsWith('Rhare OS · ')) ? 'Rhare OS' : 'RGOS'
+  const tagged = typeof tag === 'string' && /^[a-f0-9-]{36}$/.test(tag)
+  const allowed = typeof body === 'string' && (bodies.has(body) ||
+    (payload?.preview === true && validChat(id) && tagged &&
+      /^[^\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]{1,150}$/u.test(body)))
   const named =
     validChat(id) &&
-    typeof body === 'string' &&
-    bodies.has(body) &&
+    allowed &&
     typeof title === 'string' &&
-    /^RGOS · [^\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]{1,80}$/u.test(title)
+    /^(?:RGOS|Rhare OS) · [^\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]{1,80}$/u.test(title)
   event.waitUntil(
-    self.registration.showNotification(named ? title : 'RGOS', {
-      body: typeof body === 'string' && bodies.has(body) ? body : 'Open RGOS to check your tasks.',
-      tag: typeof tag === 'string' && /^[a-f0-9-]{36}$/.test(tag) ? 'rgos:' + tag : undefined,
+    self.registration.showNotification(named ? title : brand, {
+      body: allowed ? body : 'Open ' + brand + ' to check your tasks.',
+      tag: tagged ? 'rgos:' + tag : undefined,
       icon: '/icon-192.png',
       badge: '/badge-72.png',
       data: {

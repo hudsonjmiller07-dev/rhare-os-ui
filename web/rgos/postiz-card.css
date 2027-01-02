@@ -1,0 +1,43 @@
+.postiz-card {
+  display: grid;
+  gap: 10px;
+  width: min(400px, 100%);
+  margin: 10px 0 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.postiz-card article {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.postiz-card article + article {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.postiz-card header,
+.postiz-card footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.postiz-card p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.postiz-card time,
+.postiz-card small,
+.postiz-card header span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.postiz-card .pill {
+  min-height: 44px;
+}

@@ -1,3 +1,4 @@
+import { useSavedPage, usePagePosition } from './brand/device-place'
 import {
   useEffect,
   useLayoutEffect,
@@ -192,7 +193,8 @@ function collect(state: Snapshot, thread: Thread) {
     if (run.importedNote || run.threadId !== thread.id || run.status === 'working' || run.status === 'paused')
       continue
     const message = requests.get(run.id)
-    if (message) past.push({ run, label: summarize(message.text) })
+    // A message taken mid-turn belongs to that task.
+    if (message && !message.steer) past.push({ run, label: summarize(message.text) })
   }
   past.reverse().sort((a, b) => b.run.createdAt - a.run.createdAt)
   return {
@@ -477,7 +479,10 @@ export default function Details({
     return rail ? clamp(innerWidth - rail.offsetWidth - 580) : 480
   })
   const visibleWidth = Math.min(width, maximum)
-  const [tab, choose] = useState<Tab>(() => lastTab(initialTab, phone))
+  const saved = useSavedPage('details')
+  const [tab, choose] = useState<Tab>(() =>
+    saved === 'Activity' || saved === 'Library' || saved === 'Overview' || (saved === 'Members' && thread.group)
+      ? saved : lastTab(initialTab, phone))
   const [suggest, hideSuggested] = useState(() => __BRANDED__ && !readHidden())
   const [limit, show] = useState(12)
   const [fileLimit, showFiles] = useState(4)
@@ -602,6 +607,7 @@ export default function Details({
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = 0
   }, [tab])
+  usePagePosition('details', tab, '#dt-view')
   // On a phone the editor slides up over this page, and closing it returns here.
   function change(fn: () => void) {
     if (__BRANDED__ && phone) fn()

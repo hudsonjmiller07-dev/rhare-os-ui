@@ -1,5 +1,6 @@
+import { useSavedPage, usePagePosition } from './device-place'
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { ChevronRight, CreditCard, FileText, Globe, Library, Lock, Monitor, Pencil, Sparkles, StickyNote, Terminal, UserRound, X } from 'lucide-react'
+import { ChevronRight, CreditCard, FileText, Globe, Key, Library, Lock, Monitor, Pencil, Sparkles, StickyNote, Terminal, UserRound, X } from 'lucide-react'
 import { names, request, type Action, type Bot, type Snapshot, type Thread } from '../client'
 import type { Destination } from '../connections'
 import type { HostStatus } from '../bot-computer'
@@ -141,7 +142,9 @@ function Rows({ items, empty }: { items: ReactNode[]; empty: string }) {
 }
 
 export default function BotPage({ bot, thread, state, action, covered, close, edit, connect, vault, vaultSettings, importMemory, jump }: BotPageProps) {
-  const [tab, choose] = useState<(typeof tabs)[number]>('Settings')
+  const saved = useSavedPage('bot')
+  const [tab, choose] = useState<(typeof tabs)[number]>(saved === 'Knowledge' ? saved : 'Settings')
+  usePagePosition('bot', tab, '.bpg-scroll')
   const [tool, open] = useState<Tool>()
   const [leaving, leave] = useState(false)
   const [phone, resize] = useState(() => matchMedia(small).matches)
@@ -200,13 +203,24 @@ export default function BotPage({ bot, thread, state, action, covered, close, ed
       const path = '/api/integrations'
       const setup = await request<{ configured: boolean; csrf?: string }>(path, undefined, undefined, signal)
       if (!setup.configured) return []
-      const { items } = await request<{ items: App[] }>(
-        path,
-        { action: 'list', search: '', connected: true },
-        setup.csrf ?? state.csrf,
-        signal,
-      )
-      return items.filter((item) => item.status === 'connected')
+      // The directory pages large projects. Keep one tile per app even if
+      // multiple connected accounts appear on different pages.
+      const apps = new Map<string, App>()
+      const seen = new Set<string>()
+      let cursor: string | null = null
+      do {
+        const page: { items: App[]; nextCursor?: string | null } = await request(
+          path,
+          { action: 'list', search: '', connected: true, ...(cursor && { cursor }) },
+          setup.csrf ?? state.csrf,
+          signal,
+        )
+        for (const item of page.items) if (item.status === 'connected') apps.set(item.slug, item)
+        cursor = page.nextCursor ?? null
+        if (!cursor || seen.has(cursor)) break
+        seen.add(cursor)
+      } while (!signal.aborted)
+      return [...apps.values()]
     },
     paused,
     state.csrf,
@@ -239,7 +253,7 @@ export default function BotPage({ bot, thread, state, action, covered, close, ed
     )),
   ]
   const entries = (secrets.value ?? []).map((entry) => {
-    const [kind, Icon] = kinds[entry.kind] ?? ['Vault item', Lock]
+    const [kind, Icon] = kinds[entry.kind] ?? ['Vault item', Key]
     return <Item key={entry.id} icon={<Icon size={17} />} title={entry.label} note={kind} click={vault} />
   })
   const library = catalog(state.skills)
@@ -336,7 +350,7 @@ export default function BotPage({ bot, thread, state, action, covered, close, ed
                       <>
                         Shared by all your Bots. Manage items in{' '}
                         <button type="button" onClick={vaultSettings}>
-                          Settings › Vault
+                          <Key size={13} aria-hidden="true" style={{ display: 'inline' }} /> Settings › Vault
                         </button>
                       </>
                     }

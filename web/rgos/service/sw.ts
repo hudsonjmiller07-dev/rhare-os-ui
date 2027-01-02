@@ -1,4 +1,5 @@
-// RGOS owns push presentation and tap routing. The offline shell, updates
-// and API exclusions stay with the shared worker.
+// Register explicit reloads before the shared worker's precached navigation
+// routes. Ordinary launches still open immediately from the offline shell.
 import './task-click'
+import './reload-route'
 import '../../src/sw'

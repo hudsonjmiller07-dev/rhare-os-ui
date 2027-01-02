@@ -1,11 +1,14 @@
 import { useRef } from 'react'
 import { Activity, ArrowUpRight, ChevronRight, Clock3, ListChecks, Pause, Square } from 'lucide-react'
 import type { Snapshot, Thread } from './client'
+import { isBackgroundRun } from './background'
 import { Avatar } from './marks'
 import { progressCopy } from './progress'
 import { Panel } from './panels'
 import { taskLabels, type CurrentTask, type Group } from './task-index'
 import './current-tasks.css'
+
+declare const __BRANDED__: boolean
 
 type Props = {
   inline: boolean
@@ -45,13 +48,20 @@ export function CurrentTasks({
   const working = pending.filter((task) => !task.run.queued)
   const queued = pending.filter((task) => task.run.queued)
   const total = paused.length + pending.length
-  if (!total && !open) return null
+  if (!open && (__BRANDED__ || !total || inline)) return null
   const tasks = [...paused, ...pending]
   const labels = open ? taskLabels(tasks, thread.id, state.threads) : undefined
+  // Background jobs remain available in the full list, without announcing
+  // themselves or creating a Stop button beside the plain composer.
+  const foreground = (task: CurrentTask) => !isBackgroundRun(task.run)
+  const waiting = paused.filter(foreground).length
+  const active = working.filter(foreground).length
+  const later = queued.filter(foreground).length
+  const count = waiting + active + later
   const description = [
-    paused.length && paused.length + ' paused',
-    working.length && working.length + ' in progress',
-    queued.length && queued.length + ' queued',
+    waiting && waiting + ' paused',
+    active && active + ' in progress',
+    later && later + ' queued',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -71,7 +81,8 @@ export function CurrentTasks({
     const { text, number } = labels!.get(run.id)!
     const label = number ? text + ' · #' + number : text
     const bot = state.bots.find((item) => item.id === marker?.botId)
-    const anchor = marker ?? request
+    const target = marker ?? request
+    const anchor = target && state.messages.find((m) => m.id === target.id)
     const go = marker?.status === 'paused' ? 'Show paused message' : 'Show message'
     const time = clock.format(run.createdAt)
     const routes = run.visual ? [run.imageProvider ?? ('chatgpt' as const)] : bot?.order
@@ -85,7 +96,7 @@ export function CurrentTasks({
           : marker?.progress
             ? progressCopy(marker.progress)
             : !marker && run.status === 'working' && !run.queued
-              ? 'Waiting for other bots'
+              ? (isBackgroundRun(run) ? 'Running in background' : 'Waiting for other bots')
               : (bot?.name ?? thread.title)
     return (
       <div key={run.id} className="ct-row">
@@ -149,7 +160,7 @@ export function CurrentTasks({
 
   return (
     <>
-      {!!total && !inline && (
+      {!__BRANDED__ && !!count && !inline && (
         <div className="ct-controls">
           <button
             type="button"
@@ -163,11 +174,11 @@ export function CurrentTasks({
           >
             <ListChecks size={16} />
             Current tasks
-            <b>{total}</b>
-            {!!paused.length && <span>{paused.length} paused</span>}
+            <b>{count}</b>
+            {!!waiting && <span>{waiting} paused</span>}
             <ChevronRight size={14} />
           </button>
-          {single && (
+          {single && foreground(single) && (
             <button
               type="button"
               className="pill stop-task"

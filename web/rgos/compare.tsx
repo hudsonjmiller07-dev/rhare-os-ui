@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { Check, ChevronDown, Columns2, Copy, FilePenLine, MessageCircle, X } from 'lucide-react'
-import { names, type Comparison, type Snapshot, type Message, type Model, type Run } from './client'
+import { defaultName, modelName, names, type Comparison, type Snapshot, type Message, type Model, type Run } from './client'
 import { ProviderLogo } from './marks'
 import { Panel } from './panels'
 import { Answer } from './answer'
 import './compare.css'
 
+declare const __BRANDED__: boolean
+
 export function CompareSetup({
   name,
   allowed,
   selected,
+  initial,
   providers,
   close,
   discard,
@@ -19,6 +22,7 @@ export function CompareSetup({
   name: string
   allowed: Model[]
   selected?: Comparison
+  initial?: Comparison['variants']
   providers: Snapshot['providers']
   close: () => void
   discard: () => void
@@ -30,13 +34,17 @@ export function CompareSetup({
       [...allowed]
         .sort(
           (a, b) =>
+            Number(!!initial?.[b]) - Number(!!initial?.[a]) ||
             Number(providers[b].ready && !providers[b].quotaHold) -
             Number(providers[a].ready && !providers[a].quotaHold),
         )
         .slice(0, 2),
   )
+  const [variants, setVariants] = useState<NonNullable<Comparison['variants']>>(selected?.variants ?? initial ?? {})
   const [writer, setWriter] = useState(selected?.writer)
   const choices = ids.filter((id) => allowed.includes(id))
+  const picked = Object.fromEntries(choices.filter((id) => variants[id]).map((id) => [id, variants[id]]))
+  const stale = choices.some((id) => variants[id] ? !providers[id].variants?.includes(variants[id]!) : providers[id].defaultBlocked)
   const final = writer && choices.includes(writer) ? writer : undefined
   if (allowed.length < 2)
     return (
@@ -85,6 +93,18 @@ export function CompareSetup({
             </label>
           ))}
         </div>
+        {__BRANDED__ && choices.map((id) => (providers[id].variants?.length || variants[id]) ? (
+          <label key={id} className="cmp-writer">
+            {names[id]}
+            <select value={variants[id] ?? ''} onChange={(event) => setVariants({ ...variants, [id]: event.target.value })}>
+              <option value="" disabled={providers[id].defaultBlocked}>{defaultName(id, providers[id], 'Plan default')}</option>
+              {variants[id] && !providers[id].variants?.includes(variants[id]!) && (
+                <option disabled value={variants[id]}>Unavailable</option>
+              )}
+              {providers[id].variants?.map((v) => <option key={v} value={v}>{modelName(id, v, providers[id])}</option>)}
+            </select>
+          </label>
+        ) : null)}
         <label className="cmp-writer">
           Combine the answers
           <select
@@ -95,7 +115,7 @@ export function CompareSetup({
             <option value="">Keep answers separate</option>
             {choices.map((id) => (
               <option key={id} value={id}>
-                {names[id]} writes a synthesis
+                {modelName(id, variants[id] || providers[id].defaultVariant, providers[id])} writes a synthesis
               </option>
             ))}
           </select>
@@ -119,8 +139,8 @@ export function CompareSetup({
         <div className="rp-submit">
           <button
             type="button"
-            disabled={choices.length < 2}
-            onClick={() => apply({ models: choices, writer: final })}
+            disabled={choices.length < 2 || stale}
+            onClick={() => apply({ models: choices, writer: final, variants: Object.keys(picked).length ? picked : undefined })}
           >
             <Columns2 size={17} />{' '}
             {choices.length < 2
@@ -152,7 +172,7 @@ export function CompareDraft({
         ))}
         <span>
           Compare {value.models.length}
-          {value.writer && ' · ' + names[value.writer] + ' synthesizes'}
+          {value.writer && ' · ' + modelName(value.writer, value.variants?.[value.writer]) + ' synthesizes'}
         </span>
         <ChevronDown size={14} />
       </button>
@@ -188,7 +208,7 @@ export function CompareAnswers({
   const hasFinal = !!plan.writer && !!plan.final
   if (plan.writer && plan.final) entries.push({ id: plan.final, model: plan.writer })
   const label = (index: number) =>
-    (index === plan.models.length ? 'Synthesis · ' : '') + names[entries[index].model]
+    (index === plan.models.length ? 'Synthesis · ' : '') + modelName(entries[index].model, messages.get(entries[index].id)?.variant)
   return (
     <Dialog.Root
       open
@@ -258,7 +278,7 @@ export function CompareAnswers({
                   >
                     <div className="cmp-header">
                       <ProviderLogo id={model} size={19} />
-                      <strong>{names[model]}</strong>
+                      <strong>{modelName(model, item?.variant)}</strong>
                       <small>
                         {i === plan.models.length ? 'Synthesis' : states[item?.status ?? 'working']}
                       </small>

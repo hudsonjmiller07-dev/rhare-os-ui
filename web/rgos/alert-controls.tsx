@@ -197,13 +197,14 @@ export function AlertControls({ state, working }: { state: Snapshot; working?: b
       }
     }
     void load()
-    if (local) window.addEventListener('storage', load)
+    const change = local ? 'storage' : 'rgos:push-restored'
+    window.addEventListener(change, load)
     return () => {
       open = false
-      window.removeEventListener('storage', load)
+      window.removeEventListener(change, load)
     }
   }, [state.csrf, local, attempt])
-  async function save(patch: Partial<Pick<AlertChoices, 'names' | 'muted'>>) {
+  async function save(patch: Partial<Pick<AlertChoices, 'names' | 'muted' | 'previews'>>) {
     if (!prefs || !current || busy) return
     const next = { ...prefs, ...patch }
     if (next.muted.length > 256) {
@@ -247,7 +248,7 @@ export function AlertControls({ state, working }: { state: Snapshot; working?: b
             <span className="rp-grow">
               Show chat names{' '}
               <span className="rp-detail">
-                Show bot and group names on this device’s lock screen. Message text stays private.
+                Show bot and group names on this device’s lock screen.
               </span>
             </span>
             <Switch
@@ -255,6 +256,20 @@ export function AlertControls({ state, working }: { state: Snapshot; working?: b
               value={prefs.names}
               disabled={busy || working}
               change={() => void save({ names: !prefs.names })}
+            />
+          </div>
+          <div className="rp-row">
+            <span className="rp-grow">
+              Show the message in notifications
+              <span className="rp-detail">
+                Show the start of a reply or a short approval request on this device’s lock screen.
+              </span>
+            </span>
+            <Switch
+              label="Show the message in notifications"
+              value={prefs.previews === true}
+              disabled={busy || working}
+              change={() => void save({ previews: !prefs.previews })}
             />
           </div>
           {state.threads.length > 0 && (

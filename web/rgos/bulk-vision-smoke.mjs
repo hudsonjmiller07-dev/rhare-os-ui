@@ -82,7 +82,8 @@ try {
       uploads.push(req.headers()['x-rgos-name'])
     if (target.pathname === '/api/action') {
       const p = req.postDataJSON()
-      posts.push(p)
+      // Opening a chat also reports what was read. Only requests count here.
+      if (p.type !== 'readReplies') posts.push(p)
       if (p.vision && posts.length === 1) {
         // Commit the first request, then lose the acknowledgement.
         const response = await route.fetch()

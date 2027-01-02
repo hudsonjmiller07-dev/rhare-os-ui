@@ -1,0 +1,128 @@
+/* Standalone phone launch. Match the usual drawer, speech bubbles and
+   safe areas before importing the full chat styles. No interactive controls. */
+#opening {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background: #161616;
+  color: #f4f4f4;
+  font: 17px/24px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --fill: #333;
+  --sub: #aaa;
+  --edge: #262626;
+  --answer: linear-gradient(#232323, #1a1a1a);
+  --drawer-bg: #0e0e0e;
+}
+html[data-theme=light] #opening {
+  background: white;
+  color: #161616;
+  --fill: #f1f1f1;
+  --sub: #676767;
+  --edge: #e0e0e0;
+  --answer: linear-gradient(#f1f1f1, #ececec);
+  --drawer-bg: #f2f2f2;
+}
+#opening * { box-sizing: border-box; }
+#opening .open-placeholder {
+  margin: 16px 20px;
+  width: 120px;
+  height: 22px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+#opening .open-list { overflow: hidden; padding: 8px 12px; }
+#opening.open-drawer { width: min(79.6vw, 360px); background: var(--drawer-bg); }
+#opening .open-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 12px 0 8px;
+}
+#opening .open-face {
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 50%;
+  background: var(--fill);
+}
+#opening .open-face, #opening svg { width: 32px; height: 32px; flex: none; }
+#opening strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+#opening .open-section { color: var(--sub); font-size: 15px; padding: 8px; }
+#opening .open-title { min-height: 66px; }
+#opening .open-head {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 65%;
+  z-index: 1;
+}
+#opening .open-head :is(svg, .open-face) { width: 60px; height: 60px; }
+#opening .open-head strong {
+  max-width: 100%;
+  margin-top: -8px;
+  padding: 8px 14px;
+  font-weight: 500;
+  border-radius: 19px;
+  background: var(--fill);
+}
+#opening .open-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 0 16px;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  mask-image: linear-gradient(transparent, #000 120px);
+}
+#opening .open-mine, #opening .open-answer {
+  align-self: flex-start;
+  max-width: 82%;
+  padding: 11px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  background: var(--answer);
+}
+#opening .open-mine {
+  align-self: flex-end;
+  color: white;
+  background: #3e3e3e;
+  border-color: transparent;
+}
+@supports (color: oklch(from red l c h)) {
+  #opening .open-mine { background: oklch(from var(--open-sender, #3e3e3e) clamp(0.445, l, 0.54) c h); }
+}
+#opening .open-compose { margin: 16px 24px 14px; height: 50px; border-radius: 30px; background: var(--fill); }
+#opening.loaded::after {
+  content: 'Updating…';
+  position: absolute;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 36px;
+  color: var(--sub);
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 13px;
+  opacity: 0;
+  animation: opening-wait 150ms 1s forwards;
+}
+@keyframes opening-wait { to { opacity: 1; } }
+.open-retry { position: fixed; inset: 0; margin: auto; width: fit-content; height: fit-content; padding: 12px 18px; border-radius: 22px; }

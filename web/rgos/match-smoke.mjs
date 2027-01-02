@@ -42,11 +42,11 @@ const sizes = {
 // '|' is a line between groups, '!' a red item, '?' an item that may be missing.
 const reactions = ['👍', '❤️', '🎉', '👎', '😂', /add|more|react/i]
 const wanted = {
-  profile: [/^Usage ?82% used$/, '|', 'Settings', 'More', '|', 'Sign out'],
-  profileLocal: [/^Usage ?82% used$/, '|', 'Settings', 'More'],
+  profile: ['Usage 69% 12%', '|', 'Settings', 'More', '|', 'Sign out'],
+  profileLocal: ['Usage 69% 12%', '|', 'Settings', 'More'],
   profileMore: ['Changelog', '|', 'Help center', 'Keyboard shortcuts', 'About'],
-  chat: ['Pin', 'Move to new section', 'Mark as unread', 'New window', '|', 'Copy conversation ID', '|', 'Hide from sidebar', '!Delete'],
-  chatWithSections: ['Pin', 'Move to section', 'Move to new section', 'Mark as unread', 'New window', '|', 'Copy conversation ID', '|', 'Hide from sidebar', '!Delete'],
+  chat: ['Pin', 'Make main bot', 'Move to new section', 'Mark as unread', 'New window', '|', 'Copy conversation ID', '|', 'Hide from sidebar', '!Delete'],
+  chatWithSections: ['Pin', 'Make main bot', 'Move to section', 'Move to new section', 'Mark as unread', 'New window', '|', 'Copy conversation ID', '|', 'Hide from sidebar', '!Delete'],
   chatPinned: ['Unpin', 'Mark as unread', 'New window', '|', 'Copy conversation ID', '|', 'Hide from sidebar', '!Delete'],
   // Delete belongs here once the server can delete a group.
   chatGroup: ['Pin', 'Move to new section', 'Mark as unread', 'New window', '|', 'Copy conversation ID', '|', 'Hide from sidebar', '?!Delete'],
@@ -58,11 +58,11 @@ const wanted = {
   plus: ['Attach files', 'Point in chat', 'Teach a task', '|', '?Add to Vault', '?|', 'Model · Auto'],
   plusPhone: ['Photo or video', 'Take photo', 'Choose file', '|', 'Point in chat', 'Teach a task', '?Add to Vault', 'Model · Auto'],
   plusGroup: ['Attach files', 'Point in chat', 'Teach a task', '|', '?Add to Vault', '?|', '?Reply to · Group', 'Model · Auto'],
-  holdChat: ['Mark unread', 'Pin', 'New section', 'Share as template...', 'Rename', '!Hide', 'More'],
+  holdChat: ['Mark unread', 'Pin', 'Make main bot', 'New section', 'Share as template...', 'Rename', '!Hide', 'More'],
   holdGroup: ['Mark unread', 'Pin', 'New section', 'Rename', '!Hide', 'More'],
   holdPinned: ['Mark unread', 'Unpin', '?New section', 'Share as template...', 'Rename', '!Hide', 'More'],
-  holdUnread: ['Mark read', 'Pin', 'New section', 'Share as template...', 'Rename', '!Hide', 'More'],
-  holdWithSections: ['Mark unread', 'Pin', 'Move to', 'Share as template...', 'Rename', '!Hide', 'More'],
+  holdUnread: ['Mark read', 'Pin', 'Make main bot', 'New section', 'Share as template...', 'Rename', '!Hide', 'More'],
+  holdWithSections: ['Mark unread', 'Pin', 'Make main bot', 'Move to', 'Share as template...', 'Rename', '!Hide', 'More'],
   holdChatMore: ['More', '|', 'Copy ID', '!Delete'],
   holdGroupMore: ['More', '|', 'Copy ID', '?!Delete'],
   holdReactions: ['👍', '👎', '❤️', '😂', '🎉', '😮', /add|more|react/i],
@@ -77,7 +77,7 @@ const shortcuts = {
   right: ['Navigation', 'Previous / next Bot', 'Back / forward', 'Panels', 'Details', 'Skills', 'Connect apps', 'Window'],
 }
 const phoneSettings = [
-  'Sam Taylor', 'Signed in', 'Usage', /^82 ?%/,
+  'Sam Taylor', 'Signed in', 'Usage', '69%', '12%',
   'General', 'Notifications', 'Appearance', 'Input', 'Drafts',
   'Apps', 'Connect apps', 'Search plugins', 'Connections',
   'Bot', 'Permissions', '?Time zone', 'Manage devices', 'Import memory', 'Vault', /^Logins, cards and contact info your bots can use/, 'Bots and groups',
@@ -127,7 +127,7 @@ function open(directory) {
           installUrl: 'https://example.invalid/',
         })),
       }),
-      usage: async () => ({ checkedAt: Date.now(), windows: [{ label: '5 hours', usedPercent: 82, windowMinutes: 300 }] }),
+      usage: async (id) => ({ checkedAt: Date.now(), windows: [{ label: '5 hours', usedPercent: id === 'claude' ? 12 : 69, windowMinutes: 300 }] }),
     },
     subscribe: (listener) => (listeners.add(listener), () => listeners.delete(listener)),
   }
@@ -153,6 +153,13 @@ async function plant() {
       await app.runtime.action({ type: 'send', threadId: ids[name].threadId, text: 'Question ' + i + ' about the spring plan', requestId: crypto.randomUUID() })
       await settle(app.runtime)
     }
+  // These menus are for conversations the owner already read. New replies now
+  // start unread, and an unread chat offers Mark as read instead.
+  const { messages } = await app.runtime.snapshot()
+  for (const { threadId } of Object.values(ids)) {
+    const receipts = messages.filter((m) => m.threadId === threadId && m.unreadReceipt).map((m) => m.unreadReceipt)
+    if (receipts.length) await app.runtime.action({ type: 'readReplies', threadId, receipts })
+  }
   await app.runtime.action({
     type: 'saveRoutine', threadId: ids.Atlas.threadId, title: 'Morning calendar', prompt: 'Check the calendar.', frequency: 'weekdays',
     time: '10:00', timezone: 'UTC', models: PROVIDERS, confirmed: true, requestId: crypto.randomUUID(),
@@ -365,6 +372,7 @@ async function visit(check, size) {
       const state = await response.json()
       if (!check.local) Object.assign(state, { remote: true, sessionControls: true })
       state.approvalRules ??= []
+      if (check.withoutUsage) delete state.planUsage
       if (!check.ownName) state.owner = { name: 'Sam Taylor', photo: '/made-up/owner.svg' }
       await route.fulfill({ response, json: state })
     } catch {
@@ -382,6 +390,7 @@ async function visit(check, size) {
     : []
   await context.addInitScript(
     ({ places, sections, unread }) => {
+      if (location.protocol === 'about:') return
       if (localStorage.getItem('match.ready')) return
       localStorage.setItem('match.ready', '1')
       localStorage.setItem('rgos.roster.v1', JSON.stringify(places))
@@ -420,7 +429,7 @@ function tools({ page, size, origin, wrong, name: title }) {
   const list = page.getByRole('navigation', exact('Chat list'))
   const log = page.getByRole('log', exact('Messages'))
   const field = page.getByRole('textbox', exact('Message'))
-  const row = (name) => list.getByRole('button', exact(name))
+  const row = (name) => list.getByRole('button', exact(name === 'Milo' ? 'Milo, main bot' : name))
   const dialog = (name) => page.getByRole('dialog', { name }).first()
   const press = (target) => (phone ? target.tap() : target.click())
   const yes = (ok, text) => ok || wrong.push(text)
@@ -627,6 +636,8 @@ function tools({ page, size, origin, wrong, name: title }) {
       yes(false, what + ' cannot be reached: ' + error.message.replace(/\x1b\[\d+m/g, '').split('\n')[0])
       await shoot(what)
     }
+    // A plain reload would reopen the page just left.
+    await page.goto('about:blank')
     await page.goto(origin + '/n/' + bots.Atlas.threadId)
     await expect(field).toBeVisible()
     await still()
@@ -648,7 +659,8 @@ check('A', 'bottom of the sidebar', 'mac', async (t) => {
   const side = await t.box(t.aside)
   const { height } = t.page.viewportSize()
   const foot = (await t.controls(t.aside)).filter((button) => button.y > height - 80)
-  t.equal('Buttons at the bottom', foot.map((button) => (/apps/i.test(button.name) ? 'apps' : /profile|^You|Sam/i.test(button.name) ? 'profile' : button.name)), ['profile', 'apps'])
+  const controls = foot.filter((button) => /apps|profile| plan: /i.test(button.name)).sort((a, b) => a.x - b.x)
+  t.equal('Buttons at the bottom', controls.map((button) => (/apps/i.test(button.name) ? 'apps' : /profile/i.test(button.name) ? 'profile' : button.name.split(' ')[0])), ['profile', 'apps', 'ChatGPT', 'Claude'])
   const button = t.profile()
   const [name] = (await t.words(button)).filter((word) => /^\p{L}/u.test(word.text))
   t.equal('Name beside the photo', name?.text, 'Sam T')
@@ -658,7 +670,7 @@ check('A', 'bottom of the sidebar', 'mac', async (t) => {
   if (await photo.count()) {
     const face = await t.box(photo)
     t.near('Photo width', face.width, 36)
-    t.near('Photo left', face.x - side.x, 20)
+    t.near('Photo left', face.x - side.x, 12)
     t.near('Space under the photo', height - face.bottom, 16)
   }
   const apps = foot.find((entry) => /apps/i.test(entry.name))
@@ -703,7 +715,8 @@ check('A', 'collapse button at the top', 'mac', async (t) => {
 check('A', 'profile menu', 'mac', async (t) => {
   const menu = await t.menu('Profile menu', t.openProfileMenu, wanted.profile)
   t.about('Width', menu.box.width, 230)
-  t.near('Left', menu.box.x, 16)
+  // Follows the photo, which sits at 12 beside the usage rings.
+  t.near('Left', menu.box.x, 8)
   t.rows('Profile menu', menu, 34)
   const face = await t.box(t.profile())
   t.yes(menu.box.bottom <= face.y + 2 && menu.box.bottom > face.y - 12, 'It should end just above the profile: ' + Math.round(menu.box.bottom) + ' against ' + Math.round(face.y))
@@ -834,15 +847,15 @@ check('A', 'compact sidebar', 'mac', async (t) => {
   t.about('Width', side.width, 88)
   const buttons = await t.controls(t.aside)
   const { height } = t.page.viewportSize()
-  const chats = buttons.filter((button) => ['Milo', 'Atlas', 'Nova', 'Juniper', 'Studio', 'Echo'].includes(button.name)).sort((a, b) => a.y - b.y)
-  t.equal('First chat', chats[0]?.name, 'Milo')
+  const chats = buttons.filter((button) => ['Milo, main bot', 'Atlas', 'Nova', 'Juniper', 'Studio', 'Echo'].includes(button.name)).sort((a, b) => a.y - b.y)
+  t.equal('First chat', chats[0]?.name, 'Milo, main bot')
   const loose = chats.slice(1)
   for (const [i, chat] of loose.entries()) if (i) t.about('Distance to ' + chat.name, chat.y + chat.height / 2 - loose[i - 1].y - loose[i - 1].height / 2, 58)
   const kind = (name) => (/compact|sidebar/i.test(name) ? 'toggle' : /new/i.test(name) ? 'plus' : /search/i.test(name) ? 'search' : /apps/i.test(name) ? 'apps' : /profile|^You|Sam/i.test(name) ? 'photo' : name)
-  const column = buttons.filter((button) => button.y > height - 300 && !chats.includes(button) && !/chat actions/i.test(button.name)).sort((a, b) => a.y - b.y)
-  t.equal('Bottom column', column.map((button) => kind(button.name)), ['toggle', 'plus', 'search', 'apps', 'photo'])
-  for (const [i, button] of column.slice(0, 4).entries()) if (i) t.about('Distance to ' + kind(button.name), button.y + button.height / 2 - column[i - 1].y - column[i - 1].height / 2, 40)
-  const icons = await t.aside.evaluate((el, low) => [...el.querySelectorAll('button')].filter((button) => window.match.shown(button) && button.getBoundingClientRect().y > low)
+  const column = buttons.filter((button) => button.y > height - 300 && !chats.includes(button) && !/chat actions| plan: /i.test(button.name)).sort((a, b) => a.y - b.y)
+  t.equal('Bottom column', column.map((button) => kind(button.name)), ['toggle', 'plus', 'search', 'photo', 'apps'])
+  for (const [i, button] of column.slice(0, 3).entries()) if (i) t.about('Distance to ' + kind(button.name), button.y + button.height / 2 - column[i - 1].y - column[i - 1].height / 2, 40)
+  const icons = await t.aside.evaluate((el, low) => [...el.querySelectorAll('button')].filter((button) => window.match.shown(button) && !button.matches('.ur-plan, .sb-profile, .up-icon') && button.getBoundingClientRect().y > low)
     .map((button) => ({
       name: button.getAttribute('aria-label'),
       // The drawing itself, without the empty edge around it.
@@ -918,10 +931,11 @@ async function composer(t) {
   return (await t.controls(t.main)).filter((button) => Math.abs(button.y + button.height / 2 - area.y - area.height / 2) < 30 && button.onTop)
 }
 check('C', 'message box and plus menu', 'mac', async (t) => {
-  const kind = (name) => (/^(more actions|add)/i.test(name) ? 'plus' : /dictat|mic/i.test(name) ? 'mic' : /call|voice/i.test(name) ? 'voice' : /^send/i.test(name) ? 'send' : name)
-  t.equal('Buttons in the message box', (await composer(t)).map((button) => kind(button.name)), ['plus', 'mic', 'voice'])
+  const kind = (name) => (/^(more actions|add)/i.test(name) ? 'plus' : /dictat|mic/i.test(name) ? 'mic' : /call|voice/i.test(name) ? 'voice' : /^send/i.test(name) ? 'send' : /^model/i.test(name) ? 'model' : name)
+  // The model beside the microphone is the owner's own wish, not in the reference.
+  t.equal('Buttons in the message box', (await composer(t)).map((button) => kind(button.name)), ['plus', 'model', 'mic', 'voice'])
   await t.field.fill('Hello')
-  t.equal('Buttons with text', (await composer(t)).map((button) => kind(button.name)), ['plus', 'mic', 'send'])
+  t.equal('Buttons with text', (await composer(t)).map((button) => kind(button.name)), ['plus', 'model', 'mic', 'send'])
   await t.field.fill('')
   const plus = t.main.getByRole('button', exact('More actions')).last()
   const button = await t.box(plus)
@@ -931,7 +945,7 @@ check('C', 'message box and plus menu', 'mac', async (t) => {
   t.yes(menu.box.bottom <= button.y + 2, 'The plus menu should open above the message box')
   t.yes(menu.parts.find((part) => part.name === 'Teach a task')?.redIcon, 'Teach a task should have a red dot in a ring')
   await t.item(/^Model/)
-  await expect.poll(async () => (await t.page.getByText('ChatGPT', { exact: true }).filter({ visible: true }).count()) > 0, { message: 'Choosing a model should show the models' }).toBe(true)
+  await expect(t.page.locator('.mc-tabs').getByRole('button', exact('ChatGPT'))).toBeVisible()
 })
 check('C', 'plus menu of a group', 'mac', async (t) => {
   await t.openChat('Studio')
@@ -939,7 +953,7 @@ check('C', 'plus menu of a group', 'mac', async (t) => {
 })
 check('F', 'message box and plus menu on the phone', 'phone', async (t) => {
   await t.shoot('rest')
-  t.equal('Buttons in the message box', (await composer(t)).length, 3)
+  t.equal('Buttons in the message box', (await composer(t)).length, 4)
   const plus = t.main.getByRole('button', exact('More actions')).last()
   // The pressed button is a little smaller, so the place it gives is off by up to 1.
   await t.menu('Plus menu', () => plus.tap(), wanted.plusPhone, { room: 1 })
@@ -962,7 +976,7 @@ check('F', 'search and the bottom of the list on the phone', 'phone', async (t) 
   await t.aside.getByRole('button', exact('Search')).tap()
   await t.still()
   await t.shoot('search')
-})
+}, { withoutUsage: true })
 check('C', 'details panel', 'mac', async (t) => {
   t.equal('Dots at the top right of the chat', await t.main.getByRole('button', { name: /^Chat tools$/ }).filter({ visible: true }).count(), 0)
   const pill = t.main.getByRole('button', { name: /details/i }).first()
@@ -1191,6 +1205,7 @@ check('B', 'settings on the phone', 'phone', async (t) => {
 })
 check('B', 'every settings row opens', 'phone', async (t) => {
   for (const name of ['Usage', 'Appearance', 'Input', 'Drafts', 'Connect apps', 'Connections', 'Permissions', 'Manage devices', 'Import memory', 'Vault', 'Bots and groups', /^Bot[’']s computer$/, /^What[’']s new$/, 'Help Center', 'Launch checks']) {
+    await t.page.goto('about:blank')
     await t.page.goto(t.origin + '/n/' + bots.Atlas.threadId)
     await expect(t.field).toBeVisible()
     await t.still()
@@ -1235,6 +1250,8 @@ check('B', 'your own name', 'mac', async (t) => {
   if (await save.count()) await save.click()
   else await field.press('Enter')
   await t.page.waitForTimeout(800)
+  // A plain reload would reopen Settings, the page just left.
+  await t.page.goto('about:blank')
   await t.page.goto(t.origin + '/n/' + bots.Atlas.threadId)
   await expect(t.field).toBeVisible()
   await expect(t.aside.getByText('Robin V', { exact: true })).toBeVisible()

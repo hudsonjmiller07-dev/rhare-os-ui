@@ -252,10 +252,16 @@ async function tour(browser, name, directory) {
   }
   async function point(label) {
     step++
+    console.log(name, step, label)
     const changes = await page.evaluate(async () => {
       const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
       await document.fonts.ready
-      await Promise.all(document.getAnimations().filter(a => a.effect.getComputedTiming().endTime <= 1000 && a.playState === 'running').map(a => a.finished.catch(() => {})))
+      // Replaced animations can leave an old finished promise pending.
+      // Re-read live animations, preserving the layout and focus checks below.
+      const until = performance.now() + 1500
+      while (performance.now() < until && document.getAnimations().some(
+        a => a.playState === 'running' && a.effect?.getComputedTiming().endTime <= 1000,
+      )) await frame()
       await frame()
       // While following replies the transcript can grow as media loads.
       // Measure from the anchored edge, just as the reader sees it.

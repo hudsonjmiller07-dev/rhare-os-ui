@@ -1,0 +1,256 @@
+/* Phone: the recording screen in place of the message box. Sizes were measured
+   on the owner's picture of the old app, 402 points wide. Change them here. */
+.vmsg-bar {
+  --vmsg-side: 18px; /* screen edge to the buttons */
+  --vmsg-gap: 16px; /* between the three buttons */
+  --vmsg-height: 50px; /* the buttons, and the time bar */
+  --vmsg-rows: 20px; /* buttons to time bar */
+  --vmsg-above: 37px; /* words to buttons */
+  --vmsg-font: 24px;
+  --vmsg-line: 32px;
+  --vmsg-lines: 2;
+  --vmsg-pill: #373737;
+  --vmsg-rim: #ffffff1c;
+  --vmsg-ink: #fff;
+  --vmsg-settled: #c6c6c6;
+  --vmsg-dim: #a2a2a2;
+  --vmsg-send: #fff;
+  --vmsg-send-ink: #000;
+  --vmsg-accent: var(--vmsg-bot);
+}
+:root[data-theme='light'] .vmsg-bar {
+  --vmsg-pill: #e9e9eb;
+  --vmsg-rim: #0000000f;
+  --vmsg-ink: #16171a;
+  --vmsg-settled: #4c4d52;
+  --vmsg-dim: #66676c;
+  --vmsg-send: #16171a;
+  --vmsg-send-ink: #fff;
+}
+/* Every bot's color stays readable on the page behind it. */
+@supports (color: oklch(from red l c h)) {
+  .vmsg-bar {
+    --vmsg-accent: oklch(from var(--vmsg-bot) clamp(0.64, l, 0.95) c h);
+  }
+  :root[data-theme='light'] .vmsg-bar {
+    --vmsg-accent: oklch(from var(--vmsg-bot) clamp(0.35, l, 0.52) c h);
+  }
+}
+.vmsg-bar {
+  position: relative;
+  z-index: 2;
+  margin-inline: calc(var(--vmsg-side) - var(--gutter, 16px));
+  outline: none;
+  animation: vmsg-in 0.18s ease-out;
+}
+/* The chat fades away behind the words. */
+.vmsg-bar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -64px calc(-1 * var(--vmsg-side)) -40px;
+  background: linear-gradient(transparent, var(--bg) 84px);
+  backdrop-filter: blur(5px);
+  mask-image: linear-gradient(transparent, #000 64px);
+  pointer-events: none;
+}
+.vmsg-words {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: calc(var(--vmsg-line) * var(--vmsg-lines));
+  margin-bottom: var(--vmsg-above);
+  overflow: hidden;
+}
+.vmsg-words p {
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: var(--vmsg-font);
+  line-height: var(--vmsg-line);
+  font-weight: 450;
+  color: var(--vmsg-settled);
+}
+.vmsg-live {
+  color: var(--vmsg-accent);
+}
+/* The color fades toward the older words. */
+.vmsg-live[data-age='1'] {
+  color: color-mix(in oklab, var(--vmsg-accent) 82%, var(--vmsg-settled));
+}
+.vmsg-live[data-age='2'] {
+  color: color-mix(in oklab, var(--vmsg-accent) 62%, var(--vmsg-settled));
+}
+.vmsg-quiet {
+  color: var(--vmsg-dim);
+}
+.vmsg-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--vmsg-gap);
+  margin-bottom: var(--vmsg-rows);
+}
+.vmsg-buttons button,
+.vmsg-meter {
+  height: var(--vmsg-height);
+  border-radius: calc(var(--vmsg-height) / 2);
+  background: var(--vmsg-pill);
+  box-shadow: inset 0 0 0 1px var(--vmsg-rim);
+  color: var(--vmsg-ink);
+}
+.vmsg-buttons button {
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+}
+.vmsg-buttons button:focus-visible {
+  outline: 2px solid var(--vmsg-accent);
+  outline-offset: 2px;
+}
+.vmsg-buttons button:active {
+  opacity: 0.75;
+}
+.vmsg-buttons svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.2;
+}
+.vmsg-buttons .vmsg-send {
+  background: var(--vmsg-send);
+  color: var(--vmsg-send-ink);
+}
+.vmsg-meter {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 16px;
+}
+.vmsg-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.vmsg-meter .vmsg-time {
+  min-width: 36px;
+  font-size: 17px;
+  color: var(--vmsg-dim);
+}
+.vmsg-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  overflow: hidden;
+}
+.vmsg-track i {
+  flex: none;
+  width: 3px;
+  height: 5px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.vmsg-meter .vmsg-track {
+  height: 26px;
+  color: var(--vmsg-dim);
+}
+@keyframes vmsg-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Above whatever room the send area leaves. */
+.send-area:has(.vmsg-bar) {
+  padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
+}
+/* The message box stays, unseen, so the keyboard does not close. */
+.send-area:has(.vmsg-bar) > .composer {
+  position: absolute !important;
+  inset: auto 0 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.send-area:has(.vmsg-bar) > .composer > :not(textarea) {
+  visibility: hidden !important;
+}
+.send-area:has(.vmsg-bar) > :is(.send-extras, .jump, .jump-new) {
+  display: none;
+}
+/* A phone on its side has little room, and with a keyboard almost none. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .vmsg-bar {
+    --vmsg-height: 38px;
+    --vmsg-rows: 8px;
+    --vmsg-above: 8px;
+    --vmsg-font: 18px;
+    --vmsg-line: 24px;
+    --vmsg-lines: 1;
+  }
+  .send-area:has(.vmsg-bar) {
+    padding-bottom: 6px !important;
+  }
+}
+/* Why a recording ended, or what to do where speech can't become text. */
+@media (max-width: 699px) {
+  .vmsg-note {
+    flex-wrap: wrap;
+  }
+  .vmsg-note > span {
+    flex: 1 0 75%;
+  }
+  .vmsg-note > .pill {
+    flex: 1;
+    min-height: 44px;
+  }
+  .vmsg-note > .icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Mac: the microphone button becomes this while recording. */
+.vmsg-pill {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: #3a3a3c;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+  animation: vmsg-in 0.18s ease-out;
+}
+:root[data-theme='light'] .vmsg-pill {
+  background: #26272b;
+}
+.vmsg-pill:disabled {
+  opacity: 0.6;
+}
+.vmsg-pill .vmsg-time {
+  min-width: 25px;
+}
+.vmsg-pill .vmsg-track {
+  flex: none;
+  gap: 2px;
+  height: 18px;
+}
+.vmsg-pill .vmsg-track i {
+  height: 3px;
+  max-height: 16px;
+  opacity: 0.85;
+}
+/* The placeholder fades from the bot's name to Listening and back. */
+.composer[data-voice] textarea::placeholder {
+  animation: vmsg-in 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vmsg-bar,
+  .vmsg-pill,
+  .composer[data-voice] textarea::placeholder {
+    animation: none;
+  }
+}

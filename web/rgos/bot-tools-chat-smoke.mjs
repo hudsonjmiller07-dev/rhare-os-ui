@@ -350,8 +350,9 @@ check('steps: what it does now, then what it did', async (t) => {
     return 'Glaze is glass.'
   })
   await t.send('What is glaze?')
-  await expect(t.log).toContainText('Reading kiln.example')
-  await expect(t.log).toContainText('2 steps')
+  // The line beside the bot uses fixed words, never an address.
+  await expect(t.log).toContainText('Reading a web page')
+  await expect(t.log).not.toContainText('kiln.example')
   await t.picture('working')
   await expect(t.log).toContainText('Glaze is glass.')
   await t.log.getByText('3 steps', { exact: true }).click()

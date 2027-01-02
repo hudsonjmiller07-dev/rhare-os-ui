@@ -27,16 +27,20 @@
   opacity: 0;
   font-size: 16px;
 }
-:root .private-pages iframe {
+:root .private-pages :is(iframe, .private-page-body) {
   color-scheme: light;
   display: block;
   border: 0;
   width: 100%;
   height: 58dvh;
+  padding: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
   margin-top: 12px;
   border-radius: 16px;
   background: var(--surface);
 }
-:root[data-theme='dark'] .private-pages iframe {
+:root[data-theme='dark'] .private-pages :is(iframe, .private-page-body) {
   color-scheme: dark;
 }
+:root .private-pages .private-page-body { padding: 18px; }

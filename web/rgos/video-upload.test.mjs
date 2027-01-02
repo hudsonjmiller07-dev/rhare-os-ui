@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { uploadVideo, videoTransfer } from './video-upload.ts'
-import { fileIssue } from './attachment-limits.ts'
+import { fileIssue, largeVideo, savedInDraft } from './attachment-limits.ts'
 
 const MiB = 1024 ** 2
 const sample = (size = 500, name = 'phone.mov', type = 'video/quicktime') => ({
@@ -13,15 +13,17 @@ const copy = { name: 'phone.mp4', type: 'video/mp4', size: 1234, id: 'small' }
 const ok = body => Response.json(body)
 const send = file => uploadVideo(file, 'csrf', 'send', new AbortController().signal)
 
-test('reserve at most 25 MiB per saved video without raising file count or ordinary size budgets', () => {
-  assert.equal(fileIssue([sample()]), '')
-  assert.equal(fileIssue([sample(500, 'phone.MOV', '')]), '')
-  assert.match(fileIssue([sample(501)]), /500 MB/)
-  assert.match(fileIssue([sample(26, 'report.pdf', 'application/pdf')]), /25 MB/)
-  assert.match(fileIssue([sample(26, 'music.mp4', 'audio/mp4')]), /25 MB/)
-  assert.equal(fileIssue([sample(), ...Array(9).fill(sample(25))]), '')
-  assert.match(fileIssue([sample(), ...Array(10).fill(sample(25))]), /250 MB/)
+test('retain optimized phone clips alongside larger original files and the saved draft limits', () => {
+  assert.ok(largeVideo(sample()))
+  assert.ok(largeVideo(sample(500, 'phone.MOV', '')))
+  assert.ok(!largeVideo(sample(501)))
+  assert.ok(!largeVideo(sample(26, 'music.mp4', 'audio/mp4')))
+  assert.equal(fileIssue([sample(4096), sample(4096)]), '')
+  assert.match(fileIssue([sample(4097)]), /4 GB/)
+  assert.match(fileIssue([sample(4096), sample(4096), sample(1)]), /8 GB/)
   assert.match(fileIssue(Array(101).fill(sample(1))), /100 files/)
+  const files = [101, 100, 100, 51, 50].map(size => ({ file: sample(size) }))
+  assert.deepEqual(savedInDraft(files), [files[1], files[2], files[4]])
 })
 
 test('resume after losing a receipt, never send the same saved bytes twice', async t => {

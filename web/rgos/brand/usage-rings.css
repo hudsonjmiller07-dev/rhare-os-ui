@@ -1,0 +1,220 @@
+/* Keep the footer in normal flow below the independently scrolling,
+   faded list. The profile name gets the remaining space and ellipsizes. */
+:root .sb-foot:has(> .usage-rings) {
+  container: usage-footer / inline-size;
+  --ur-size: 36px;
+  --ur-gap: 4px;
+}
+:root .workspace.expanded .sb-foot:has(> .usage-rings) {
+  display: flex;
+  gap: var(--ur-gap);
+  padding-inline: 12px;
+}
+:root .workspace.expanded .sb-foot:has(> .usage-rings) > .sb-apps-icon {
+  margin-right: 0;
+}
+:root .workspace .roster .sb-foot:has(> .usage-rings) > :is(.sb-profile, .sb-round) {
+  height: var(--ur-size);
+}
+:root .workspace .roster .sb-foot:has(> .usage-rings) > .sb-round {
+  width: var(--ur-size);
+}
+:root .sb-foot:has(> .usage-rings) > .sb-profile {
+  gap: 5px;
+}
+:root .usage-rings {
+  display: flex;
+  flex: none;
+  gap: var(--ur-gap);
+}
+:root :is(.ur-plan, .ur-more) {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--ur-size);
+  height: var(--ur-size);
+  border-radius: 50%;
+}
+:root .ur-more {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 30%, transparent);
+}
+:root .ur-more:hover {
+  background: var(--hover);
+}
+/* Keep all readings live when only the two most-used plans fit. */
+@container usage-footer (width < 340px) {
+  :root .ur-plan[data-extra] { display: none; }
+}
+@container usage-footer (width >= 340px) {
+  :root .ur-more { display: none; }
+}
+@media (min-width: 700px) {
+  :root .workspace.expanded .sb-foot:has(> .usage-rings):is(:has(.up-icon), :has(.ur-plan ~ .ur-plan ~ .ur-plan)) {
+    --ur-size: clamp(28px, calc((var(--sb-width, 240px) - 112px) / 4), 36px);
+    --ur-gap: 3px;
+    padding-inline: 9px;
+  }
+  :root .workspace.expanded .sb-foot:has(.up-icon):has(.ur-plan ~ .ur-plan ~ .ur-plan) {
+    --ur-size: clamp(26px, calc((var(--sb-width, 240px) - 100px) / 5), 36px);
+  }
+  :root .expanded .sb-foot:has(> .usage-rings) .sb-profile :is(.owner-face, .owner-face img) {
+    width: var(--ur-size) !important;
+    height: var(--ur-size) !important;
+  }
+  :root .workspace:not(.expanded) .usage-rings {
+    flex-direction: column;
+  }
+  :root .workspace:not(.expanded) .sb-foot:has(> .usage-rings) {
+    max-height: calc(100% - 126px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  :root .workspace:not(.expanded) .sb-foot:has(> .usage-rings) > :is(.sb-apps-icon, .up-icon) {
+    margin-block: var(--ur-gap);
+  }
+}
+@media (max-width: 699px) {
+  :root .workspace.expanded .sb-foot:has(> .usage-rings) {
+    --ur-size: 44px;
+    --ur-gap: 2px;
+    padding-inline: 8px;
+  }
+  :root .workspace.expanded .sb-foot:has(.ur-plan ~ .ur-plan ~ .ur-plan):has(.up-icon) {
+    --ur-size: min(44px, calc((var(--drawer) - 84px) / 5));
+  }
+  :root .ur-plan .ur-rings {
+    width: 86%;
+    height: 86%;
+    inset: 7%;
+  }
+}
+:root .ur-rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+:root .ur-rings circle {
+  fill: none;
+  stroke-width: 2;
+}
+:root .ur-track {
+  stroke: color-mix(in srgb, var(--text) 15%, transparent);
+}
+:root .ur-fill {
+  stroke: color-mix(in srgb, var(--text) 84%, transparent);
+  stroke-linecap: round;
+}
+:root .ur-fill[data-full] {
+  stroke: var(--danger);
+}
+:root .ur-plan:is(:hover, [data-popup-open]) .ur-track {
+  stroke: color-mix(in srgb, var(--text) 26%, transparent);
+}
+/* Keep each logo and reading together as more plans join the row. */
+:root .ur-summary {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+  gap: 5px 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+}
+:root .ur-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow-wrap: normal;
+}
+:root .ur-mini {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+:root .sb-owner:has(.ur-entry:only-child) {
+  width: 258px;
+}
+:root .rg-phone-settings [data-tab='Usage'] .rp-grow {
+  flex: none;
+}
+:root .rg-phone-settings [data-tab='Usage'] .rp-value {
+  flex: 1;
+  min-width: 0;
+}
+:root .rg-phone-settings .ur-summary {
+  font-size: 14px;
+}
+:root .rg-phone-settings .ur-mini {
+  width: 26px;
+  height: 26px;
+}
+:root .ur-pos {
+  z-index: 60;
+}
+:root .ur-card {
+  width: 236px;
+  padding: 10px 12px 11px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 6px 20px #0003;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+:root .ur-card strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+:root .ur-card > div {
+  margin-top: 7px;
+}
+:root .ur-card p {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+:root .ur-card b {
+  flex: none;
+  font-weight: 500;
+}
+:root .ur-card b[data-full] {
+  color: var(--danger);
+}
+:root .ur-card small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 17px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .ur-fill {
+    transition: stroke-dasharray 0.3s ease;
+  }
+  :root .ur-plan:active {
+    transform: scale(0.96);
+  }
+  :root .ur-card {
+    transition: opacity 0.12s;
+  }
+  :root .ur-card:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+}

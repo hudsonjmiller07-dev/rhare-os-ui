@@ -1,25 +1,31 @@
-// Rhare OS updates itself. When the server has a new version, this window
-// loads it and reopens in the same place as soon as nothing would be lost.
+// An open copy waits for the owner to tap Update on any device. Long
+// sleeps and fresh launches catch up locally before the old UI appears.
 //
 // The version is the list of hashed files named by the page. It works the same
 // with a service worker (browser, phone) and without one (the Mac window).
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { applyUpdate, onUpdateReady, swRegistration } from '@/pwa/register'
 import type { Message } from '../client'
+import { savedInDraft } from '../attachment-limits'
 import type { DraftBook } from '../draft-book'
 import type { PageSession } from '../page-model'
+import { freeWorker, jamAfter, startHandover } from './handover'
+import { complete, published, reloadHere, runningCopy, selectRelease, status, type Version } from './release'
 
 const every = 3 * 60_000
 const quiet = 3_000 // since any tap, key or scroll
 const midSentence = 15_000 // since the last key while the composer has text
-const buttonAfter = 4_000 // so a prompt update never flashes the button
+const longSleep = 5 * 60_000
+const poll = 4_000 // small authenticated check, also repairs a missed stream event
 const pickerLimit = 10 * 60_000 // for a file picker that never reports back
 const pickerReturn = 20_000 // a chosen photo can still be on its way
 const drawLimit = 15_000 // for a preview that can't be drawn
 const switchLimit = 4_000 // Chrome can leave the new worker waiting for good
 const reloadLimit = 3_000 // and then a reload hanging, which a second one ends
+const reloadRetry = 5_000 // after a press, time for a slow network to answer
 const turnLimit = 10_000 // for another tab that is updating
 const triedKey = 'rgos.auto-update.tried.v1'
+const retryKey = 'rgos.auto-update.retry.v1'
 const placeKey = 'rgos.auto-update.place.v1'
 const dialogs = 'dialog[open],[role="dialog"],[role="alertdialog"],[role="menu"]:not([data-closed])'
 
@@ -44,11 +50,13 @@ const unfinished = 'The update didn’t finish. Try again.'
 const unreachable = 'Can’t reach the server. Try again.'
 
 // Held means the server stopped answering, so nothing reloads until it does.
-type Next = { key: string; since: number; step: 'ready' | 'switching' | 'switched' | 'failed'; held?: boolean }
+type Next = { key: string; step: 'ready' | 'switching' | 'switched' | 'failed'; held?: boolean }
 let next: Next | undefined
 let checking: Promise<boolean> | undefined
+let selected: string | undefined
 let asked = 0 // when the owner pressed the button
 let running: Version | undefined
+let freshNavigation = false
 let lastInput = 0
 let lastKey = 0
 let composing = false
@@ -93,6 +101,9 @@ function draftProblem(drafts: DraftBook, threadId?: string) {
   if (saving.size) return 'Saving your draft'
   for (const [thread, draft] of drafts) {
     if (draft.sending) return 'Sending your message'
+    // A saved draft can contain only the name of a large attachment.
+    // Reloading would discard its bytes even after a successful save.
+    if (draft.files && savedInDraft(draft.files).length !== draft.files.length) return unsent
     if (!enabled || unlocking || problems.has(thread)) return unsent
     const slot = active.get(thread)
     if (!slot) return unsent
@@ -101,7 +112,8 @@ function draftProblem(drafts: DraftBook, threadId?: string) {
   }
   // A key on its way to the Vault is never stored as a draft.
   const typed = document.querySelector<HTMLTextAreaElement>('.composer textarea')?.value ?? ''
-  return !typed || (threadId !== undefined && drafts.get(threadId)?.text === typed) ? '' : unsent
+  const draft = threadId ? drafts.get(threadId) : undefined
+  return !typed || (draft?.next ?? draft?.text) === typed ? '' : unsent
 }
 
 // The question at the end of blocker() makes previews still being drawn give
@@ -125,7 +137,7 @@ function drawingPreviews() {
 
 /** Why a reload would throw something away or cut it off, or nothing. */
 function blocker() {
-  if (Date.now() < picking) return 'Waiting for your file'
+  if (Date.now() < picking || document.querySelector('.file-drop')) return 'Waiting for your file'
   if (composing) return 'Finish typing first'
   if (document.querySelector('.recording')) return 'Finish your recording first'
   if (document.querySelector(dialogs)) return 'Close the open window first'
@@ -153,49 +165,60 @@ function active() {
   const typed = document.querySelector<HTMLTextAreaElement>('.composer textarea')?.value
   return (!!typed && now - lastKey < midSentence) || getSelection()?.isCollapsed === false
 }
-const busy = (away: boolean) => !!guard?.().replying || (!away && active()) || !!blocker()
+const chosen = () => !!next && next.key === selected
+const busy = (hidden: boolean) => (!hidden && active()) || !!blocker()
 
-type Version = { entry: string; files: string[]; key: string }
-/** The files a page names, wherever its tags sit. Nothing without a start script. */
-function read(page: Document): Version | undefined {
-  const own = (el: Element) => el.getAttribute('src') ?? el.getAttribute('href') ?? ''
-  const found = [...page.querySelectorAll('script[src],link[href]')].map(own)
-  const files = [...new Set(found)].filter((file) => /^\/assets\/[^"?#]+\.(?:js|css)$/.test(file)).sort()
-  const entry = [...page.querySelectorAll('script[type="module"][src]')].map(own).find((file) => files.includes(file))
-  return entry ? { entry, files, key: files.join(' ') } : undefined
-}
 /** A new version swaps files for others. Merely more or fewer is not one. */
 function sameVersion(a: Version, b: Version) {
   const extra = (x: Version, y: Version) => x.files.some((file) => !y.files.includes(file))
   return a.entry === b.entry && !(extra(a, b) && extra(b, a))
 }
 
-/** The version on the server, or nothing if it can't be read in full. */
-async function published(patience: number) {
-  // The query keeps the service worker from answering with its own copy.
-  const options: RequestInit = { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(patience) }
-  const page = await fetch('/?fresh=' + Date.now(), options)
-  if (!page.ok) return
-  const version = read(new DOMParser().parseFromString(await page.text(), 'text/html'))
-  return version && { ...version, options }
-}
-async function workerKey() {
-  const response = await fetch('/sw.js', { cache: 'no-store', redirect: 'error' })
+async function workerKey(options: RequestInit) {
+  const response = await fetch('/sw.js', options)
   if (!response.ok) return
   const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer())
   return 'worker ' + [...new Uint8Array(digest)].map((n) => n.toString(16).padStart(2, '0')).join('')
 }
-/** Resolves once the new worker has finished installing, if there is one. */
-async function workerSettled(reg: ServiceWorkerRegistration) {
-  await reg.update()
-  const until = Date.now() + 60_000
-  while (reg.installing && Date.now() < until) await new Promise((r) => setTimeout(r, 250))
-  return !reg.installing
+// Give the offline worker time to catch up. An unavailable /sw.js must
+// not veto a verified online release, or hold the next check indefinitely.
+async function boundedWorker<T>(operation: Promise<T>, patience = 20_000) {
+  let timer: number | undefined
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<null>((resolve) => { timer = window.setTimeout(() => resolve(null), patience) }),
+    ])
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+// A stream message is only a hint. Check the exact live release with this
+// device's own session on connect, resume and after a missed notification.
+async function checkRelease(catchingUp = false) {
+  if (!running || !navigator.onLine) return false
+  const current = await status()
+  if (!current) return false
+  if (next && next.key !== current.release && !next.key.startsWith('worker ')) next.held = true
+  // A local wake must never publish a choice for other windows. Bind it
+  // to exactly one verified release, just like a remote selection.
+  if (current.requested || catchingUp) selected = current.release
+  else if (selected !== current.release) selected = undefined
+  if (current.release !== running.key || next) {
+    if (next?.key !== current.release || next.held || next.step === 'failed') {
+      if (!(await check())) return false
+    }
+    if (chosen()) attempt()
+    if (current.release !== running.key && next?.key !== current.release) return false
+  }
+  return true
 }
 
 /** Looks for a new version. False when the server gave no complete answer. */
 function check(patience = 20_000) {
-  if (next?.step === 'switching' || next?.step === 'switched') return Promise.resolve(true)
+  if (next?.step === 'switching' || (next?.step === 'switched' && !next.held)) return Promise.resolve(true)
   if (!navigator.onLine) return Promise.resolve(false)
   checking ??= inTurn(() => inspect(patience))
     // Offline, signed out or mid-restart. The next check tries again.
@@ -207,12 +230,15 @@ async function inspect(patience: number) {
   const fresh = await published(patience)
   if (!fresh || !running) return false
   // Even a page opened before the worker was ready is served by it next time.
-  const found = await swRegistration()
+  const found = await boundedWorker(swRegistration(), Math.min(1500, patience))
   const reg = found?.active ? found : null
   let key: string | undefined = fresh.key
   if (sameVersion(fresh, running)) {
+    // The online document can already be current even when the worker
+    // missed skip-waiting. Finish that handoff without reloading it again.
+    if (freshNavigation && reg?.waiting) reg.waiting.postMessage({ kind: 'skip-waiting' })
     // Only icons or the worker itself changed.
-    key = reg?.waiting ? await workerKey() : undefined
+    key = !freshNavigation && reg?.waiting ? await workerKey(fresh.options) : undefined
     if (!key) {
       next = undefined
       asked = 0
@@ -220,24 +246,24 @@ async function inspect(patience: number) {
       return true
     }
   }
-  if (next?.key === key) {
+  // A failed reload may have been served by yesterday's worker. Revalidate
+  // the whole release before another attempt, even when its name hasn't changed.
+  const retry = fresh.entry !== running.entry && retryDue(key)
+  if (next?.key === key && !retry) {
     if (next.held) {
       next.held = false
-      if (!asked) show('ready')
+      if (!asked && view.phase !== 'failed') show('ready')
     }
     return true
   }
-  // A half-copied deploy must not be opened.
-  for (const file of fresh.files) {
-    const response = await fetch(file, fresh.options)
-    const type = response.headers.get('Content-Type') ?? ''
-    if (!response.ok || !/javascript|css/.test(type)) return false
-    await response.arrayBuffer()
-  }
-  if (reg && !(await workerSettled(reg))) return false
+  if (!(await complete(fresh, patience))) return false
+  // Start the installation in parallel. An old or stalled worker must not
+  // suppress the button. A marked navigation also works before it takes over.
+  if (reg && !reg.installing && !reg.waiting) void boundedWorker(reg.update())
   // Reloading for it once changed nothing, and the app itself is the same.
   if (fresh.entry === running.entry && already(key)) return true
-  next = { key, since: Date.now(), step: 'ready' }
+  next = { key, step: 'ready' }
+  if (!asked) show('ready')
   attempt()
   return true
 }
@@ -253,17 +279,37 @@ function already(key: string) {
     return false
   }
 }
-/**
- * One automatic reload per version. With a service worker there is one more,
- * as the old worker may have answered the first. Without a record there is none.
- */
+// Keep the two quick attempts for older workers. A stale shell must not
+// lock this window out for the rest of the session. Space further attempts
+// out, including across reloads. Never retry a worker-only change this way.
+function retryDue(key: string) {
+  try {
+    const record = JSON.parse(sessionStorage.getItem(retryKey) ?? 'null')
+    return record?.key === key && Date.now() >= record.after
+  } catch {
+    return false
+  }
+}
 function claim(key: string) {
   try {
     const list = tried()
     const again = 'again ' + key
     const worker = !!navigator.serviceWorker?.controller
     const mark = !list.includes(key) ? key : worker && !list.includes(again) ? again : undefined
-    if (!mark) return false
+    if (!mark) {
+      if (key.startsWith('worker ')) return false
+      const record = JSON.parse(sessionStorage.getItem(retryKey) ?? 'null')
+      if (record?.key !== key) {
+        sessionStorage.setItem(retryKey, JSON.stringify({ key, after: Date.now() + every }))
+        return false
+      }
+      if (!retryDue(key)) return false
+      const delay = Math.min((record.delay ?? every) * 2, 30 * 60_000)
+      const value = JSON.stringify({ key, delay, after: Date.now() + delay })
+      sessionStorage.setItem(retryKey, value)
+      return sessionStorage.getItem(retryKey) === value
+    }
+    sessionStorage.removeItem(retryKey)
     const value = JSON.stringify([...new Set([...list, running?.key, mark])].slice(-20))
     sessionStorage.setItem(triedKey, value)
     return sessionStorage.getItem(triedKey) === value
@@ -274,20 +320,19 @@ function claim(key: string) {
 const away = () => document.visibilityState === 'hidden'
 
 function attempt(hidden = away()) {
-  if (!next || asked || next.held || next.step === 'switching') return
+  if (!navigator.onLine || !next || asked || next.held || next.step === 'switching') return
   if (next.step === 'failed') return show('failed', unfinished)
-  if (busy(hidden)) {
-    if (Date.now() - next.since >= buttonAfter) show('ready')
-    return
-  }
+  if (!chosen()) return
+  if (busy(hidden)) return
   if (next.step === 'switched') return reopen()
   if (!claim(next.key)) {
     next.step = 'failed'
     return show('failed', unfinished)
   }
-  void swap(next).then(() => {
-    // The owner may have started typing while the worker changed over.
-    if (!asked && !busy(hidden || away())) reopen()
+  const target = next
+  void swap(target).then(() => {
+    // A newer release or new typing can arrive during the worker handoff.
+    if (next === target && !target.held && chosen() && !asked && !busy(away())) reopen()
   })
 }
 /**
@@ -317,14 +362,38 @@ function swap(mine: Next) {
   mine.step = 'switching'
   return new Promise<void>((resolve) => {
     void inTurn(async () => {
+      // An immediate tap can beat installation. Let the installing worker
+      // reach waiting before asking it to activate. Otherwise a second
+      // release can strand the old offline shell and its cached files.
+      // Keep this inside the existing time limit, even on a stalled install.
+      const started = performance.now()
+      const reg = await boundedWorker(swRegistration(), 250)
+      const worker = reg?.installing
+      if (worker && !reg.waiting && worker.state === 'installing') {
+        await new Promise<void>((resolve) => {
+          const finish = () => {
+            clearTimeout(limit)
+            worker.removeEventListener('statechange', finish)
+            resolve()
+          }
+          const limit = setTimeout(finish, 1500)
+          worker.addEventListener('statechange', finish)
+        })
+      }
       await new Promise<void>((changed) => {
         const limit = setTimeout(() => {
           cancel()
           changed()
-        }, switchLimit)
+        }, Math.max(0, switchLimit - (performance.now() - started)))
+        let jam = 0
         const done = () => {
           clearTimeout(limit)
+          clearTimeout(jam)
           changed()
+        }
+        if (reg?.waiting) {
+          startHandover()
+          jam = window.setTimeout(freeWorker, jamAfter)
         }
         const cancel = applyUpdate(done, done)
       })
@@ -336,21 +405,26 @@ function swap(mine: Next) {
   })
 }
 let reopened = 0
+let reloads = 0
 function reopen() {
-  if (Date.now() - reopened < reloadLimit) return
+  // Asking again cancels a reload that is only slow, so wait longer each time.
+  if (Date.now() - reopened < reloadLimit * 2 ** Math.min(reloads - 1, 3)) return
   reopened = Date.now()
+  reloads++
   if (view.phase !== 'hidden') show('working')
   remember()
-  location.reload()
+  // Mark this reload for the worker without discarding the phone drawer
+  // or back stack held in history.state. The new page removes the marker.
+  reloadHere()
 }
 
 /**
  * The button. A reply carries on by itself on the server, so it does not wait
  * for one. It never drops unsent work: it says why and goes ahead once it can.
- * Each press reloads once at most.
+ * Each press loads the new version once. A reload that hangs is asked for again.
  */
 export function updateNow() {
-  if (!next || view.phase === 'working') return
+  if (!next || asked || view.phase === 'working') return
   const mine = (asked = Date.now())
   show('working')
   void run(mine)
@@ -363,9 +437,23 @@ async function run(mine: number) {
     asked = 0
     show('failed', note)
   }
+  // Signal the other devices immediately, even if this device has to wait
+  // for a recording or draft. Never carry a tap over to a different build.
+  const release = next!.key
+  try {
+    const target = release.startsWith('worker ') ? running!.key : release
+    if (!(await selectRelease(target))) return fail(unfinished)
+  } catch {
+    if (next?.key === release) next.held = true
+    return fail(unreachable)
+  }
   let checked = false
   for (;;) {
     if (!current()) return
+    if (next?.key !== release) {
+      asked = 0
+      return show('ready')
+    }
     // Typing after the press counts too. A menu or a draft being saved is
     // usually done in a moment, so that says nothing.
     const why = blocker() || (lastInput > mine && !away() && active() ? 'Updates when you pause' : '')
@@ -381,7 +469,8 @@ async function run(mine: number) {
       await pause(150)
       continue
     }
-    if (target.step === 'switched') break
+    if (target.step === 'switched' && !target.held) break
+    if (target.held) checked = false
     if (!checked) {
       // Without this, a stopped server would leave an error page behind.
       if (!(await check(10_000))) {
@@ -396,8 +485,12 @@ async function run(mine: number) {
     await swap(target)
   }
   reopen()
+  // Chrome can lose a reload while the worker changes over, and the old
+  // page then stays for good. A second one ends it, as in attempt().
+  await pause(reloadRetry)
+  if (current() && navigator.onLine && !blocker()) reopen()
   // Still here, so the reload was refused.
-  await pause(15_000)
+  await pause(15_000 - reloadRetry)
   if (next) next.step = 'failed'
   fail(unfinished)
 }
@@ -467,6 +560,11 @@ function returnTo() {
     }
     const stream = document.querySelector('.stream')
     if (fromEnd === undefined || top === undefined || !stream) return
+    // Prefer the exact message anchor over a text guess on newer builds.
+    if (stream.hasAttribute('data-resumed')) {
+      if (focused) stop()
+      return
+    }
     const turns = [...stream.querySelectorAll('.turn')]
     if (!turns.length) return
     if (turns.length < fromEnd) {
@@ -510,7 +608,16 @@ function returnTo() {
 /** Call once at start-up, before the app draws. Production builds only. */
 export function startAutoUpdate() {
   if (!import.meta.env.PROD) return
-  running = read(document)
+  const url = new URL(location.href)
+  freshNavigation = performance.getEntriesByType('navigation').some(
+    (entry) => (entry as PerformanceNavigationTiming).type === 'reload',
+  )
+  if (url.searchParams.has('rgos_reload')) {
+    freshNavigation = true
+    url.searchParams.delete('rgos_reload')
+    history.replaceState(history.state, '', url.href)
+  }
+  running = runningCopy()
   if (!running) return
   returnTo()
   const used = () => {
@@ -552,16 +659,63 @@ export function startAutoUpdate() {
   const look = () => {
     if (!away()) void check()
   }
-  // Leaving is the best moment: an update already found is applied at once.
-  document.addEventListener('visibilitychange', () => (away() ? attempt() : look()))
-  addEventListener('rgos:window-hidden', () => attempt(true))
-  addEventListener('online', look)
-  addEventListener('pageshow', look)
+  // A suspended phone may have missed the stream. Keep its old screen out
+  // of sight during the check, unless there is live work to resume.
+  let wake = 0
+  let hiddenAt = away() ? Date.now() : 0
+  let closedWindow = false
+  const hide = () => {
+    hiddenAt ||= Date.now()
+    attempt(true)
+  }
+  const resume = async () => {
+    if (!hiddenAt || away()) return look()
+    const long = closedWindow || Date.now() - hiddenAt >= longSleep
+    closedWindow = false
+    hiddenAt = 0
+    const mine = ++wake
+    const root = document.documentElement
+    const safe = !asked && !busy(false) && navigator.onLine
+    if (safe) root.setAttribute('data-checking-release', '')
+    const reveal = () => {
+      if (mine === wake) root.removeAttribute('data-checking-release')
+    }
+    const limit = setTimeout(reveal, 8000)
+    // The state request renews the owner's login after a restart. Give it
+    // time to finish if this probe came back signed out or was interrupted.
+    for (const delay of [0, 250, 750, 1500]) {
+      if (delay) await pause(delay)
+      if (mine !== wake || away()) break
+      if (await checkRelease(safe && long && root.hasAttribute('data-checking-release'))) break
+    }
+    if (!chosen() || busy(false) || next?.step === 'failed') {
+      clearTimeout(limit)
+      reveal()
+    }
+    look()
+  }
+  document.addEventListener('visibilitychange', () => away() ? hide() : void resume())
+  addEventListener('pagehide', hide)
+  // Closing the first Mac window keeps its WebView in memory. Treat
+  // reopening it like a new launch even if it was closed only briefly.
+  addEventListener('rgos:window-hidden', () => {
+    closedWindow = true
+    hide()
+  })
+  addEventListener('focus', () => hiddenAt ? void resume() : look())
+  addEventListener('online', () => {
+    void checkRelease()
+    look()
+  })
+  addEventListener('pageshow', event => event.persisted ? void resume() : look())
+  // A dynamically loaded app may start after pageshow.
+  if (document.readyState === 'complete') look()
   onUpdateReady(() => void check())
-  // A computer window left in the background can update there, unseen. A phone
-  // pauses this by itself.
+  // Suspended copies check again on wake, even if every event was missed.
+  setInterval(checkRelease, poll)
   setInterval(() => void check(), every)
   setInterval(() => {
     if (next) attempt()
   }, 1000)
+  return () => void checkRelease()
 }

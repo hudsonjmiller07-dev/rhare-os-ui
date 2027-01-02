@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 // Only the open activity panel reads provisional output. Keeping it outside the workspace
 // means a token won't re-render the inbox, trigger a refresh or enter search.
@@ -14,6 +14,16 @@ function subscribe(fn: () => void) {
 
 export function useLiveAnswer(id?: string) {
   return useSyncExternalStore(subscribe, () => (id ? (prefixes.get(id) ?? '') : ''))
+}
+
+// The line only sees whether an answer has begun. A close event can
+// precede the final snapshot. Keep the wording until that row lands or
+// the server gives a retry its own, different writing ID.
+export function useWritingStarted(id?: string) {
+  const started = useSyncExternalStore(subscribe, () => !!id && prefixes.has(id))
+  const [seen, remember] = useState<string>()
+  if (started && id !== seen) remember(id)
+  return started || (!!id && id === seen)
 }
 
 export function connectAnswers(stream: EventSource) {

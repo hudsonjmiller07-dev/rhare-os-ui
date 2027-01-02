@@ -1,3 +1,5 @@
+import { disablePush, rememberHostedPush } from './push-recovery'
+import { noteSignOut } from './brand/reconnect'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { Select } from '@base-ui/react/select'
@@ -23,9 +25,9 @@ import {
   Settings as Cog,
   ShieldCheck,
   UserRound,
-  Vault,
+  Key,
 } from 'lucide-react'
-import { currentPushState, turnOnPush, turnOffPush, PUSH_LINES, type PushState } from '@/pwa/push'
+import { currentPushState, turnOnPush, PUSH_LINES, type PushState } from '@/pwa/push'
 import { onUpdateReady, swRegistration, updateWaiting } from '@/pwa/register'
 import { localAlerts, localAlertState, testLocalAlert, toggleLocalAlerts } from './notifications'
 import {
@@ -42,6 +44,7 @@ import {
 import { ProviderLogo } from './marks'
 import { lastAttempt } from './provider-outcome'
 import { setGroupColor, setPreferences, swatches, usePreferences } from './preferences'
+import { useSavedPage, usePagePosition } from './brand/device-place'
 import { Frame, Switch } from './panels'
 import { AlertControls } from './alert-controls'
 import { PhoneSettings } from './phone'
@@ -54,10 +57,12 @@ import {
   recordingInput,
   selectRecordingInput,
   type RecordingInput,
+  releaseMicrophone,
 } from './microphone'
 import type { DraftBook } from './draft-book'
 import { TaskUsage } from './usage'
-import { PlanUsage } from './plan-usage'
+import { PlanUsage, connectedPlans } from './plan-usage'
+import { UsageSummary } from './brand/usage-rings'
 import { FindSettings, type SettingsTab } from './settings-find'
 import { SignedInDevices } from './sessions'
 import { Allowed, useWebsiteSignIns, type AllowedState } from './settings-allowed'
@@ -65,6 +70,7 @@ import { OtherServices } from './settings-connections'
 import { Watches, type WatchState } from './settings-watches'
 import { SharedVault } from './vault'
 import { WeekUsage } from './brand/settings-usage'
+import { updateNow, useUpdate } from './brand/auto-update'
 import { word } from './brand/mark'
 import { OwnerFace } from './brand/owner-face'
 import { OwnerEditor } from './brand/owner-editor'
@@ -540,7 +546,8 @@ const tabs = [
   ['Usage', ChartNoAxesColumn],
   ['Bots', BotIcon],
   ['Permissions', ShieldCheck],
-  ...(__BRANDED__ ? ([['Vault', Vault], ['Connections', Blocks]] as const) : ([['Connections', Vault]] as const)),
+  ...(__BRANDED__ ? ([['Vault', Key]] as const) : []),
+  ['Connections', Blocks],
 ] as const
 type Tab = SettingsTab | 'Find settings'
 // The rail names each page in one word. A phone's list opens smaller pages.
@@ -567,7 +574,7 @@ type SettingsProps = {
   shortcuts:()=>void
   support?: (page: 'news' | 'help' | 'about') => void
   select: (id: string, focus?: { id: string; fromPanel?: boolean }) => void
-  state: AllowedState & WatchState
+  state: AllowedState & WatchState & { vaultServices?: boolean }
   close: () => void
   connect: (id?: Model | 'computer') => void
   edit: (bot?: Bot) => void
@@ -578,7 +585,7 @@ function Usage({ state, select, connect }: Pick<SettingsProps, 'state' | 'select
   return (
     <>
       {__BRANDED__ && state.planUsage && <PlanUsage state={state} connect={connect} />}
-      {__BRANDED__ && <WeekUsage state={state} />}
+      <WeekUsage state={state} />
       <TaskUsage state={state} select={select} />
       <Section title="Chat server">
         <div className="rp-row">
@@ -593,34 +600,11 @@ function Usage({ state, select, connect }: Pick<SettingsProps, 'state' | 'select
   )
 }
 
-// The fullest signed-in plan window, for the phone's Usage row.
-function usePlanPeak(state: Snapshot) {
-  const [peak, setPeak] = useState<number>()
-  const ready = state.planUsage ? models.filter((id) => state.providers[id]?.ready).join() : ''
-  const csrf = state.csrf
-  useEffect(() => {
-    if (!ready) return
-    let active = true
-    void Promise.allSettled(
-      ready.split(',').map((provider) =>
-        request<{ windows: { usedPercent: number }[] }>('/api/subscriptions/usage', { provider, refresh: false }, csrf),
-      ),
-    ).then((results) => {
-      const used = results.flatMap((r) => (r.status === 'fulfilled' ? r.value.windows.map((w) => w.usedPercent) : []))
-      if (active && used.length) setPeak(Math.max(...used))
-    })
-    return () => {
-      active = false
-    }
-  }, [ready, csrf])
-  return peak
-}
-
 function PhoneRow({ icon, label, detail, value, id, open }: {
   icon?: ReactNode
   label: string
   detail?: string
-  value?: string
+  value?: ReactNode
   id?: string
   open: () => void
 }) {
@@ -640,6 +624,63 @@ function PhoneRow({ icon, label, detail, value, id, open }: {
 // "Rhare OS 1.2 (build 34)" without the name, as "1.2 (34)".
 const release = __RGOS_VERSION__.replace(/^\D+/, '').replace('build ', '')
 
+// How much the bots do on their own. Older servers send no setting.
+function Autonomy({ autonomy, action }: { autonomy: NonNullable<Snapshot['autonomy']>; action: Action }) {
+  const [busy, setBusy] = useState(false)
+  const [error, report] = useState('')
+  async function change(patch: { approvals: boolean } | { paused: boolean }) {
+    setBusy(true)
+    report('')
+    try {
+      await action({ type: 'setAutonomy', ...patch })
+    } catch (e) {
+      report(failure(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <div className="rp-row">
+        <span className="rp-grow">
+          Extra approvals
+          <span className="rp-detail">
+            Off by default. Assigned bots can work together in the project without asking.
+            Turn this on to review each command and new routines.
+            Spending, going live, sending or posting outside, changing bots or accounts,
+            browser clicks, deleting outside the work area and using Vault values always need your approval.
+          </span>
+        </span>
+        <Switch
+          label="Extra approvals"
+          value={autonomy.approvals}
+          disabled={busy}
+          change={() => void change({ approvals: !autonomy.approvals })}
+        />
+      </div>
+      <div className="rp-row">
+        <span className="rp-grow">
+          Pause all bots
+          <span className="rp-detail">
+            Stops scheduled routines until you switch this off. You can still chat.
+          </span>
+        </span>
+        <Switch
+          label="Pause all bots"
+          value={autonomy.paused}
+          disabled={busy}
+          change={() => void change({ paused: !autonomy.paused })}
+        />
+      </div>
+      {error && (
+        <div className="rp-row" role="alert">
+          {error}
+        </div>
+      )}
+    </>
+  )
+}
+
 function Logo() {
   return (
     <svg className="rg-logo" viewBox="0 0 96 96" aria-hidden="true">
@@ -649,9 +690,38 @@ function Logo() {
   )
 }
 
+function PhoneUpdate({ close }: Pick<SettingsProps, 'close'>) {
+  const { phase, note } = useUpdate()
+  if (phase === 'hidden') return null
+  const labels = {
+    ready: ['New update available', 'Install'],
+    working: ['Updating…', 'Installing'],
+    waiting: ['Update waiting', 'Continue'],
+    failed: ['Update didn’t finish', 'Try again'],
+  }
+  const [title, action] = labels[phase]
+  return (
+    <button
+      type="button"
+      className="up-install"
+      data-phase={phase}
+      aria-busy={phase === 'working'}
+      aria-description={note || undefined}
+      onClick={() => {
+        // The updater waits for every open sheet, including Settings.
+        close()
+        updateNow()
+      }}
+    >
+      <span>{title}</span>
+      <span>{action}</span>
+    </button>
+  )
+}
+
 // First screen of Settings on phones in the branded layout.
-function PhoneSections({ state, owner, alerts, go, open, connect, importMemory, support, checks }: Pick<
-  SettingsProps, 'state' | 'connect' | 'importMemory' | 'support'
+function PhoneSections({ state, owner, alerts, go, open, connect, importMemory, support, checks, close }: Pick<
+  SettingsProps, 'state' | 'connect' | 'importMemory' | 'support' | 'close'
 > & {
   owner: Snapshot['owner']
   alerts?: ReactNode
@@ -660,10 +730,10 @@ function PhoneSections({ state, owner, alerts, go, open, connect, importMemory, 
   checks: () => void
 }) {
   const { theme } = usePreferences()
-  const peak = usePlanPeak(state)
   const rules = state.approvalRules?.length
   return (
     <nav className="rg-phone-settings" aria-label="Settings">
+      <PhoneUpdate close={close} />
       <div className="rp-card">
         <PhoneRow
           id="Account"
@@ -675,7 +745,7 @@ function PhoneSections({ state, owner, alerts, go, open, connect, importMemory, 
         <PhoneRow
           id="Usage"
           label="Usage"
-          value={peak === undefined ? undefined : Math.round(peak) + '%'}
+          value={<UsageSummary state={state} />}
           open={() => go('Usage')}
         />
       </div>
@@ -716,6 +786,7 @@ function PhoneSections({ state, owner, alerts, go, open, connect, importMemory, 
         <PhoneRow label="Import memory" open={importMemory} />
         <PhoneRow
           id="Vault"
+          icon={<Key aria-hidden="true" size={17} strokeWidth={1.8} />}
           label="Vault"
           detail="Logins, cards and contact info your bots can use"
           open={() => go('Vault')}
@@ -771,11 +842,28 @@ export default function Settings({
   shortcuts,
   drafts,
 }: SettingsProps) {
-  const [tab, chooseTab] = useState<Tab>(start ?? 'General')
+  const [changingReading, setChangingReading] = useState(false)
+  const [readingError, setReadingError] = useState(false)
+  async function toggleReading() {
+    setChangingReading(true)
+    setReadingError(false)
+    try {
+      await action({ type: 'setTeamReading', on: !state.teamReading })
+    } catch {
+      setReadingError(true)
+    } finally {
+      setChangingReading(false)
+    }
+  }
+  const saved = useSavedPage('settings')
+  const section = Object.keys(parts).find(key => key === saved) as Part | undefined
+  const restored = section ? parts[section] : saved === 'Find settings' ? saved : tabs.find(([name]) => name === saved)?.[0]
+  const [tab, chooseTab] = useState<Tab>(start ?? restored ?? 'General')
   // The branded phone layout opens on a list of sections, then one section at a time.
   const [narrow, setNarrow] = useState(() => __BRANDED__ && matchMedia('(max-width: 699px)').matches)
-  const [root, showRoot] = useState(narrow && !start)
-  const [part, showPart] = useState<Part>()
+  const [root, showRoot] = useState(narrow && !start && !restored)
+  const [part, showPart] = useState<Part | undefined>(narrow && !start ? section : undefined)
+  usePagePosition('settings', root ? 'root' : part ?? tab, root ? '.rg-phone-settings' : '.rp-page')
   useEffect(() => {
     if (!__BRANDED__) return
     const width = matchMedia('(max-width: 699px)')
@@ -893,6 +981,7 @@ export default function Settings({
     }
     check()
     window.addEventListener('focus', check)
+    window.addEventListener('rgos:push-restored', check)
     if (local) {
       window.addEventListener('storage', check)
       void navigator.serviceWorker?.ready.then(check).catch(() => {})
@@ -900,6 +989,7 @@ export default function Settings({
     return () => {
       current = false
       window.removeEventListener('focus', check)
+      window.removeEventListener('rgos:push-restored', check)
       window.removeEventListener('storage', check)
     }
   }, [local, state.phoneAlerts, state.sessionAlerts])
@@ -927,22 +1017,26 @@ export default function Settings({
       if (logout) {
         if (push === 'on' || push === 'denied') {
           try {
-            setPush(await turnOffPush())
+            setPush(await disablePush(state))
           } catch (error) {
             if (state.phoneAlerts === undefined && !state.sessionControls) throw error
           }
         }
         await request('/api/logout', {}, state.csrf)
+        if (state.sessionControls) await rememberHostedPush(false)
+        releaseMicrophone()
+        if (__BRANDED__) noteSignOut()
         await drafts.forget()
         location.reload()
       } else if (local) {
         setPush(await toggleLocalAlerts(push !== 'on'))
       } else if (push === 'on') {
-        setPush(await turnOffPush())
+        setPush(await disablePush(state))
         markRegistered(undefined)
       } else if (state.publicKey) {
         if (reconnectPhone) await releaseStaleSubscription()
         const next = await turnOnPush(state.publicKey)
+        if (next === 'on' && state.sessionControls) await rememberHostedPush(true)
         markRegistered(next === 'on' && state.sessionAlerts === false ? new WeakSet([state]) : undefined)
         setPush(next)
       }
@@ -984,7 +1078,7 @@ export default function Settings({
                 : reconnectHost && state.publicKey
                   ? 'Turn on Task alerts again for this sign-in.'
                   : local
-                    ? 'Get alerts when tasks finish or need attention. Keep an RGOS window open. Chat text stays private.'
+                    ? 'Get alerts when tasks finish or need attention. Keep an RGOS window open.'
                     : state.publicKey || push === 'on'
                       ? 'Get notified on this device when a task finishes or needs attention.'
                       : 'Set up Web Push on the host to enable alerts.'}
@@ -1075,6 +1169,7 @@ export default function Settings({
       {root && (
         <PhoneSections
           state={state}
+          close={close}
           owner={owner}
           connect={connect}
           importMemory={importMemory}
@@ -1112,9 +1207,10 @@ export default function Settings({
             sessions={state.sessionControls === true}
             allowed={!!state.approvalRules?.length}
             signIns={sites.length > 0}
-            services={!!state.vaultEnabled}
+            services={!!state.vaultEnabled && state.vaultServices !== false}
+            autonomy={!!state.autonomy}
             watches={!!state.watches?.length}
-            limits={!!state.planUsage && models.some(id => state.providers[id]?.ready || state.providers[id]?.quotaHold)}
+            limits={connectedPlans(state).length > 0}
             jump={locate}
           />
         )}
@@ -1271,6 +1367,21 @@ export default function Settings({
           <>
             {!__BRANDED__ && notifications}
             <Section title="Bot access">
+              {state.autonomy && <Autonomy autonomy={state.autonomy} action={action} />}
+              {typeof state.teamReading === 'boolean' && (
+                <div className="rp-row">
+                  <span className="rp-grow">
+                    Bots can read each other’s chats
+                    <span className="rp-detail">
+                      Includes private chats, notes and libraries. Bots can’t post in another bot’s chat.
+                      Turn this off to limit helpers to their own notes and libraries.
+                    </span>
+                    {readingError && <span role="alert">Couldn’t change chat access. Try again.</span>}
+                  </span>
+                  <Switch label="Bots can read each other’s chats" value={state.teamReading}
+                    disabled={changingReading} change={() => void toggleReading()} />
+                </div>
+              )}
               <button type="button" className="rp-row" onClick={() => setTab('Bots', false, narrow ? 'Bots and groups' : undefined)}>
                 <span className="rp-grow">
                   Allowed models
@@ -1334,11 +1445,11 @@ export default function Settings({
                 Connect apps
               </button>
             </Section>
-            {state.vaultEnabled && <OtherServices csrf={state.csrf} />}
+            {state.vaultEnabled && state.vaultServices !== false && <OtherServices csrf={state.csrf} />}
           </>
         )}
         {tab === 'Vault' && (
-          <SharedVault inline={lockPage} enabled={!!state.vaultEnabled} csrf={state.csrf} close={close} />
+          <SharedVault bots={state.bots} approvals={!!state.autonomy} inline={lockPage} enabled={!!state.vaultEnabled} csrf={state.csrf} close={close} />
         )}
         {error && !confirmLogout && !root && <div role="alert">{error}</div>}
       </div>

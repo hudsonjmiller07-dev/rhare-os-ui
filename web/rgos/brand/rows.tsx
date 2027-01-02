@@ -47,6 +47,13 @@ function readingRow(stream: HTMLElement, turns: ArrayLike<Element>) {
 // changes size with the keyboard. Native anchoring can miss the second
 // resize when older messages are added in the same frame.
 // Remember a position in the transcript, so scrolling itself is never undone.
+//
+// A change of window size, such as turning the phone, can leave the browser at
+// the end of a chat that now fits. That is not the reader choosing to follow.
+// The line stays noted through any number of sizes until the reader scrolls.
+const keepers = new WeakMap<HTMLElement, () => boolean>()
+export const resizing = (stream: HTMLElement) => keepers.get(stream)?.() ?? false
+
 function readingPlace(stream: HTMLElement, follow: RefObject<boolean>, gliding: () => boolean) {
   const transcript = stream.querySelector<HTMLElement>('.transcript')
   if (!transcript || typeof ResizeObserver === 'undefined') return
@@ -54,10 +61,20 @@ function readingPlace(stream: HTMLElement, follow: RefObject<boolean>, gliding: 
   stream.style.overflowAnchor = 'none'
   const turns = transcript.getElementsByClassName('turn')
   let point: { row: Element; top: number } | undefined
+  // The same line by its distance from the top of the window.
+  let view: { row: Element; top: number } | undefined
+  let held: { row: Element; top: number } | undefined
+  let seen = ''
+  let expected = 0
+  const size = () => stream.clientWidth + 'x' + stream.clientHeight
+  const scrolled = () => Math.abs(stream.scrollTop - expected) > 1
+  const offset = (row: Element) => row.getBoundingClientRect().top - stream.getBoundingClientRect().top
   const position = (row: Element) => row.getBoundingClientRect().top - stream.getBoundingClientRect().top + stream.scrollTop
   function remember() {
     const row = readingRow(stream, turns)
     point = row ? { row, top: position(row) } : undefined
+    view = row && !follow.current ? { row, top: offset(row) } : undefined
+    expected = stream.scrollTop
   }
   // iOS throws away a new scroll position while the list glides. Until it
   // rests, the messages move up by what joined above them instead.
@@ -78,7 +95,14 @@ function readingPlace(stream: HTMLElement, follow: RefObject<boolean>, gliding: 
   // Apply any pending displacement before recording a fresh position.
   function restore() {
     const glide = gliding()
-    if (point?.row.isConnected && (glide || !follow.current)) {
+    const now = size()
+    if (now !== seen) held ??= view
+    seen = now
+    if (glide || follow.current || !held?.row.isConnected) held = undefined
+    if (held) {
+      const moved = offset(held.row) - held.top
+      if (Math.abs(moved) > 0.5) stream.scrollTop += moved
+    } else if (point?.row.isConnected && (glide || !follow.current)) {
       const displacement = position(point.row) - point.top
       if (Math.abs(displacement) > 0.5) {
         if (glide) shiftBy(displacement)
@@ -88,9 +112,20 @@ function readingPlace(stream: HTMLElement, follow: RefObject<boolean>, gliding: 
     remember()
   }
   const resize = new ResizeObserver(restore)
-  stream.addEventListener('scroll', restore, { passive: true })
+  const scroll = () => {
+    if (size() === seen && scrolled()) held = undefined
+    restore()
+  }
+  keepers.set(stream, () => !gliding() && (size() !== seen || (!!held && !scrolled())))
+  stream.addEventListener('scroll', scroll, { passive: true })
+  // A slow scroll moves a point at a time, less than the rounding allowed above.
+  const byHand = () => {
+    held = undefined
+  }
+  for (const name of ['wheel', 'touchmove'] as const) stream.addEventListener(name, byHand, { passive: true })
   resize.observe(transcript)
-  resize.observe(stream)
+  // evenOut adjusts padding during a transcript resize. The viewport stays the same.
+  resize.observe(stream, { box: 'border-box' })
   return {
     remember,
     restore,
@@ -98,7 +133,9 @@ function readingPlace(stream: HTMLElement, follow: RefObject<boolean>, gliding: 
     close() {
       settle()
       resize.disconnect()
-      stream.removeEventListener('scroll', restore)
+      keepers.delete(stream)
+      stream.removeEventListener('scroll', scroll)
+      for (const name of ['wheel', 'touchmove'] as const) stream.removeEventListener(name, byHand)
       stream.style.removeProperty('overflow-anchor')
     },
   }
@@ -142,9 +179,12 @@ export function Rows({
   rows,
   first,
   end,
+  resume,
   focus,
   list,
   follow,
+  lastBottom,
+  lastSize,
   typed,
   mark,
   draw,
@@ -152,9 +192,13 @@ export function Rows({
   rows: Message[]
   first: number
   end: number
+  resume?: boolean
   focus?: object
   list: RefObject<HTMLDivElement | null>
   follow: RefObject<boolean>
+  // Where the end was, and how far the chat could scroll, when it last moved there.
+  lastBottom: RefObject<number>
+  lastSize: RefObject<number>
   // The text being written. It changes nothing here.
   typed: string
   // What a message shows right now beyond its text: open, copied, selected.
@@ -174,9 +218,10 @@ export function Rows({
     return () => clearTimeout(timer)
   }, [draw])
   const [kept] = useState(() => new Map<string, Kept>())
-  const [top, setTop] = useState(() => ({ focus, id: rows[focus ? first : screenful(rows, end)]?.id }))
-  const at = top.focus === focus && top.id ? rows.findIndex(({ id }) => id === top.id) : -1
-  if (at < 0 && rows[first]) setTop({ focus, id: rows[first].id })
+  const [top, setTop] = useState(() => ({ focus, resume, id: rows[focus || resume ? first : screenful(rows, end)]?.id }))
+  // Jump to latest resets an old bookmark's window instead of mounting every row in between.
+  const at = top.focus === focus && top.resume === resume && top.id ? rows.findIndex(({ id }) => id === top.id) : -1
+  if (at < 0 && rows[first]) setTop({ focus, resume, id: rows[first].id })
   const start = at < 0 ? first : focus ? Math.min(at, first) : at
   const shown = rows.slice(start, end)
   const drawn = shown.map((m, i) => {
@@ -217,11 +262,19 @@ export function Rows({
   function move(to: number) {
     if (waiting.current || !rows[to]) return
     waiting.current = true
-    startTransition(() => setTop({ focus, id: rows[to].id }))
+    startTransition(() => setTop({ focus, resume, id: rows[to].id }))
   }
   function hold() {
     const stream = list.current
     if (!stream || !waiting.current) return
+    // A scroll up in this same frame has not been reported yet. A chat that
+    // only changed its height was not scrolled by the reader.
+    if (
+      follow.current &&
+      stream.scrollTop < lastBottom.current - 1 &&
+      stream.scrollHeight - stream.clientHeight === lastSize.current
+    )
+      follow.current = false
     reading.current?.restore()
     const row = readingRow(stream, stream.getElementsByClassName('turn'))
     if (!row) return
@@ -248,6 +301,9 @@ export function Rows({
       // At the end, the latest message stays put whatever joins above it.
       evenOut(stream)
       stream.scrollTop = stream.scrollHeight
+      // Or a scroll up right after this would look like the chat growing.
+      lastBottom.current = stream.scrollTop
+      lastSize.current = stream.scrollHeight - stream.clientHeight
     } else if (point?.row.isConnected) {
       const moved = place(point.row) - point.top
       if (Math.abs(moved) > 0.1) stream.scrollTop += moved
@@ -260,7 +316,7 @@ export function Rows({
   useLayoutEffect(() => {
     const stream = list.current
     if (!focus && start && stream && stream.scrollHeight - stream.clientHeight < 60)
-      setTop({ focus, id: rows[Math.max(0, start - 6)].id })
+      setTop({ focus, resume, id: rows[Math.max(0, start - 6)].id })
   }, [start])
 
   const check = useRef(() => {
@@ -377,7 +433,7 @@ export function Rows({
       for (const row of stream.querySelectorAll('.turn[data-resting]')) row.setAttribute('data-stale', '')
       later = window.setTimeout(measure, 200)
     })
-    resize.observe(stream)
+    resize.observe(stream, { box: 'border-box' })
     return () => {
       observer.disconnect()
       resize.disconnect()

@@ -151,3 +151,17 @@
     display: none;
   }
 }
+/* A big file: what backups leave out, and the way to free the room. */
+.bf-big {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.bf-big > .bf-card {
+  flex-basis: 100%;
+}
+.bf-big > small {
+  color: var(--muted);
+  font-size: 12px;
+}

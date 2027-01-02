@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { type Attachment, type Snapshot, type Thread } from './client'
 import { Overlay, Portrait } from './marks'
-import { fileSize } from './media'
+import { DeleteFile, fileSize, notBackedUp, useDeleted } from './media'
 import { GalleryImage, type ImageControls } from './gallery-image'
 import { ShareFile, supportsShare } from './share-file'
 import './chat-files.css'
@@ -56,9 +56,19 @@ function category(type: string): Entry['kind'] {
   return 'Other'
 }
 
+function Size({ file }: { file: Attachment }) {
+  const gone = useDeleted(file)
+  return (
+    <small>
+      {gone ? 'Deleted' : fileSize(file.size) + (notBackedUp(file) ? ' · Not in backups' : '')}
+    </small>
+  )
+}
+
 function Tile({ entry, thumbnail }: { entry: Entry; thumbnail?: boolean }) {
   const { file, kind } = entry
   const Icon = icons[kind]
+  const gone = useDeleted(file)
   const [broken, fail] = useState(false)
   const ext = /\.([a-z0-9]{1,7})$/i.exec(file.name)?.[1].toUpperCase()
   return (
@@ -66,6 +76,7 @@ function Tile({ entry, thumbnail }: { entry: Entry; thumbnail?: boolean }) {
       <Icon size={28} />
       {ext && <span>{ext}</span>}
       {thumbnail &&
+        !gone &&
         !broken &&
         kind === 'Images' &&
         file.type !== 'image/gif' &&
@@ -181,8 +192,9 @@ function Position({ index, count, go }: { index: number; count: number; go: (ind
   )
 }
 
-function FilePreview({ entry, jump }: Pick<Props, 'jump'> & { entry: Entry }) {
+function FilePreview({ entry, jump, csrf }: Pick<Props, 'jump'> & { entry: Entry; csrf: string }) {
   const { file, kind, at } = entry
+  const gone = useDeleted(file)
   const [failed, fail] = useState(false)
   const [expanded, expand] = useState(false)
   const [review, show] = useState(false)
@@ -197,9 +209,14 @@ function FilePreview({ entry, jump }: Pick<Props, 'jump'> & { entry: Entry }) {
   const source = url(file)
   return (
     <>
-      {kind !== 'Images' && (
+      {(kind !== 'Images' || gone) && (
         <div className="cf-stage">
-          {failed || kind === 'Other' ? (
+          {gone ? (
+            <>
+              <Tile entry={entry} />
+              <p role="status">This file was deleted.</p>
+            </>
+          ) : failed || kind === 'Other' ? (
             <>
               <Tile entry={entry} />
               <p role="status">
@@ -243,17 +260,21 @@ function FilePreview({ entry, jump }: Pick<Props, 'jump'> & { entry: Entry }) {
         <p>
           {fileSize(file.size)} · <time dateTime={new Date(at).toISOString()}>{stamp.format(at)}</time>
         </p>
+        {!gone && notBackedUp(file) && <p>Not in backups</p>}
       </div>
       <div className="cf-actions">
         <button className="pill" onClick={() => jump(entry.message)}>
           <MessageSquare size={15} />
           View message
         </button>
-        <a className="pill" download={file.name} href={source + '?download=1'}>
-          <Download size={15} />
-          Download
-        </a>
-        {canShare && (
+        {!gone && (
+          <a className="pill" download={file.name} href={source + '?download=1'}>
+            <Download size={15} />
+            Download
+          </a>
+        )}
+        {!gone && notBackedUp(file) && <DeleteFile file={file} csrf={csrf} />}
+        {!gone && canShare && (
           <button
             ref={trigger}
             className="pill"
@@ -321,7 +342,8 @@ export default function ChatFiles({ state, thread, close, initial, jump }: Props
   )
   const index = matches.findIndex((e) => e.file.id === current)
   const active = matches[index]
-  const image = active?.kind === 'Images'
+  const activeGone = useDeleted(active?.file ?? { id: '', name: '', type: '', size: 0 })
+  const image = active?.kind === 'Images' && !activeGone
   const pages = Math.ceil(matches.length / pageSize)
   const position = Math.max(0, Math.min(pages - 1, page))
   const visible = matches.slice(position * pageSize, (position + 1) * pageSize)
@@ -442,7 +464,7 @@ export default function ChatFiles({ state, thread, close, initial, jump }: Props
             {!full && (
               <>
                 {image && <Filmstrip matches={matches} index={index} view={open} />}
-                <FilePreview key={active.file.id} entry={active} jump={jump} />
+                <FilePreview key={active.file.id} entry={active} jump={jump} csrf={state.csrf} />
               </>
             )}
           </div>
@@ -528,7 +550,7 @@ export default function ChatFiles({ state, thread, close, initial, jump }: Props
                       <button data-file={file.id} title={file.name} onClick={() => view(file.id)}>
                         <Tile entry={entry} thumbnail />
                         <b dir="auto">{file.name}</b>
-                        <small>{fileSize(file.size)}</small>
+                        <Size file={file} />
                       </button>
                     </div>
                   )

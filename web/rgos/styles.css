@@ -1139,6 +1139,32 @@ article.mine {
 .continuation .theirs .bubble {
   border-top-left-radius: 6px;
 }
+.routine-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.routine-label + .routine-label {
+  margin-top: 4px;
+}
+.routine-label svg {
+  margin-inline-start: 3px;
+}
+.routine-label bdi {
+  min-width: 0;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.project-receipt {
+  justify-content: center;
+}
 .message-route {
   display: flex;
   align-items: center;

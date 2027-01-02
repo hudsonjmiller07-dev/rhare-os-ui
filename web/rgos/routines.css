@@ -271,3 +271,8 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Match the touch target of the other schedule controls. */
+:root .rp-popup .routine-editor select.rp-input {
+  min-height: 40px;
+}

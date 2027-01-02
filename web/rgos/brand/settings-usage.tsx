@@ -16,16 +16,18 @@ export function WeekUsage({ state }: { state: Snapshot }) {
   const today = new Date()
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6)
   // The same tasks as the history below: requests with text, without imported notes.
-  const sent = new Set(state.messages.filter((m) => !m.botId && m.text).map((m) => m.runId))
+  const sent = new Set(state.messages.filter((m) => !m.botId && !m.steer && m.text).map((m) => m.runId))
   const runs = state.runs.filter((run) => !run.importedNote && sent.has(run.id) && run.createdAt >= start.getTime())
   const threads = new Map(state.threads.map((t) => [t.id, t]))
   const bots = new Map(state.bots.map((b) => [b.id, b.name]))
+  // The run keeps its routine ID even after its receipt leaves the recent history.
+  const byId = new Map(state.routines?.map((r) => [r.id, r.title]))
   const routines = new Map(
     (state.routines ?? []).flatMap((r) => r.history.flatMap((h) => (h.runId ? [[h.runId, r.title] as const] : []))),
   )
   const label = (run: Run) => {
     const thread = threads.get(run.threadId)
-    const routine = routines.get(run.id)
+    const routine = run.routineId ? (byId.get(run.routineId) ?? 'Former routine') : routines.get(run.id)
     if (view === 'routine') return routine
     if (view === 'source') return routine ? 'Routines' : thread?.group ? 'Group chats' : 'You'
     return thread?.group ? 'Group chats' : (bots.get(thread?.botIds[0] ?? '') ?? 'Other')

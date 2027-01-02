@@ -15,8 +15,9 @@ import {
 } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { rememberVault } from './vault-names'
-import { Check, Eye, EyeOff, LoaderCircle, X } from 'lucide-react'
-import { assignment, chatSecret, keySpots, kinds, plainWord, secretEnd, spokenSecret, unfinishedSecret, visible } from '../../../rgos/server/secret-text.mjs'
+import { Check, Eye, EyeOff, Key, LoaderCircle, X } from 'lucide-react'
+import { assignment, chatSecret, keySpots, kinds, plainWord, secretEnd, spokenSecret, unfinishedSecret, visible } from './secret-text.mjs'
+import { hasSecret } from '../../../rgos/server/secret-text.mjs'
 import { failure, request, type Action, type Message } from '../client'
 
 type Kind = 'env' | 'login'
@@ -265,6 +266,7 @@ export function storable(message: string, held?: Held) {
   let text = message
   for (let found = findHeld(text, held); found; found = findHeld(text, held)) text = found.rest
   const words = credential(text) ? scrub(text) : text
+  if (hasSecret(words)) return ''
   // Typing a key by hand reaches a recognisable shape only near its end. Keep
   // the unfinished word out of the draft. Addresses and checksums stay.
   const last = /\S+$/.exec(words)
@@ -310,13 +312,6 @@ function explain(error: unknown) {
   return failure(error)
 }
 
-const KeyIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="11.2" cy="7.6" r="2.7" />
-    <path d="M8.5 7.6H2.4v2.5M5 7.6v1.7" />
-  </svg>
-)
-
 /** "Save … to your Vault". The name can't leave its place or push ours away. */
 const SaveTitle = ({ label }: { label: string }) => (
   <span className="vb-save">
@@ -328,7 +323,7 @@ function Row({ title, children, end }: { title: ReactNode; children: ReactNode; 
   return (
     <div className="vb-row">
       <span className="vb-tile" aria-hidden="true">
-        <KeyIcon />
+        <Key size={16} />
       </span>
       <div className="vb-copy">
         <strong>{title}</strong>
@@ -535,7 +530,8 @@ function Fields({ csrf, title, about, asked, seed, take, saved, cancel, handle }
     const typed = read(name)
     if (!asked && !login && !typed) return stop('Give it a name, so you can find it later.', 'name')
     const label = asked?.label ?? (replacing ? replacing.label : typed || where || user)
-    const variable = asked ? asked.variable : typed === seed?.name ? seed?.variable : undefined
+    const variable = asked ? asked.variable : typed === seed?.name && seed.variable ? seed.variable :
+      !login && /^[A-Za-z_][A-Za-z0-9_]{0,95}$/.test(typed) ? typed : undefined
     const when = read(note)
     const composio = !asked && !login && variable === composioKey
     const details = Object.entries({ ...(login ? { site: where, username: user } : { variable }), note: when })
@@ -550,7 +546,7 @@ function Fields({ csrf, title, about, asked, seed, take, saved, cancel, handle }
           action: 'save',
           kind,
           label,
-          ...(replacing && { id: replacing.id, revision: replacing.revision }),
+          ...(replacing && { id: replacing.id, revision: replacing.revision, server: replacing.server }),
           // A replacement keeps the details it doesn't change.
           fields: { ...replacing?.fields, ...Object.fromEntries(details.filter(([, text]) => text)) },
           // Lets the connect cards in the chat use it, as the box says.

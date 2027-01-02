@@ -2,7 +2,7 @@
 // exists only in memory on the device. The hosted owner gets the same one after
 // a restart. A paired phone gets a new key each time.
 import { models, request } from './client'
-import { fileIssue } from './attachment-limits'
+import { fileIssue, savedInDraft } from './attachment-limits'
 import type { Draft } from './chat'
 import type { PendingFile } from './media'
 
@@ -221,7 +221,14 @@ export async function storeDraft(
   active: () => boolean,
   revision: string = identity(),
 ) {
-  const uploads = draft.files || []
+  // Big files stay out. The copy names them, to be chosen again.
+  const uploads = savedInDraft(draft.files || [])
+  const missing = [
+    ...(draft.missing || []),
+    ...(draft.files || [])
+      .filter((item) => !uploads.includes(item))
+      .map(({ file: { name, size } }) => ({ name, size })),
+  ]
   check(!prior || (prior.scope === vault.scope && prior.thread === thread))
   const files = uploads.map(({ key, file }) => ({
     key,
@@ -238,11 +245,22 @@ export async function storeDraft(
     quoteRange: draft.quoteRange,
     target: draft.target,
     model: draft.model,
+    variant: draft.variant,
+    effort: draft.effort,
     comparison: draft.comparison,
     files,
     outgoing: draft.outgoing,
     next: draft.next || undefined,
+    missing: missing.length ? missing : undefined,
   }
+  // Its photo receipt names every file, so it can't stand without them.
+  if (missing.length && contents.outgoing)
+    contents.outgoing = {
+      ...contents.outgoing,
+      imageDigest: undefined,
+      imageDigests: undefined,
+      imageProvider: undefined,
+    }
   checkOutgoing(contents)
   const text = utf8.encode(JSON.stringify(contents))
   const next: Slot = {
@@ -344,8 +362,10 @@ export async function restoreDraft(
   const { next } = input
   check(next === undefined || (typeof next === 'string' && next.length <= 16000 && !next.includes('\0')))
   check(input.model === '' || models.includes(input.model))
+  if (input.variant !== undefined) check(input.model && typeof input.variant === 'string' && input.variant.length <= 100)
+  if (input.effort !== undefined) check(input.variant && typeof input.effort === 'string' && input.effort.length <= 32)
   if (input.comparison !== undefined) {
-    const { models: choices, writer } = input.comparison
+    const { models: choices, writer, variants, efforts } = input.comparison
     check(
       input.model === '' &&
         Array.isArray(choices) &&
@@ -353,7 +373,13 @@ export async function restoreDraft(
         choices.length <= 4 &&
         new Set(choices).size === choices.length &&
         choices.every((id) => models.includes(id)) &&
-        (writer === undefined || choices.includes(writer)),
+        (writer === undefined || choices.includes(writer)) &&
+        (efforts === undefined || (efforts && typeof efforts === 'object' && !Array.isArray(efforts) &&
+          Object.entries(efforts).every(([id, level]) =>
+            choices.some((choice) => id === choice && variants?.[choice]) && typeof level === 'string' && level.length <= 32))) &&
+        (variants === undefined || (variants && typeof variants === 'object' && !Array.isArray(variants) &&
+          Object.entries(variants).every(([id, v]) =>
+            choices.some((choice) => id === choice) && typeof v === 'string' && v.length <= 100))),
     )
   }
   check(input.target === '' || validId(input.target))
@@ -373,6 +399,13 @@ export async function restoreDraft(
   checkFiles(input.files)
   check(input.files.length === row.parts.length)
   checkOutgoing(input)
+  const { missing } = input
+  check(
+    missing === undefined ||
+      (Array.isArray(missing) &&
+        missing.length <= 100 &&
+        missing.every((f) => typeof f?.name === 'string' && Number.isSafeInteger(f.size))),
+  )
   const files: PendingFile[] = []
   for (const [index, meta] of input.files.entries()) {
     check(active(), 'Your draft changed. Reopen the saved copy.')
@@ -394,10 +427,13 @@ export async function restoreDraft(
     replyTo: input.replyTo,
     quoteRange: input.quoteRange,
     model: input.model,
+    variant: input.variant,
+    effort: input.effort,
     comparison: input.comparison,
     target: input.target,
     files,
     outgoing: input.outgoing,
     next: next || undefined,
+    missing,
   }
 }

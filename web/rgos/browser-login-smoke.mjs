@@ -253,7 +253,8 @@ try {
     // recheck immediately before inference regardless of later probes.
     const answer = events.indexOf('answer')
     assert(answer > 3)
-    assert.equal(events[answer - 1], 'status-true')
+    // ChatGPT's model list is read between that recheck and the turn.
+    assert.equal(events.slice(0, answer).findLast((event) => event !== 'app-server'), 'status-true')
   }
   assert.deepEqual(posted, [
     { provider: 'claude', action: 'connect', confirmed: true },

@@ -49,6 +49,11 @@ const runtime = {
   ...app,
   async action(p) {
     actions.push(p)
+    if (p.type === 'readReplies') {
+      for (const m of messages) if (m.threadId === p.threadId && p.receipts.includes(m.unreadReceipt)) delete m.unreadReceipt
+      changed()
+      return { type: 'readReplies' }
+    }
     if (p.type !== 'react') return app.action(p)
     const m = messages.find((m) => m.id === p.messageId)
     m.reactions = (m.reactions ?? []).filter((r) => r.botId || r.emoji !== p.emoji)
@@ -158,13 +163,13 @@ step('hold a chat: order, dismissal and list place', async (t) => {
   const box = await target.boundingBox()
   await t.press(target)
   await expect(page.getByRole('menu', { name: 'Chat options for Haven' })).toBeVisible()
-  assert.deepEqual(await t.names(t.main), ['Mark unread', 'Pin', 'New section', 'Share as template…', 'Rename', 'Hide', 'More'])
+  assert.deepEqual(await t.names(t.main), ['Mark unread', 'Pin', 'Make main bot', 'New section', 'Share as template…', 'Rename', 'Hide', 'More'])
   await expect(page.locator('.hold-card')).toContainText('Haven is done.')
   // Card and menu sit together, inside the screen and clear of each other.
   const [card, menu] = [await page.locator('.hold-card').boundingBox(), await t.main.boundingBox()]
   assert(card.y >= 0 && menu.y + menu.height <= 874 - 12, 'It fits the screen')
   assert(Math.abs(menu.y - card.y - card.height - 16) < 1 && Math.abs(card.x - 16) < 1 && Math.abs(menu.x - 16) < 1)
-  assert.deepEqual([Math.round(card.width), Math.round(menu.width), Math.round(menu.height)], [321, 250, 314])
+  assert.deepEqual([Math.round(card.width), Math.round(menu.width), Math.round(menu.height)], [321, 250, 356])
   await t.shot('chat')
   await t.item('More').tap()
   await t.still()
@@ -221,7 +226,7 @@ step('scrolling and swiping never open it, and it never moves the list or the dr
   await expect(t.item('Pin')).toHaveAttribute('data-over', '')
   await touch('touchEnd')
   await t.gone()
-  await expect(t.chat('Haven')).toHaveAccessibleDescription(/Pinned/)
+  await expect(t.chat('Haven, main bot')).toHaveAccessibleDescription(/Pinned/)
 })
 step('every choice for a chat', async (t) => {
   const { page } = t
@@ -232,7 +237,7 @@ step('every choice for a chat', async (t) => {
       await t.still()
     }
   }
-  await choose('Haven', 'Unpin')
+  await choose('Haven, main bot', 'Unpin')
   await t.gone()
   await expect(t.chat('Haven')).not.toHaveAccessibleDescription(/Pinned/)
   await choose('Haven', 'Mark unread')
@@ -244,7 +249,7 @@ step('every choice for a chat', async (t) => {
   // A reply that came by itself is marked read here too.
   const fresh = run(bots.Iris.threadId, Date.now())
   runs.push(fresh)
-  messages.push(row(fresh, null, 'And today?'), row(fresh, bots.Iris.botId, 'Today is clear.'))
+  messages.push(row(fresh, null, 'And today?'), row(fresh, bots.Iris.botId, 'Today is clear.', { unreadReceipt: 'a'.repeat(32) }))
   changed()
   await expect(t.chat('Iris')).toHaveAccessibleDescription(/Unread/)
   await choose('Iris', 'Mark read')
@@ -262,7 +267,7 @@ step('every choice for a chat', async (t) => {
   await expect(beds.getByRole('button', { name: 'Haven', exact: true })).toBeVisible()
   // With a section there, the choice unfolds in place.
   await t.press(t.chat('Iris'))
-  assert.deepEqual((await t.names(t.main)).slice(1, 4), ['Pin', 'Move to', 'Share as template…'])
+  assert.deepEqual((await t.names(t.main)).slice(1, 5), ['Pin', 'Make main bot', 'Move to', 'Share as template…'])
   await t.item('Move to').tap()
   await t.still()
   await t.shot('move')

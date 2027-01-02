@@ -1,0 +1,51 @@
+.task-stage .action-trail {
+  width: 100%;
+  max-width: 100%;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.action-trail > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  text-align: start;
+}
+.action-trail ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 0 4px;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.action-trail ol[hidden] {
+  display: none;
+}
+.action-trail li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.action-trail li > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.action-trail li > svg,
+.action-failed {
+  flex: none;
+  margin-top: 2px;
+}
+.action-failed {
+  display: flex;
+  color: var(--danger);
+}
+@media (pointer: coarse) {
+  .action-trail > button {
+    min-height: 44px;
+  }
+}

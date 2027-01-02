@@ -1,5 +1,10 @@
 /* The cloud button that appears once a new version is ready. */
-:root .sb-round.up-icon {
+:root .workspace .roster .sb-foot > .sb-round.up-icon[data-phase] {
+  color: white;
+  /* The update belongs to the app, independent of the current bot color. */
+  background: #4088ec;
+  border-radius: 50%;
+  box-shadow: none;
   animation: up-fade 0.2s ease-out;
 }
 :root .up-icon[data-phase='failed'] {
@@ -17,9 +22,91 @@
 :root .up-icon[data-phase='waiting']::after {
   animation-duration: 2.4s;
 }
-/* "You" still fits beside one more button. */
-:root .sb-foot:has(.up-icon) .sb-profile {
-  --name-overflow: visible;
+/* With no plans, keep the last spot free for the cloud beside Connect apps. */
+@media (max-width: 699px) {
+  :root .workspace.expanded .sb-foot:has(> .sb-apps) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 86px 44px;
+  }
+  :root .workspace.expanded .sb-foot:has(> .sb-apps) > button {
+    grid-row: 2;
+  }
+  :root .workspace.expanded .sb-foot > .sb-apps {
+    grid-column: 2;
+  }
+  :root .workspace.expanded .sb-foot > .usage-rings {
+    width: auto;
+    justify-self: center;
+  }
+}
+/* Keep Connect apps in the same place when the cloud appears. */
+:root .expanded .sb-foot:not(:has(.up-icon)) .sb-apps-icon {
+  margin-right: 44px;
+}
+@media (min-width: 700px) {
+  :root .owner-face .up-dot { display: none; }
+  :root .sb-profile .owner-face .up-dot { display: block; }
+}
+:root .owner-face:has(.up-dot) {
+  position: relative;
+  overflow: visible !important;
+}
+:root .owner-face:has(.up-dot) img {
+  border-radius: 50%;
+}
+:root .owner-face .up-dot {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--avatar-dot);
+  box-shadow: 0 0 0 2px var(--rail);
+}
+:root .rg-phone-settings .owner-face .up-dot {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+:root .sb-owner:has(.up-install) {
+  width: 246px;
+}
+:root .sb-menu.sb-menu [role='menuitem'].up-install,
+:root .rg-phone-settings .up-install {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 24%, var(--surface));
+  color: var(--blue);
+  font-size: 14px;
+  letter-spacing: normal;
+}
+/* Give this standalone row the same breathing space as a Settings group.
+   At larger text sizes let only the description wrap. */
+:root .rg-phone-settings .up-install {
+  margin-bottom: 28px;
+  gap: 12px;
+  text-align: left;
+  line-height: 20px;
+}
+:root .rg-phone-settings .up-install > span:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+:root .sb-menu .up-install > span:last-child,
+:root .rg-phone-settings .up-install > span:last-child {
+  padding: 3px 9px;
+  border-radius: 16px;
+  color: white;
+  background: var(--accent);
+  font-size: 13px;
+  line-height: 20px;
+}
+:root .sb-menu.sb-menu [role='menuitem'].up-install[data-highlighted] {
+  background: color-mix(in srgb, var(--accent) 36%, var(--surface));
 }
 /* A few words when it has to wait or did not finish. They cover nothing for
    long and never move the buttons. */
@@ -45,7 +132,7 @@
   pointer-events: none;
   animation: up-note 7s ease-out forwards;
 }
-:root .workspace:not(.expanded) .up-note {
+:root:has(.workspace:not(.expanded)) .up-note {
   bottom: 152px;
   left: 76px;
 }
@@ -73,7 +160,7 @@
   }
 }
 @media (max-width: 699px) {
-  :root .workspace .up-note {
+  :root .up-note {
     top: calc(max(12px, env(safe-area-inset-top)) + 52px);
     right: calc(100vw - var(--drawer) + 16px);
     bottom: auto;
@@ -95,5 +182,68 @@
   /* This one only fades, and has to stay long enough to read. */
   :root .up-note {
     animation-duration: 7s !important;
+  }
+}
+html[data-checking-release] body {
+  visibility: hidden;
+}
+
+/* A labelled action stays in sight even when the phone drawer is closed. */
+:root .up-pill {
+  position: fixed;
+  z-index: 4;
+  top: calc(env(safe-area-inset-top) + 58px);
+  left: 50%;
+  translate: -50%;
+  min-width: 82px;
+  padding: 0 12px;
+  height: 34px;
+  border-radius: 22px;
+  color: white;
+  background: var(--accent);
+  box-shadow: 0 2px 10px #0003;
+  font-size: 14px;
+  font-weight: 600;
+  animation: up-fade 0.2s ease-out;
+}
+:root .up-pill[data-phase='failed'] {
+  background: var(--danger);
+}
+:root .up-pill:is([data-phase='working'], [data-phase='waiting']) {
+  cursor: progress;
+}
+:root:has(.workspace[data-moving], .bot-page, .rp-viewport) .up-pill {
+  display: none;
+}
+@media (max-width: 699px) {
+  :root .up-pill {
+    top: calc(max(12px, env(safe-area-inset-top)) + 96px);
+    height: 36px;
+  }
+  :root .up-pill::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  :root:has(.workspace.drawer-open) .up-pill {
+    top: calc(max(12px, env(safe-area-inset-top)) + 4px);
+    left: 70px;
+    translate: none;
+    min-width: 0;
+    width: min(92px, var(--drawer) - 184px);
+    padding: 0 3px;
+  }
+  :root:has(.workspace:not(.drawer-open)) .up-note {
+    top: calc(max(12px, env(safe-area-inset-top)) + 138px);
+    left: 50%;
+    translate: -50%;
+  }
+}
+@media (min-width: 960px) {
+  :root:not(:has(.find-bar)) .up-pill {
+    top: calc(env(safe-area-inset-top) + 12px);
+    left: auto;
+    right: 16px;
+    translate: none;
   }
 }

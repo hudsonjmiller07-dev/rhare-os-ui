@@ -1,5 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, ChevronRight, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
+import { trusted } from './brand/connect-card'
+import { ConnectionKey } from './connection-key'
+import { startLink, type SignIn } from './app-link'
+import { ArrowLeft, Check, ArrowUpRight, ChevronRight, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 import { failure, request } from './client'
 import { AppTile, sources } from './app-icons'
 import './connections.css'
@@ -131,7 +134,7 @@ export function capability(app: Toolkit) {
   if (app.slug === 'gmail') return 'Read excerpts and save drafts'
   const source = sources.find((source) => source.slug === app.slug)
   if (source) return source.meeting?.read ?? (source.creator ? source.button : 'Read excerpts')
-  if (app.status === 'catalog') return 'Composio app'
+  if (__BRANDED__ || app.status === 'catalog') return 'Composio app'
   return app.status === 'no_auth' ? 'No chat tools' : 'Sign-in only'
 }
 
@@ -237,6 +240,7 @@ function Setup({
   busy: boolean
   compact?: boolean
 }) {
+  const [adding, add] = useState(false)
   const [note, report] = useState('')
   const [pending, start] = useState(false)
   async function setup() {
@@ -250,15 +254,21 @@ function Setup({
       start(false)
     }
   }
+  if (adding)
+    return <ConnectionKey csrf={csrf} onSaved={() => { add(false); retry() }} cancel={() => add(false)} />
   return (
     <div className={'ca-box' + (compact ? ' ca-compact-setup' : '')}>
       {!compact && <b>Composio is not configured</b>}
-      <p>
+      {__BRANDED__ && <>
+        <p>Save your Composio project key in Vault once. Then sign in to each app.</p>
+        <button className="pill primary" disabled={busy || pending} onClick={() => add(true)}>Add your connection key</button>
+      </>}
+      {(!__BRANDED__ || native) && <p>
         {native
-          ? 'Save your Composio project key and owner ID in Mac Keychain to connect accounts.'
+          ? 'Alternatively, save a project key and owner ID in Mac Keychain for this Mac’s own server.'
           : 'On the Mac, choose RGOS → Connect Composio… to save your project key and owner ID in Keychain.'}
-      </p>
-      {(!compact || native) && <small>Saving restarts the private server. Finish active tasks first.</small>}
+      </p>}
+      {(native || (!compact && !__BRANDED__)) && <small>Keychain setup restarts the private server. Finish active tasks first.</small>}
       <div className="ca-actions">
         {native && (
           <button className="pill primary" disabled={pending} onClick={setup}>
@@ -268,7 +278,7 @@ function Setup({
         <button className="pill" disabled={busy || pending} onClick={retry}>
           Check again
         </button>
-        {!compact && (
+        {!compact && !__BRANDED__ && (
           <a
             className="ca-link"
             href="https://docs.composio.dev/docs/quickstart"
@@ -295,54 +305,171 @@ const help = {
   setup_required:
     'Managed sign-in is unavailable for this app. Review its authentication settings in your Composio project.',
 }
+function TestRead({ app, csrf }: { app: Toolkit; csrf: string }) {
+  const source = sources.find((s) => s.slug === app.slug)
+  const field = source?.input?.required ? source.input : undefined
+  const [query, setQuery] = useState('')
+  const [choices, choose] = useState<AccountChoice[]>([])
+  const [connection, select] = useState('')
+  const [busy, wait] = useState(false)
+  const [message, report] = useState('')
+  const [error, fail] = useState('')
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [])
+  if (!source) return <p>No safe read test is available for this app. Check permissions in the app itself.</p>
+  const purpose = app.slug === 'googledrive' ? 'Test checks for one file name.'
+    : app.slug === 'googlecalendar' ? 'Test checks the primary calendar name.'
+    : app.slug === 'gmail' ? 'Test checks the message list without opening mail.'
+    : source.meeting ? 'Test checks the meeting list without opening notes.'
+    : field ? 'Test reads the selected item once.'
+    : 'Test makes a read-only check.'
+  async function test() {
+    if (pending.current) return
+    const controller = new AbortController()
+    pending.current = controller
+    wait(true)
+    report('')
+    fail('')
+    try {
+      const data = await request<{ choices?: AccountChoice[]; message?: string }>(
+        endpoint, { action: 'test', slug: app.slug, ...(connection && { connection }), ...(field && { query: query.trim() }) },
+        csrf, AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
+      )
+      if (controller.signal.aborted) return
+      if (data.choices?.length) {
+        choose(data.choices)
+        select('')
+      } else if (data.message) report(data.message)
+      else throw Error('Could not confirm a read. Check permissions and try again.')
+    } catch (e) {
+      if (!controller.signal.aborted) fail(failure(e))
+    } finally {
+      pending.current = null
+      if (!controller.signal.aborted) wait(false)
+    }
+  }
+  function clear() {
+    report('')
+    fail('')
+  }
+  return (
+    <div className="ca-test">
+      <p>{purpose} No app content is saved or added to chat.</p>
+      {field && <label className="ca-input">
+        <span>{field.label}</span>
+        <input value={query} disabled={busy} maxLength={512} autoComplete="off" spellCheck={false}
+          placeholder={field.placeholder} onChange={(e) => { clear(); setQuery(e.target.value) }} />
+      </label>}
+      {!!choices.length && <AccountPicker choices={choices} connection={connection} disabled={busy}
+        select={(value) => { clear(); select(value) }} />}
+      <button className="pill primary" disabled={busy || (!!field && !query.trim()) || (!!choices.length && !connection)}
+        onClick={test}>{busy ? 'Testing…' : 'Test'}</button>
+      {message && <b className="ca-ready" role="status"><Check size={16} />{message}</b>}
+      {error && <p className="ca-error" role="alert">{error}</p>}
+    </div>
+  )
+}
+
 function Detail({
   app,
+  launch,
   update,
   csrf,
   readButton,
 }: {
   app: Toolkit
+  launch?: SignIn
   update: (app: Toolkit) => void
   csrf: string
   readButton?: string
 }) {
-  const [busy, setBusy] = useState('')
+  const [attempt, setAttempt] = useState(launch)
+  const [busy, setBusy] = useState(launch ? 'connect' : __BRANDED__ && !readButton ? 'status' : '')
+  const [blocked, setBlocked] = useState(false)
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
   const [checked, setChecked] = useState(false)
   const reader = sources.find((source) => source.slug === app.slug)
   const signedIn = app.status === 'connected'
+  const ready = signedIn && !error && !busy && (!app.account || ['verified', 'choose'].includes(app.account))
   const check = app.account && accountChecks[app.account]
-  const canLink = ['disconnected', 'expired', 'pending'].includes(app.status)
+  const canLink = ['disconnected', 'expired', 'pending'].includes(app.status) || (__BRANDED__ && app.status === 'catalog' && !!attempt)
   const pending = useRef<AbortController | null>(null)
   useEffect(() => () => pending.current?.abort(), [])
-  async function act(action: 'connect' | 'status') {
+  const refresh = useEffectEvent(() => act('status', true))
+  useEffect(() => {
+    let live = true
+    // A gallery result can be only a catalogue entry or a cached badge.
+    // Ask for this exact slug before offering access. Never send search text.
+    if (attempt) {
+      void attempt.result.then(({ link, error, opened }) => {
+        if (!live) return
+        setBusy('')
+        if (link) {
+          setLink(link)
+          setBlocked(!opened)
+        } else {
+          setError(error || 'Could not open sign-in. Check the connection and retry.')
+          void refresh()
+        }
+      })
+    } else if (__BRANDED__ && !readButton) {
+      queueMicrotask(() => { if (live) void refresh() })
+    }
+    return () => {
+      live = false
+      attempt?.cancel()
+    }
+  }, [attempt, readButton])
+  useEffect(() => {
+    if (!link || !__BRANDED__) return
+    const checkBack = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) void refresh()
+    }
+    window.addEventListener('focus', checkBack)
+    window.addEventListener('pageshow', checkBack)
+    document.addEventListener('visibilitychange', checkBack)
+    const timer = setInterval(checkBack, 8000)
+    const expiry = setTimeout(() => {
+      setLink('')
+      setError('Sign-in timed out. Check connection or tap Connect to start again.')
+    }, 10 * 60_000)
+    return () => {
+      window.removeEventListener('focus', checkBack)
+      window.removeEventListener('pageshow', checkBack)
+      document.removeEventListener('visibilitychange', checkBack)
+      clearInterval(timer)
+      clearTimeout(expiry)
+    }
+  }, [link])
+  async function act(action: 'connect' | 'status', quiet = false) {
     if (pending.current) return
+    if (__BRANDED__ && action === 'connect') {
+      setBusy(action)
+      setError('')
+      setLink('')
+      setAttempt(startLink(app, csrf))
+      return
+    }
     const controller = new AbortController()
     pending.current = controller
-    if (app.account) update({ ...app, account: undefined })
+    if (!__BRANDED__ && app.account) update({ ...app, account: undefined })
     setBusy(action)
-    setError('')
+    if (!quiet) setError('')
     setChecked(false)
     try {
       const body = { action, slug: app.slug }
       if (action === 'connect') {
         const { url } = await request<{ url: string }>(endpoint, body, csrf, controller.signal)
         if (controller.signal.aborted) return
-        const target = new URL(url)
-        if (
-          !['https://connect.composio.dev', 'https://app.composio.dev'].includes(target.origin) ||
-          !target.pathname.startsWith('/link/') ||
-          target.username ||
-          target.password
-        )
-          throw Error('Could not verify the sign-in link.')
-        setLink(target.href)
+        setLink(trusted(url))
       } else {
         const current = await request<Toolkit>(endpoint, body, csrf, controller.signal)
         if (controller.signal.aborted) return
         if (current.slug !== app.slug) throw Error('Could not verify this app.')
-        if (current.status !== 'pending') setLink('')
+        const waiting = ['pending', 'expired', 'disconnected'].includes(current.status)
+        if (!waiting || (!__BRANDED__ && current.status !== 'pending')) setLink('')
+        if (!waiting || link) setError('')
         update(current)
         setChecked(true)
       }
@@ -352,6 +479,33 @@ function Detail({
       pending.current = null
       if (!controller.signal.aborted) setBusy('')
     }
+  }
+  function title() {
+    if (__BRANDED__ && busy === 'connect') return 'Opening sign-in…'
+    if (busy === 'status') return 'Checking connection…'
+    if (error) return 'Connection not confirmed'
+    if (__BRANDED__ && ready) return <span className="ca-ready"><Check size={16} />Connected</span>
+    if (__BRANDED__ && link) return 'Waiting for sign-in'
+    return check?.title ?? (checked && !__BRANDED__ ? 'Checked · ' : '') + statusLabel[app.status]
+  }
+  function instruction() {
+    if (link) {
+      if (!__BRANDED__) return 'Open the private link yourself. Come back here after signing in and check the connection.'
+      if (blocked) return 'Your browser held the sign-in page. Tap Open sign-in below.'
+      return 'Finish signing in, then come back here. We’ll check automatically.'
+    }
+    if (__BRANDED__) {
+      if (busy === 'connect') return 'Review the permissions in the new window, then come back here.'
+      if (busy === 'status') return 'Checking account details without opening any content.'
+      if (error) return /key|project settings/i.test(error)
+        ? 'Check the project key in Vault or on your Mac, then try again.'
+        : 'Use Check connection to try again.'
+      if (ready) return 'All bots with app tools can use this connection. Changes and purchases need your approval.'
+      if (canLink) return 'Connect opens this app’s sign-in through Composio. Review access, then come back here.'
+    }
+    if (check) return check.note
+    if (reader && signedIn) return 'Check for one active private account. This checks account details in Composio without opening your content.'
+    return help[app.status]
   }
   return (
     <>
@@ -364,37 +518,24 @@ function Detail({
       </div>
       {reader?.creator || reader?.meeting ? (
         <p className="ca-body">
-          {reader.scope}. {reader.creator ?? reader.meeting?.note} RGOS only reads these details. Check any
+          {reader.scope}. {reader.creator ?? reader.meeting?.note} The preview only reads these details. Check any
           broader permissions requested at sign-in.
         </p>
       ) : (
         app.description && <p className="ca-body">{app.description}</p>
       )}
       <div className="ca-box">
-        <b role="status">
-          {busy === 'status'
-            ? 'Checking connection…'
-            : error
-              ? 'Connection not confirmed'
-              : (check?.title ?? (checked ? 'Checked · ' : '') + statusLabel[app.status])}
-        </b>
-        <p>
-          {link
-            ? 'Open the private link yourself. Come back here after signing in and check the connection.'
-            : (check?.note ??
-              (reader && signedIn
-                ? 'Check for one active private account. This checks account details in Composio without opening your content.'
-                : help[app.status]))}
-        </p>
+        <b role="status">{title()}</b>
+        <p>{instruction()}</p>
         <div className="ca-actions">
           {link ? (
             <a className="pill primary" href={link} target="_blank" rel="noopener noreferrer">
-              Open sign-in <ArrowUpRight size={14} />
+              {__BRANDED__ && !blocked ? 'Reopen sign-in' : 'Open sign-in'} <ArrowUpRight size={14} />
             </a>
           ) : (
             canLink && (
               <button disabled={!!busy} className="pill primary" onClick={() => act('connect')}>
-                {busy === 'connect' ? 'Preparing…' : 'Create sign-in link'}
+                {busy === 'connect' ? 'Preparing…' : __BRANDED__ ? 'Connect' : 'Create sign-in link'}
               </button>
             )
           )}
@@ -403,9 +544,15 @@ function Detail({
             {busy === 'status' ? 'Checking…' : 'Check connection'}
           </button>
         </div>
+        {__BRANDED__ && ready && (
+          <>
+            {app.account === 'choose' && <p>{accountChecks.choose.note}</p>}
+            <TestRead app={app} csrf={csrf} />
+          </>
+        )}
         {link && (
-          <button className="ca-link" onClick={() => setLink('')}>
-            Dismiss link
+          <button className="ca-link" disabled={!!busy} onClick={() => setLink('')}>
+            {__BRANDED__ ? 'Start over' : 'Dismiss link'}
           </button>
         )}
         {error && (
@@ -416,7 +563,7 @@ function Detail({
       </div>
       <p className="ca-foot">
         <ShieldCheck size={14} />
-        {check && app.account !== 'verified'
+        {check && !ready && app.account !== 'verified'
           ? 'No app content was opened. You can manage connections in your Composio project.'
           : readButton
             ? 'Your draft stays in chat. Return to the reader and choose “' +
@@ -428,7 +575,7 @@ function Detail({
                 ? 'Use Add from apps in chat to review excerpts. On a direct answer, choose Create Gmail draft to edit and approve an unsent copy.'
                 : reader
                   ? 'Use Add from apps in chat to review excerpts before sending.'
-                  : 'No chat tools are available for this app yet.'}
+                  : __BRANDED__ ? 'Available actions depend on the app and the permissions you grant.' : 'No chat tools are available for this app yet.'}
       </p>
     </>
   )
@@ -438,6 +585,8 @@ export function Integrations({
   csrf: snapshotToken,
   initialSearch,
   initialApp,
+  initialKey,
+  initialSignIn,
   initialConnected,
   reader,
   back,
@@ -446,11 +595,14 @@ export function Integrations({
   csrf: string
   initialSearch: string
   initialApp?: Toolkit
+  initialKey?: boolean
+  initialSignIn?: SignIn
   initialConnected: boolean
   reader?: (typeof sources)[number]
   back: () => void
   close: () => void
 }) {
+  const [launch, signIn] = useState(initialSignIn)
   const [directory, setDirectory] = useState<Directory>()
   // Native setup can replace the worker before the live feed reconnects.
   // Read the new local token with the directory, without replaying any action.
@@ -470,6 +622,7 @@ export function Integrations({
   const scrollTop = useRef(0)
   // An app opened from the Rhare gallery goes straight back to it.
   const direct = __BRANDED__ && !!initialApp && selected?.slug === initialApp.slug
+  const needsSetup = !launch && !configured && (__BRANDED__ || selected?.status === 'catalog')
 
   // An individual reader checks only its app. Never forward its query to setup.
   async function load(search: string, linked: boolean, cursor?: string, signal?: AbortSignal, local = false) {
@@ -484,6 +637,7 @@ export function Integrations({
       const result = await request<Directory>(endpoint, undefined, undefined, signal)
       if (signal?.aborted) return
       setDirectory(result)
+      if (__BRANDED__ && initialApp) return
       const token = result.csrf ?? snapshotToken
       const useCatalog = !result.configured || local
       browse(useCatalog)
@@ -529,7 +683,7 @@ export function Integrations({
   useEffect(() => {
     const controller = new AbortController()
     queueMicrotask(() => {
-      if (!controller.signal.aborted) void openDirectory(controller.signal)
+      if (!initialKey && !initialSignIn && !controller.signal.aborted) void openDirectory(controller.signal)
     })
     return () => controller.abort()
   }, [])
@@ -567,7 +721,9 @@ export function Integrations({
         </button>
       </div>
       <div className="ca-scroll ca-directory" ref={scroller}>
-        {selected?.status === 'catalog' && !configured ? (
+        {initialKey ? (
+          <ConnectionKey csrf={csrf} cancel={back} onSaved={back} />
+        ) : selected && needsSetup ? (
           <>
             <div className="ca-intro">
               <AppTile slug={selected.slug} />
@@ -576,16 +732,16 @@ export function Integrations({
                 <p>{capability(selected)}</p>
               </div>
             </div>
-            <p className="ca-body">
+            {!__BRANDED__ && <p className="ca-body">
               This is a directory listing. Sign in through Composio before using an app.
-            </p>
+            </p>}
             {!starting && (
               <Setup
                 native={directory?.nativeSetup}
                 csrf={csrf}
                 busy={busy}
                 retry={() => {
-                  setSelected(undefined)
+                  if (!__BRANDED__) setSelected(undefined)
                   void load(term, false, undefined, undefined, !!term)
                 }}
               />
@@ -600,6 +756,7 @@ export function Integrations({
           <>
             <Detail
               key={selected.slug}
+              launch={launch}
               app={reader ? { ...selected, name: reader.name } : selected}
               readButton={reader?.button}
               update={update}
@@ -702,8 +859,9 @@ export function Integrations({
                 ) : (
                   configured && (
                     <p className="ca-body">
-                      Signed in shows the status in Composio. Open an app to check the account. Use Add from
-                      apps in chat to preview supported content.
+                      {__BRANDED__
+                        ? 'Connect opens the app’s sign-in through Composio. Review access, then come back here.'
+                        : 'Signed in shows the status in Composio. Open an app to check the account. Use Add from apps in chat to preview supported content.'}
                     </p>
                   )
                 )}
@@ -715,6 +873,8 @@ export function Integrations({
                     disabled={busy}
                     onClick={() => {
                       scrollTop.current = scroller.current?.scrollTop ?? 0
+                      signIn(__BRANDED__ && configured && ['disconnected', 'expired'].includes(app.status)
+                        ? startLink(app, csrf) : undefined)
                       setSelected(app)
                     }}
                   >

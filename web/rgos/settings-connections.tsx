@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { failure, request } from './client'
 import './settings-allowed.css'
 
-type Service = { id: string; label: string; address: string }
+type Service = { id: string; revision: number; label: string; address: string }
 
 export function OtherServices({ csrf }: { csrf: string }) {
   const [rows, show] = useState<Service[]>()
@@ -51,7 +51,7 @@ export function OtherServices({ csrf }: { csrf: string }) {
     <section className="rp-section sa-section" data-setting="Other services">
       <h3 tabIndex={-1} ref={heading}>Other services</h3>
       <div className="rp-card">
-        {rows?.map(({ id, label, address }) => (
+        {rows?.map(({ id, revision, label, address }) => (
           <div className="rp-row" key={id}>
             <span className="rp-grow">
               <bdi>{label}</bdi>
@@ -65,7 +65,7 @@ export function OtherServices({ csrf }: { csrf: string }) {
               className="pill"
               disabled={busy}
               aria-label={(removing === id ? 'Remove now, ' : 'Remove ') + label}
-              onClick={() => (removing === id ? void change({ op: 'remove', id }, label + ' is removed.') : ask(id))}
+              onClick={() => (removing === id ? void change({ op: 'remove', id, revision }, label + ' is removed.') : ask(id))}
             >
               {removing === id ? 'Remove now' : 'Remove'}
             </button>

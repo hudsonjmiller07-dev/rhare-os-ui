@@ -13,11 +13,13 @@ import {
 import { request, type Model, type Snapshot } from '../client'
 import { AppTile } from '../app-icons'
 import { ProviderLogo } from '../marks'
+import { connectedPlans } from '../plan-usage'
 import type { RosterFilter, useRosterFilter } from '../roster'
 import { mod } from '../shortcuts'
 import { AppsIcon, DotsIcon, GearIcon, KeyboardIcon, LeaveIcon, PanelIcon, SparkIcon } from './menu-icons'
 import { OwnerFace, shortName } from './owner-face'
-import { UpdateIcon, UpdateItem } from './update-icon'
+import { UpdateIcon, UpdateItem, UpdateStatus } from './update-icon'
+import { UsageRings, UsageSummary } from './usage-rings'
 
 // The R from the Rhare wordmark.
 const letter =
@@ -109,7 +111,6 @@ export function SidebarTop({
       <button className="sb-round sb-search" aria-label="Search" onClick={search}>
         <Search />
       </button>
-      {phone && <UpdateIcon />}
       {phone && (
         <Menu.Root modal={false}>
           <Menu.Trigger
@@ -143,42 +144,6 @@ export function SidebarTop({
         <Plus />
       </button>
     </div>
-  )
-}
-
-// Read the saved plan reading only once the menu is on screen.
-function UsageItem({ state, open }: { state: Snapshot; open: () => void }) {
-  const [peak, setPeak] = useState<number>()
-  const { csrf, providers } = state
-  const ready = state.planUsage
-    ? (Object.keys(providers) as Model[]).filter((id) => providers[id]?.ready).join()
-    : ''
-  useEffect(() => {
-    if (!ready) return
-    let active = true
-    void Promise.allSettled(
-      ready
-        .split(',')
-        .map((provider) =>
-          request<{ windows: { usedPercent: number }[] }>(
-            '/api/subscriptions/usage',
-            { provider, refresh: false },
-            csrf,
-          ),
-        ),
-    ).then((results) => {
-      const used = results.flatMap((r) => (r.status === 'fulfilled' ? r.value.windows.map((w) => w.usedPercent) : []))
-      if (active && used.length) setPeak(Math.max(...used))
-    })
-    return () => {
-      active = false
-    }
-  }, [csrf, ready])
-  return (
-    <Menu.Item onClick={open}>
-      <Gauge /> Usage
-      {peak !== undefined && <span className="trailing">{Math.round(peak)}% used</span>}
-    </Menu.Item>
   )
 }
 
@@ -259,7 +224,12 @@ export function SidebarFoot({
   resize: () => void
 }) {
   const name = state.owner?.name.trim() || 'You'
-  const [tiles, look] = useAppTiles(phone, state.csrf)
+  const rings = connectedPlans(state).length > 0
+  const [tiles, look] = useAppTiles(phone && !rings, state.csrf)
+  // Keep Install reachable if a new release removes this tab's Settings chunk.
+  useEffect(() => {
+    if (phone) void import('../settings').catch(() => {})
+  }, [phone])
   const apps = (
     <button className="sb-round sb-apps-icon" aria-label="Connect apps" onClick={connect}>
       <AppsIcon />
@@ -269,40 +239,44 @@ export function SidebarFoot({
     return (
       <div className="sb-foot">
         <button className="sb-profile" aria-label={name + ', settings'} onClick={settings}>
-          <OwnerFace owner={state.owner} size={32} />
+          <OwnerFace owner={state.owner} size={32} updates />
           <span>{name}</span>
         </button>
-        <button
-          className="sb-apps"
-          aria-label="Connect apps"
-          onClick={() => {
-            look.stale()
-            connect()
-          }}
-          // The keyboard comes back here when Connect apps closes.
-          onFocus={look.check}
-        >
-          {tiles.slice(0, 3).map((slug) => (
-            <i key={slug}>
-              <AppTile slug={slug} />
+        {rings ? apps : (
+          <button
+            className="sb-apps"
+            aria-label="Connect apps"
+            onClick={() => {
+              look.stale()
+              connect()
+            }}
+            // The keyboard comes back here when Connect apps closes.
+            onFocus={look.check}
+          >
+            {tiles.slice(0, 3).map((slug) => (
+              <i key={slug}>
+                <AppTile slug={slug} />
+              </i>
+            ))}
+            {ready.slice(0, Math.max(0, 3 - tiles.length)).map((id) => (
+              <i key={id} className="provider-tile">
+                <ProviderLogo id={id} size={12} />
+              </i>
+            ))}
+            <i>
+              <Plus />
             </i>
-          ))}
-          {ready.slice(0, Math.max(0, 3 - tiles.length)).map((id) => (
-            <i key={id} className="provider-tile">
-              <ProviderLogo id={id} size={12} />
-            </i>
-          ))}
-          <i>
-            <Plus />
-          </i>
-        </button>
+          </button>
+        )}
+        <UsageRings state={state} open={usage} />
+        <UpdateIcon />
+        <UpdateStatus />
       </div>
     )
   return (
     <div className="sb-foot">
       {rail && (
         <>
-          <UpdateIcon />
           <ToggleSidebar rail={rail} resize={resize} />
           <button className="sb-round sb-new" aria-label="New bot" onClick={newBot}>
             <Plus />
@@ -310,7 +284,6 @@ export function SidebarFoot({
           <button className="sb-round" aria-label="Search" onClick={search}>
             <Search />
           </button>
-          {apps}
         </>
       )}
       <Menu.Root modal={false}>
@@ -320,12 +293,15 @@ export function SidebarFoot({
           data-tip={name}
           data-tip-detail={state.remote ? 'Signed in' : 'Local access'}
         >
-          <OwnerFace owner={state.owner} size={36} />
+          <OwnerFace owner={state.owner} size={36} updates />
           <span>{shortName(name)}</span>
         </Menu.Trigger>
         <Sheet side="top" align="start" className="sb-owner" offset={2} shift={-4}>
           <UpdateItem />
-          <UsageItem state={state} open={usage} />
+          <Menu.Item onClick={usage}>
+            <Gauge /> Usage
+            <UsageSummary state={state} />
+          </Menu.Item>
           <Menu.Separator />
           <Menu.Item onClick={settings}>
             <GearIcon /> Settings
@@ -361,12 +337,10 @@ export function SidebarFoot({
           )}
         </Sheet>
       </Menu.Root>
-      {!rail && (
-        <>
-          <UpdateIcon />
-          {apps}
-        </>
-      )}
+      {apps}
+      <UsageRings state={state} open={usage} />
+      <UpdateIcon />
+      <UpdateStatus />
     </div>
   )
 }

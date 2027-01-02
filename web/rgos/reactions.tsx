@@ -65,23 +65,24 @@ function Reactions({ message, bots, action, open, close }: Props) {
   return (
     <>
       {!!grouped.size && (
-        <div className="rx-strip" role="group" aria-label="Reactions">
-          {[...grouped].map(([emoji, names]) => (
-            <button
-              key={emoji}
-              type="button"
-              title={names.join(', ')}
-              aria-label={label(emoji)}
-              aria-description={names.join(', ')}
-              aria-pressed={mine.has(emoji)}
-              disabled={busy}
-              onClick={() => toggle(emoji)}
-            >
-              <span>{emoji}</span>
-              {names.length > 1 && <small>{names.length}</small>}
-              {mine.has(emoji) && <Check size={12} />}
-            </button>
-          ))}
+        <div className={grouped.size <= 4 ? 'rx-anchor' : 'rx-many'}>
+          <div className="rx-strip" role="group" aria-label="Reactions">
+            {[...grouped].map(([emoji, names]) => (
+              <button
+                key={emoji}
+                type="button"
+                title={names.join(', ')}
+                aria-label={label(emoji)}
+                aria-description={names.join(', ')}
+                aria-pressed={mine.has(emoji)}
+                disabled={busy}
+                onClick={() => toggle(emoji)}
+              >
+                <span>{emoji}</span>
+                {names.length > 1 && <small>{names.length}</small>}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {open ? (
@@ -133,7 +134,7 @@ function Picker({
   return (
     <Panel
       title="React to message"
-      description="Choose an emoji. Choose it again to remove it."
+      description="Choose an emoji again to remove it."
       close={close}
     >
       <div className="rx-grid" role="group" aria-label="Quick reactions">
@@ -142,6 +143,7 @@ function Picker({
             key={item}
             type="button"
             aria-label={label(item)}
+            data-tip={label(item)}
             aria-pressed={mine.has(item)}
             disabled={blocked(item)}
             onClick={() => toggle(item)}
@@ -161,7 +163,7 @@ function Picker({
         <input
           className="rp-input"
           aria-label="Custom emoji"
-          placeholder="Type or paste an emoji"
+          placeholder="Type or paste emoji"
           autoComplete="off"
           spellCheck={false}
           value={value}

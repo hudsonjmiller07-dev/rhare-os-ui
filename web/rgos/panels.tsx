@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { handingOver } from './brand/handover'
 import { Dialog } from '@base-ui/react/dialog'
 import {
   ArrowDown,
@@ -94,6 +95,8 @@ export function UpdatePanel({
 const waiting: (() => Promise<unknown>)[] = []
 export function warmPanels() {
   const next = () => {
+    // A file asked for now could jam the update.
+    if (handingOver()) return void setTimeout(next, 500)
     const load = waiting.shift()
     if (load) void load().finally(() => setTimeout(next, 60))
   }
@@ -902,7 +905,7 @@ export function BotEditor({
           placeholder="What should this bot always know or do?"
           spellCheck={prefs.spellcheck}
           value={instructions}
-          maxLength={4000}
+          maxLength={5000}
           onChange={(e) => setInstructions(e.target.value)}
         />
         <span className="rp-note">These apply in groups too. Keep private details in direct chats.</span>

@@ -1,0 +1,113 @@
+/* A bot's character while it rests, works, is done, and watches the mouse.
+   Every part moves on its own: the body (the drawing itself), the face, the
+   gaze and the eyes. Sizes are in the drawing's 40 units. */
+:root .bot-character-art {
+  transform-origin: 50% 88%;
+  rotate: 0deg;
+}
+:root .bot-character-gaze,
+:root .bot-character-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+:root .bot-character-art[data-look] .bot-character-gaze {
+  translate: calc(var(--eye-x) + var(--look-x) * var(--eye-rx)) calc(var(--eye-y) + var(--look-y) * var(--eye-ry));
+}
+:root .bot-character-art[data-look] .bot-character-face {
+  animation: none !important;
+}
+/* The closed, happy eyes sit in the middle of the face. */
+:root .bot-character-art[data-state='happy']:not([data-look]) .bot-character-gaze {
+  translate: var(--eye-x) var(--eye-y);
+}
+/* Working: it stands up straight, its eyes open wide. */
+:root .bot-character-art[data-state='working'] .bot-character-gaze {
+  scale: 1.16 1.1;
+}
+:root .bot-character-art:is([data-state='working'], [data-state='happy']) {
+  rotate: var(--up);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .bot-character-art {
+    transition: rotate 0.5s cubic-bezier(0.34, 1.3, 0.5, 1);
+  }
+  :root .bot-character-gaze {
+    transition:
+      translate 0.16s ease-out,
+      scale 0.3s ease-out;
+  }
+  :root .bot-character-art[data-state='working'] {
+    animation: alive-body var(--pace, 6.4s) ease-in-out 0.35s infinite;
+  }
+  :root .bot-character-art[data-state='working'] .bot-character-face {
+    animation: alive-look calc(var(--pace, 6.4s) * 0.83) ease-in-out infinite;
+  }
+  :root .bot-character-art[data-state='working'] .bot-character-eyes {
+    animation: bc-blink 3.7s linear infinite;
+  }
+  :root .bot-character-art[data-state='happy'] {
+    animation: alive-rock 1.9s ease-in-out 1;
+  }
+  :root .bot-character-art[data-state='happy'] .bot-character-eyes {
+    animation: none;
+  }
+  /* A photo or initials has no eyes, so the whole picture sways. */
+  :root .avatar[data-state='working']:not(.bot-character) {
+    animation: alive-picture 5.2s ease-in-out infinite;
+  }
+}
+:root[data-characters-paused] :is(.bot-character-art, .bot-character-art *, .avatar[data-state], .at-work *) {
+  animation-play-state: paused !important;
+}
+/* About one pose every half second to a second, and no two alike. */
+@keyframes alive-body {
+  0%, 100% { transform: none; }
+  9% { transform: rotate(-17deg) scale(1.02, 0.97); }
+  19% { transform: rotate(-15deg) scale(0.98, 1.02); }
+  29% { transform: rotate(0deg) scale(1.07, 0.9); }
+  38% { transform: rotate(3deg) scale(0.97, 1.05); }
+  49% { transform: rotate(15deg) scale(1.01, 0.98); }
+  58% { transform: rotate(12deg) scale(1.04, 0.95); }
+  68% { transform: rotate(-4deg) scale(0.97, 1.04); }
+  77% { transform: rotate(-11deg) scale(1.03, 0.96); }
+  88% { transform: rotate(7deg) scale(1.05, 0.93); }
+}
+/* The eyes reach a place a little before the body does, then stay there. */
+@keyframes alive-look {
+  0%, 14% { transform: translate(var(--eye-x), var(--eye-y)); }
+  20%, 33% { transform: translate(calc(var(--eye-x) - var(--eye-rx) * 0.9), var(--eye-y)); }
+  40%, 52% { transform: translate(calc(var(--eye-x) + var(--eye-rx) * 0.8), calc(var(--eye-y) - var(--eye-ry) * 0.2)); }
+  59%, 71% { transform: translate(var(--eye-x), calc(var(--eye-y) + var(--eye-ry) * 0.9)); }
+  78%, 90% { transform: translate(calc(var(--eye-x) - var(--eye-rx) * 0.6), calc(var(--eye-y) - var(--eye-ry) * 0.5)); }
+  100% { transform: translate(var(--eye-x), var(--eye-y)); }
+}
+@keyframes alive-rock {
+  0% { transform: rotate(-18deg); }
+  28% { transform: rotate(5deg) scale(0.98, 1.04); }
+  52% { transform: rotate(-13deg) scale(1.02, 0.97); }
+  78% { transform: rotate(3deg); }
+  100% { transform: none; }
+}
+@keyframes alive-picture {
+  0%, 100% { transform: none; }
+  18% { transform: rotate(-8deg) scale(1.02, 0.98); }
+  38% { transform: rotate(0deg) scale(1.05, 0.94); }
+  58% { transform: rotate(8deg) scale(0.99, 1.01); }
+  80% { transform: rotate(-3deg) scale(0.98, 1.03); }
+}
+/* Less motion: it stands straight and only its eyes move, slowly. */
+@media (prefers-reduced-motion: reduce) {
+  :root .bot-character-art[data-state='working'] .bot-character-eyes {
+    animation: alive-slow-blink 4s ease-in-out infinite;
+  }
+  :root .avatar[data-state='working']:not(.bot-character) {
+    animation: alive-calm 4s ease-in-out infinite;
+  }
+}
+@keyframes alive-slow-blink {
+  0%, 70%, 100% { transform: none; }
+  82%, 88% { transform: scaleY(0.1); }
+}
+@keyframes alive-calm {
+  50% { opacity: 0.55; }
+}

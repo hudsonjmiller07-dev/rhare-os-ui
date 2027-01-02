@@ -7,6 +7,7 @@ import { chromium, expect, webkit } from '@playwright/test'
 import { createApp } from '../../rgos/server/http.mjs'
 import { createRuntime } from '../../rgos/server/runtime.mjs'
 import { PROVIDERS } from '../../rgos/server/providers.mjs'
+import { pickChatTool } from './check-ui.mjs'
 
 const wk = process.env.RGOS_WEBKIT === '1'
 const clock = Date.parse('2027-06-01T07:00:00Z')
@@ -76,7 +77,7 @@ try {
             await response.dispose()
             return route.abort('failed')
           }
-        } else if (!['saveRoutine', 'setRoutinePaused'].includes(p.type)) errors.push(p.type)
+        } else if (!['saveRoutine', 'setRoutinePaused', 'readReplies'].includes(p.type)) errors.push(p.type)
       }
       return route.continue()
     })
@@ -112,10 +113,7 @@ try {
     const address = base + '/n/' + threadId
     await page.goto(address)
     await composer.fill(draft)
-    // On the Mac these open from the chat's name.
-    if (mobile) await press(button('Chat tools', page))
-    else await button('Bot details', page).first().click({ button: 'right' })
-    await press(page.getByRole('menuitem', { name: 'Routines', exact: true }))
+    await pickChatTool(page, 'Routines', mobile ? 'tap' : 'click')
     await press(button('New routine'))
     await dialog.getByLabel('Name', { exact: true }).fill(title)
     await dialog.getByLabel('Message', { exact: true }).fill(prompt)
@@ -164,7 +162,7 @@ try {
     await expect.poll(() => calls.length).toBe(initial + 1)
     await press(run)
     await expect(dialog).toHaveAccessibleName('Routines')
-    await expect(dialog.getByRole('status')).toContainText('Sent to ' + name)
+    await expect(dialog.getByRole('status')).toContainText('Started in the background.')
     assert.equal(requests.length, 2)
     assert.deepEqual(requests[0], requests[1])
     assert.deepEqual(calls[initial].order, ['claude'])
@@ -190,6 +188,7 @@ try {
     await press(button('View reply'))
     await expect(page.locator('article[aria-current=location]')).toContainText('Reserve Tuesday for filming.')
     await expect(composer).toHaveValue(draft)
+    await expect(page.getByRole('log')).not.toContainText(prompt)
     assert.deepEqual(errors, [])
     await page.close()
   }

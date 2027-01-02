@@ -1,31 +1,46 @@
+// The sizes the server allows (rgos/server/attachment-size.mjs), mirrored here.
+const MIB = 1024 ** 2
+const GIB = 1024 ** 3
 export const maxFiles = 100
-export const maxFileBytes = 25 * 1024 ** 2
-export const maxTotalBytes = 250 * 1024 ** 2
-export const maxVideoBytes = 500 * 1024 ** 2
+// Up to here a file goes up in one request. A bigger one goes up in parts.
+export const smallFile = 25 * MIB
+// Also the most a scan or a shared original may be.
+export const maxFileBytes = smallFile
+export const fileMax = 4 * GIB
+export const messageMax = 8 * GIB
+// Above this a file is not in backups or saved drafts, and can be deleted on its own.
+export const bigFile = 100 * MIB
+// A saved file is held whole while it is locked, and all drafts share 256 MiB.
+const savedMost = 250 * MIB
 const utf8 = new TextEncoder()
-type Selection = Pick<File, 'size' | 'name'> & { type?: string }
 
+// Which files a saved draft holds, in order. The rest are only named in it.
+export function savedInDraft<T extends { file: Pick<File, 'size'> }>(items: readonly T[]) {
+  let total = 0
+  return items.filter(({ file }) => {
+    if (file.size > bigFile || total + file.size > savedMost) return false
+    total += file.size
+    return true
+  })
+}
+// Retain the smaller, backed-up phone clip where the video service accepts it.
+// Larger originals use the general resumable upload path.
 export function largeVideo(file: Selection) {
-  return file.size > maxFileBytes && (file.type?.startsWith('video/') ||
+  return file.size > smallFile && file.size <= 500 * MIB && (file.type?.startsWith('video/') ||
     ((!file.type || file.type === 'application/octet-stream') && /\.(mov|mp4|webm|m4v)$/i.test(file.name)))
 }
+type Selection = Pick<File, 'size' | 'name'> & { type?: string }
 
-// Match the upload endpoint before accepting a selection. Reject a batch as
+// Match the upload endpoints before accepting a selection. Reject a batch as
 // a unit, including when appending to a draft or replacing one item.
 export function fileIssue(files: readonly Selection[]): string {
   if (files.length > maxFiles) return 'Attach up to 100 files at once.'
   let total = 0
   for (const file of files) {
     if (!Number.isSafeInteger(file.size) || file.size < 1) return 'Choose a non-empty file.'
-    if (largeVideo(file)) {
-      if (file.size > maxVideoBytes) return 'Choose a video up to 500 MB.'
-      // Reserve the maximum size of the copy that can join this message.
-      total += maxFileBytes
-    } else {
-      if (file.size > maxFileBytes) return 'Choose files up to 25 MB each.'
-      total += file.size
-    }
-    if (total > maxTotalBytes) return 'Choose files totaling up to 250 MB.'
+    if (file.size > fileMax) return 'Choose files up to 4 GB each.'
+    total += file.size
+    if (total > messageMax) return 'Choose files totaling up to 8 GB a message.'
     const name = file.name.trim().normalize('NFC')
     if (
       !name ||

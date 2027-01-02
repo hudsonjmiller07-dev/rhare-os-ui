@@ -24,13 +24,14 @@ import {
   Play,
 } from 'lucide-react'
 import { canReview, documentFormat, images } from './document-format'
-import { fileIssue, largeVideo } from './attachment-limits'
 import { uploadVideo, videoTransfer } from './video-upload'
+import { bigFile, fileIssue, smallFile, largeVideo } from './attachment-limits'
+import { guardLeaving, showProgress, uploadBig, watchProgress } from './big-upload'
 import { decodePhoto, isPhoto } from './sketch-image'
 import { Overlay } from './marks'
-import { lost, type Attachment } from './client'
+import { failure, lost, type Attachment } from './client'
 import { Recognition, problems, type Recognizer } from './voice-input'
-import { InputUnavailable, recordingInput, recordingStream } from './microphone'
+import { InputUnavailable, letGo, recordingInput, recordingStream } from './microphone'
 import { Panel, Switch } from './panels'
 import './media.css'
 
@@ -39,7 +40,13 @@ export function isStudioVideo(file: globalThis.File) {
   return !file.type.startsWith('audio/') && /\.(mov|mp4|webm|m4v)$/i.test(file.name)
 }
 export function fileSize(size: number) {
+  if (size >= 1073741824) return (size / 1073741824).toFixed(1) + ' GB'
   return size >= 1048576 ? (size / 1048576).toFixed(1) + ' MB' : Math.ceil(size / 1024) + ' KB'
+}
+// "1.2 of 3.4 GB", in the unit of the whole.
+function amount(done: number, total: number) {
+  const unit = total >= 1073741824 ? 1073741824 : 1048576
+  return (done / unit).toFixed(1) + ' of ' + fileSize(total)
 }
 
 export function VideoProgress({ file }: { file: globalThis.File }) {
@@ -53,7 +60,55 @@ export function VideoProgress({ file }: { file: globalThis.File }) {
     </section>
   )
 }
-export async function uploadFiles(
+
+// Bytes of one big file on their way. Nothing while it is not going up.
+export function UploadProgress({ file }: { file: globalThis.File }) {
+  return largeVideo(file) ? <VideoProgress file={file} /> : <FileProgress file={file} />
+}
+function FileProgress({ file }: { file: globalThis.File }) {
+  const watch = useMemo(() => watchProgress(file), [file])
+  const update = useSyncExternalStore(watch.subscribe, watch.snapshot)
+  if (!update) return null
+  const percent = Math.floor((100 * update.sent) / file.size)
+  return (
+    <span className="upload-progress" data-paused={update.paused || undefined}>
+      <span
+        className="upload-bar"
+        role="progressbar"
+        aria-label={'Uploading ' + file.name}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <i style={{ width: percent + '%' }} />
+      </span>
+      <small>
+        {percent}% · {amount(update.sent, file.size)}
+      </small>
+      {update.paused && (
+        <>
+          <small role="status">Upload paused</small>
+          <button type="button" onClick={update.retry}>
+            Retry
+          </button>
+        </>
+      )}
+      <button type="button" aria-label={'Cancel upload of ' + file.name} onClick={update.cancel}>
+        Cancel
+      </button>
+    </span>
+  )
+}
+
+export function uploadFiles(
+  files: PendingFile[],
+  csrf: string,
+  requestId: string,
+  onProgress?: (done: number, total: number) => void,
+) {
+  return guardLeaving(() => upload(files, csrf, requestId, onProgress))
+}
+async function upload(
   files: PendingFile[],
   csrf: string,
   requestId: string,
@@ -62,55 +117,130 @@ export async function uploadFiles(
   const issue = fileIssue(files.map(({ file }) => file))
   if (issue) throw Error(issue)
   const ids: string[] = []
-  let next = 0,
-    done = 0,
+  const fresh: PendingFile[] = []
+  let done = 0,
     error: Error | undefined
   const stop = new AbortController()
-  async function worker() {
-    while (next < files.length && !stop.signal.aborted) {
-      const index = next++
-      const item = files[index]
-      try {
-        // A lost-response send may already own the upload. Only reuse a
-        // completed file when replaying the exact same request ID.
-        if (!item.uploaded || item.uploadedFor !== requestId) {
-          if (largeVideo(item.file)) {
-            item.uploaded = await uploadVideo(item.file, csrf, requestId, stop.signal)
-          } else {
-            const response = await fetch('/api/attachments', {
-              method: 'POST',
-              redirect: 'error',
-              signal: stop.signal,
-              headers: {
-                'X-CSRF-Token': csrf,
-                'Content-Type': item.file.type || 'application/octet-stream',
-                'X-RGOS-Name': encodeURIComponent(item.file.name),
-              },
-              body: item.file,
-            }).catch(lost)
-            const result = await response.json()
-            if (!response.ok || !result?.id) throw Error(result?.error || 'Could not upload the file.')
-            item.uploaded = result as Attachment
-          }
-          item.uploadedFor = requestId
+  async function one(index: number) {
+    const item = files[index]
+    const big = item.file.size > smallFile
+    try {
+      // A lost-response send may already own the upload. Only reuse a
+      // completed file when replaying the exact same request ID, or when its
+      // try never got as far as sending.
+      const unsent = !item.uploaded || item.uploadedFor === ''
+      if (!item.uploaded || (item.uploadedFor !== requestId && item.uploadedFor !== '')) {
+        if (largeVideo(item.file)) item.uploaded = await uploadVideo(item.file, csrf, requestId, stop.signal)
+        else if (big) item.uploaded = await uploadBig(item.file, csrf, stop.signal)
+        else {
+          const response = await fetch('/api/attachments', {
+            method: 'POST',
+            redirect: 'error',
+            headers: {
+              'X-CSRF-Token': csrf,
+              'Content-Type': item.file.type || 'application/octet-stream',
+              'X-RGOS-Name': encodeURIComponent(item.file.name),
+            },
+            body: item.file,
+          }).catch(lost)
+          const result = await response.json()
+          if (!response.ok || !result?.id) throw Error(result?.error || 'Could not upload the file.')
+          item.uploaded = result as Attachment
         }
-        ids[index] = item.uploaded.id
-        onProgress?.(++done, files.length)
-      } catch (e) {
-        if (stop.signal.aborted) return
-        const reason = e instanceof Error ? e.message : 'Could not upload the file.'
-        error = Error(
-          files.length > 1 ? 'File ' + (index + 1) + ' of ' + files.length + ' · ' + reason : reason,
-        )
-        stop.abort()
-      }
+        fresh.push(item)
+      } else if (unsent) fresh.push(item)
+      item.uploadedFor = requestId
+      ids[index] = item.uploaded.id
+      onProgress?.(++done, files.length)
+    } catch (e) {
+      if (error) return
+      const reason = e instanceof Error ? e.message : 'Could not upload the file.'
+      error = Error(files.length > 1 ? 'File ' + (index + 1) + ' of ' + files.length + ' · ' + reason : reason)
+      stop.abort()
     }
   }
-  // Wait for the aborted siblings to settle before offering a retry.
-  const workers = files.some(item => largeVideo(item.file)) ? 1 : Math.min(3, files.length)
-  await Promise.all(Array.from({ length: workers }, worker))
-  if (error) throw error
+  // Big files go one at a time. Small ones keep going up beside them.
+  const indexes = files.map((_, index) => index)
+  const small = indexes.filter((i) => files[i].file.size <= smallFile)
+  const large = indexes.filter((i) => files[i].file.size > smallFile)
+  async function worker(queue: number[]) {
+    while (queue.length && !error) await one(queue.shift()!)
+  }
+  // Wait for the others to settle before offering a retry. A small file that
+  // is on its way finishes, so it is kept and never sent twice. A big one
+  // stops and goes on later from where it was.
+  await Promise.all([
+    ...Array.from({ length: Math.min(3, small.length) }, () => worker(small)),
+    worker(large),
+  ])
+  for (const { file } of files) if (file.size > smallFile) showProgress(file)
+  if (error) {
+    for (const item of fresh) item.uploadedFor = ''
+    throw error
+  }
   return ids
+}
+
+// Files deleted here, so they look gone before the next update says so.
+const removed = new Set<string>()
+const removals = new Set<() => void>()
+function watchRemoved(changed: () => void) {
+  removals.add(changed)
+  return () => void removals.delete(changed)
+}
+export type SentFile = Attachment & { deleted?: boolean }
+export function useDeleted(file: SentFile) {
+  const here = useSyncExternalStore(watchRemoved, () => removed.has(file.id))
+  return here || !!file.deleted
+}
+export const notBackedUp = (file: Attachment) => file.size > bigFile
+
+// One confirm, then the bytes are gone for good.
+export function DeleteFile({ file, csrf }: { file: Attachment; csrf: string }) {
+  const [ask, confirm] = useState(false)
+  const [busy, wait] = useState(false)
+  const [problem, explain] = useState('')
+  async function remove() {
+    wait(true)
+    explain('')
+    try {
+      const response = await fetch('/api/attachments/' + file.id, {
+        method: 'DELETE',
+        redirect: 'error',
+        headers: { 'X-CSRF-Token': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+        signal: AbortSignal.timeout(30_000),
+      }).catch(lost)
+      if (!response.ok) {
+        const body = await response.json().catch(() => null)
+        throw Error(body?.message || body?.error || 'Could not delete the file.')
+      }
+      removed.add(file.id)
+      for (const changed of removals) changed()
+    } catch (error) {
+      explain(failure(error) || 'Could not delete the file.')
+      wait(false)
+    }
+  }
+  return (
+    <span className="delete-file">
+      {ask ? (
+        <>
+          <span>Delete for good?</span>
+          <button type="button" disabled={busy} onClick={() => confirm(false)}>
+            Keep
+          </button>
+          <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>
+            Delete
+          </button>
+        </>
+      ) : (
+        <button type="button" aria-label={'Delete ' + file.name} onClick={() => confirm(true)}>
+          Delete file
+        </button>
+      )}
+      {problem && <span role="alert">{problem}</span>}
+    </span>
+  )
 }
 function createPreview(file?: Blob) {
   // Own the URL for exactly the mounted lifetime of this file. A different
@@ -219,7 +349,6 @@ export function PendingFiles({
   const [confirm, requestClear] = useState<PendingFile[]>()
   const [edges, setEdges] = useState({ start: true, end: false })
   const batch = files.length > 1
-  const videos = files.filter(item => largeVideo(item.file))
   useLayoutEffect(() => {
     const el = rail.current
     if (!batch || !el) return
@@ -303,6 +432,7 @@ export function PendingFiles({
                   {batch ? index + 1 + ' · ' : ''}
                   {fileSize(file.size)}
                 </small>
+                {pending && <UploadProgress file={file} />}
               </span>
               {editor && (
                 <button
@@ -315,7 +445,7 @@ export function PendingFiles({
                   Edit
                 </button>
               )}
-              {read && canReview(file) && (
+              {read && canReview(file) && file.size <= smallFile && (
                 <button
                   type="button"
                   disabled={pending}
@@ -342,22 +472,23 @@ export function PendingFiles({
       {batch &&
         reviewBatch &&
         !pending &&
-        files.some(({ file }) => canReview(file) && !images.includes(documentFormat(file))) && (
+        files.some(
+          ({ file }) => file.size <= smallFile && canReview(file) && !images.includes(documentFormat(file)),
+        ) && (
           <button type="button" className="batch-read" onClick={reviewBatch}>
             <BookOpen size={15} /> Review documents
           </button>
         )}
-      {pending && videos.map(({ key, file }) => <VideoProgress key={key} file={file} />)}
       <p role="status">
-        {videos.length
-          ? 'Videos over 25 MB are reduced to 720p or less. Your chat, bots and backups keep only a smaller copy. We delete the uploaded original.'
+        {files.some(({ file }) => largeVideo(file))
+          ? 'Videos over 25 MB through 500 MB are reduced to 720p or less. Your chat, bots and backups keep only a smaller copy. We delete the uploaded original.'
           : pending
           ? batch && progress !== undefined && progress < files.length
             ? 'Uploading ' + progress + ' of ' + files.length + ' files…'
             : 'Saving to this chat…'
           : files.every(({ file }) => isPhoto(file))
-            ? 'Standard Send keeps files in chat. Only your text goes to the bot.'
-            : 'Files stay in this chat. Only your text goes to the bot.'}
+            ? 'Standard Send keeps files in chat. Bots may open them.'
+            : 'Bots may open files and transcribe audio.'}
       </p>
       {clear && confirm === files && !pending && (
         <Panel
@@ -446,6 +577,13 @@ export function SharedFile({ item, preview }: { item: Attachment; preview?: (id:
   const url = '/api/attachments/' + item.id
   const photo = item.type.startsWith('image/')
   const document = !/^(image|audio|video)\//.test(item.type)
+  if (useDeleted(item))
+    return (
+      <div className="shared-file file-gone">
+        <b>{item.name}</b>
+        <small>Deleted</small>
+      </div>
+    )
   return (
     <div className={document ? 'shared-file shared-document' : 'shared-file'}>
       {photo && (
@@ -539,9 +677,14 @@ function releaseTake(take: Take) {
       }
     }
   }
-  take.stream?.getTracks().forEach((track) => track.stop())
+  if (take.stream) letGo(take.stream)
+  take.stream = undefined
 }
 
+// On an iPhone's Home Screen the browser's own service asks for permission a
+// second time and takes the microphone from the recording.
+const canTranscribe =
+  !!Recognition && !(navigator.maxTouchPoints > 1 && matchMedia('(display-mode: standalone)').matches && /iPhone|iPad|Macintosh/.test(navigator.userAgent))
 const limit = 25 * 1024 ** 2
 type RecorderProps = {
   attach: (file: globalThis.File, transcript?: string) => boolean | void
@@ -605,7 +748,7 @@ export function Recorder({ attach, close }: RecorderProps) {
   }
 
   function beginSpeech(take: Take) {
-    if (!transcribe || !Recognition || take.denied) return
+    if (!transcribe || !canTranscribe || !Recognition || take.denied) return
     const earlier = take.transcript
     try {
       const speech = new Recognition()
@@ -675,7 +818,8 @@ export function Recorder({ attach, close }: RecorderProps) {
     } catch {
       fail(take, 'Recording interrupted. Check your microphone.')
     }
-    recorder.stream.getTracks().forEach((track) => track.stop())
+    if (take.stream) letGo(take.stream)
+    take.stream = undefined
   }
 
   const finishAway = useEffectEvent(() => {
@@ -742,7 +886,7 @@ export function Recorder({ attach, close }: RecorderProps) {
     try {
       const stream = await recordingStream()
       if (capture.current !== take || document.hidden) {
-        stream.getTracks().forEach((track) => track.stop())
+        letGo(stream)
         return fail(take, 'Recording cancelled when you left the screen.')
       }
       take.stream = stream
@@ -826,8 +970,7 @@ export function Recorder({ attach, close }: RecorderProps) {
               />
             </label>
             <p>
-              Review the words before attaching. Send shares your draft text with the bot. The audio stays in
-              chat.
+              The bot can receive the recording and your text. Editing the text leaves the audio unchanged.
             </p>
           </>
         ) : (
@@ -860,7 +1003,7 @@ export function Recorder({ attach, close }: RecorderProps) {
                   {input && <bdi className="rg-mic-label">{input.name} · </bdi>}
                   Listen and review before adding the note to your draft.
                 </p>
-                {Recognition && (
+                {canTranscribe && (
                   <div className="vn-option">
                     <div>
                       <strong>Live transcript</strong>

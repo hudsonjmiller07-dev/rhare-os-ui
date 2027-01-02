@@ -159,7 +159,7 @@ try {
   await expect(dialog).toHaveCount(0)
   await page.setViewportSize({ width: 375, height: 734 })
   await expect(composer).toHaveValue('Keep this draft')
-  await expect(button('View task activity')).toHaveAccessibleDescription(/Preparing an answer/)
+  await expect(button('View task activity')).toHaveAccessibleDescription(/Handling it/)
   await expect(button('View answers')).toBeVisible()
   assert.deepEqual(tasks, [
     'Edit the teaser',
@@ -168,7 +168,7 @@ try {
   gates[0].resolve(
     JSON.stringify({ text: 'Outline ready', steps: [{ task: 'Final pass', model: 'gemini' }] }),
   )
-  await expect(button('View task activity')).toHaveAccessibleDescription(/Step 2 of 2 · Finishing the answer/)
+  await expect(button('View task activity')).toHaveAccessibleDescription(/Putting it together/)
   await snap('progress-phone')
   gates[1].resolve('Here is the edit plan.')
   await expect(page.getByRole('log').getByText('Here is the edit plan.')).toBeVisible()

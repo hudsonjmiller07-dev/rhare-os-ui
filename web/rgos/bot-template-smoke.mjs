@@ -198,7 +198,7 @@ try {
       { ...blank, avatar: { ...avatar, icon: 'script' } },
       { ...blank, instructions: 'Bearer fake-value' },
       { ...blank, roleTitle: 'a\u202eb' },
-      { ...blank, instructions: 'x '.repeat(2001) },
+      { ...blank, instructions: 'x '.repeat(2501) },
       { ...blank, name: '\u200b' },
       { ...blank, botIds: [seed.botId] },
       { ...blank, skills: [] },

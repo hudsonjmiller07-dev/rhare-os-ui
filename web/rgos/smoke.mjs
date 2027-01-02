@@ -1,5 +1,5 @@
 // Runs the production build with a disposable, offline provider and in-memory chat.
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
@@ -279,8 +279,8 @@ try {
   await screenshot('message-match')
   await btn('Jump to latest').click()
   await focused.waitFor({ state: 'detached' })
-  const lastRect = await newest.boundingBox()
-  assert(lastRect && lastRect.y > 0 && lastRect.y < 720)
+  // Queued replies can follow Record 31. Jump to latest must reveal the final row.
+  await expect(p.getByRole('log').locator('article').last()).toBeInViewport()
   await p.goBack()
   await focused.getByText(/Record 0$/).waitFor()
   await p.setViewportSize({ width: 375, height: 720 })

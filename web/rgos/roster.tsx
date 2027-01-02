@@ -22,10 +22,13 @@ import {
   Pin,
   PinOff,
   Settings2,
+  Star,
   Trash2,
 } from 'lucide-react'
-import type { Message, Snapshot, Thread } from './client'
-import { botColor, initials, Portrait } from './marks'
+import { failure, request, type Message, type Snapshot, type Thread } from './client'
+import { initials, Portrait } from './marks'
+import { isBackgroundRun } from './background'
+import type { CharacterState } from './brand/characters'
 import { Panel } from './panels'
 import { taskIndex } from './task-index'
 import { SectionsDialog, shift, useSections, type SectionDialog } from './sections'
@@ -34,13 +37,14 @@ import { clearThreadUnread, markThreadUnread, useChatPress } from './roster-supp
 import { TileCards } from './brand/hover-label'
 import { CopyIdIcon, PinIcon, UnreadIcon, WindowsIcon } from './brand/menu-icons'
 import { markThreadRead } from './unread'
+import { usePagePosition } from './brand/device-place'
 import { HoldChat, type HeldChat } from './brand/hold-chat'
 import './roster.css'
 import './roster-actions.css'
 
 export { clearThreadUnread, markThreadUnread, useRosterUnread } from './roster-support'
 
-// Store only IDs on this device. Visibility is a presentation preference and
+// Only the hidden list stays on the device. Visibility is a presentation preference and
 // never changes membership, notifications, permission checks or running work.
 const key = 'rgos.roster.v1'
 declare const __BRANDED__: boolean
@@ -60,12 +64,52 @@ function readRoster(): Record<string, Stored> {
   }
 }
 
-export function useRoster(threads: Thread[], expanded: boolean) {
+export function useRoster(threads: Thread[], expanded: boolean, state?: Snapshot, refresh?: () => Promise<void>) {
   const [stored, setPlacement] = useState(readRoster)
+  const shared = __BRANDED__ ? state?.sharedPins : undefined
+  const [failure, report] = useState('')
+  const queue = useRef(Promise.resolve())
+  const [pending, setPending] = useState(new Map<string, boolean>())
+  const [legacy, migrated] = useState(() => {
+    if (!shared) return []
+    try { if (localStorage.getItem('rhare.pins-imported')) return [] } catch { /* optional */ }
+    return Object.keys(stored).filter(id => stored[id] !== 'hidden' && threads.some(t => t.id === id))
+  })
+  const send = (data: object, done: (ok: boolean) => void) => {
+    if (!state || !refresh) return
+    queue.current = queue.current.then(async () => {
+      report('')
+      try {
+        await request('/api/owner', data, state.csrf, AbortSignal.timeout(10000))
+        await refresh()
+        done(true)
+      } catch {
+        report('Could not sync pins. Reopen to try again.')
+        done(false)
+      }
+    })
+  }
+  useEffect(() => {
+    if (!shared || !refresh) return
+    if (legacy.length) send({ importPins: legacy }, ok => {
+      if (!ok) return
+      try { localStorage.setItem('rhare.pins-imported', '1') } catch { /* import is idempotent */ }
+      migrated([])
+    })
+    const failed = () => report('Could not sync your unread mark. Try again.')
+    window.addEventListener('rhare:flag-failed', failed)
+    return () => window.removeEventListener('rhare:flag-failed', failed)
+  }, [])
+  const visiblePins = new Set([...(shared ?? []), ...legacy])
+  for (const [id, pin] of pending) pin ? visiblePins.add(id) : visiblePins.delete(id)
   // Hiding does not discard a pin, its position, or its section membership.
   const placement: Record<string, Placement> = Object.fromEntries(
     Object.entries(stored).map(([id, value]) => [id, value === 'hidden-pinned' ? 'hidden' : value]),
   )
+  if (shared) {
+    for (const id of Object.keys(placement)) if (placement[id] === 'pinned') delete placement[id]
+    for (const id of visiblePins) if (!placement[id]) placement[id] = 'pinned'
+  }
   const { sections, update } = useSections()
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -76,7 +120,19 @@ export function useRoster(threads: Thread[], expanded: boolean) {
   }, [])
   function change(id: string, position?: Placement) {
     const next = { ...stored }
-    if (position === 'hidden' && next[id] === 'pinned') next[id] = 'hidden-pinned'
+    if (shared) {
+      if (position === 'hidden') next[id] = 'hidden'
+      else delete next[id]
+      if (position === 'pinned' || (!position && placement[id] === 'pinned')) {
+        const pinned = !!position
+        setPending(now => new Map(now).set(id, pinned))
+        send({ pin: { id, pinned } }, () => setPending(now => {
+          const copy = new Map(now)
+          if (copy.get(id) === pinned) copy.delete(id)
+          return copy
+        }))
+      }
+    } else if (position === 'hidden' && next[id] === 'pinned') next[id] = 'hidden-pinned'
     else if (!position && next[id] === 'hidden-pinned') next[id] = 'pinned'
     else if (position) next[id] = position
     else delete next[id]
@@ -102,13 +158,19 @@ export function useRoster(threads: Thread[], expanded: boolean) {
   // the empty-state check still need the chats behind folded headings.
   const visible = [...pinned, ...groups.flatMap((g) => (g.section.collapsed ? [] : g.chats)), ...rest]
   const list = [...visible, ...groups.flatMap((g) => (g.section.collapsed ? g.chats : []))]
-  return { visible, list, hidden, placement, change, pinned, groups, rest, sections, update }
+  return { failure, visible, list, hidden, placement, change, pinned, groups, rest, sections, update }
 }
 type Roster = ReturnType<typeof useRoster>
 
 function useOngoing({ runs, messages, threads }: Snapshot) {
   return useMemo(() => {
-    const index = taskIndex(runs, messages)
+    // Work hidden from the chat should not ring the sidebar avatar either.
+    const visible = new Set(messages.filter((m) => m.botId && m.status === 'working').map((m) => m.runId))
+    const index = taskIndex(
+      runs.filter((r) => r.status === 'paused' || (visible.has(r.id) && !isBackgroundRun(r))),
+      messages,
+      __BRANDED__,
+    )
     // A question or a sign-in page there waits for the owner.
     const asking = new Set(threads.filter((t) => t.approvals?.length || t.signIns?.length).map((t) => t.id))
     return (id: string) => {
@@ -118,10 +180,12 @@ function useOngoing({ runs, messages, threads }: Snapshot) {
       const count = group?.paused.length ?? 0
       const waiting = count ? count + (count === 1 ? ' paused task' : ' paused tasks') : ''
       const asks = asking.has(id)
+      // Each bot of a group moves on its own account.
+      const busy = group?.working.flatMap(({ workingBots }) => workingBots ? [...workingBots] : []) ?? []
       const description = [asks && 'Needs you', running && 'Working', queued && queued + ' queued', waiting]
         .filter(Boolean)
         .join(' · ')
-      return { asks, running, queued, waiting, description }
+      return { asks, running, busy, queued, waiting, description }
     }
   }, [runs, messages, threads])
 }
@@ -179,6 +243,8 @@ function Preview({
   const fallback =
     message?.attachments?.[0]?.name || (thread.group ? thread.botIds.length + ' bots' : 'New conversation')
   if (asks) return <small><b className="asks-you">Needs you</b>{preview && ' · ' + preview}</small>
+  // A character that works moves. That says enough beside the last message.
+  if (__BRANDED__ && running) return <small>{preview || fallback}</small>
   return <small>{running ? 'Working…' : (status ? status + ' · ' : '') + (preview || fallback)}</small>
 }
 function PlainPins({ className, children }: { className: string; preview?: unknown; children: ReactNode }) {
@@ -189,16 +255,17 @@ function PlainPins({ className, children }: { className: string; preview?: unkno
   )
 }
 const Pins = __BRANDED__ ? TileCards : PlainPins
-// While a bot works, its character turns into three dots that pulse in a row.
-function Working({ color, size }: { color: string; size: number }) {
-  if (!__BRANDED__) return <i aria-label="Working" className="busy-ring" />
-  return (
-    <i aria-label="Working" className="busy-dots" style={{ color, fontSize: size }}>
-      <b />
-      <b />
-      <b />
-    </i>
-  )
+// A bot that works moves by itself (brand/alive.css). This says so in words.
+function Working() {
+  return <i aria-label="Working" className={__BRANDED__ ? 'at-it' : 'busy-ring'} />
+}
+// Which faces of a chat move. A group shows each bot that is at work.
+function moodsOf(t: Thread, { asks, running, busy }: { asks: boolean; running: boolean; busy: string[] }) {
+  const moods: Record<string, CharacterState> = {}
+  if (__BRANDED__ && running && !asks) {
+    for (const id of t.group ? busy : t.botIds) moods[id] = 'working'
+  }
+  return moods
 }
 const nobody = { name: 'You' }
 export function RosterList({
@@ -231,6 +298,7 @@ export function RosterList({
   showAll?: () => void
 }) {
   const [menu] = useState(() => Menu.createHandle<Thread>())
+  usePagePosition('rail', 'list', '.rail-list')
   const { list, hidden, placement, change, pinned: pins, groups, rest, sections, update } = roster
   const [sectionMenu] = useState(() => Menu.createHandle<string>())
   const [dialog, open] = useState<SectionDialog>()
@@ -333,6 +401,19 @@ export function RosterList({
       el.focus({ preventScroll: !typed.current })
     })
   }
+  // The star is on the bot the owner chose. Until then the first pinned one.
+  const ownChat = (t: Thread) => !t.group && state.bots.some((b) => b.id === t.botIds[0])
+  const main = __BRANDED__
+    ? (state.threads.find((t) => ownChat(t) && t.botIds[0] === state.mainBot) ?? pins.find(ownChat))?.id
+    : undefined
+  async function makeMain(t: Thread) {
+    warn('')
+    try {
+      await request('/api/owner', { mainBot: t.botIds[0] }, state.csrf, AbortSignal.timeout(30000))
+    } catch (error) {
+      warn(failure(error))
+    }
+  }
   async function reorder(id: string, offset: number) {
     warn(await update(shift(id, offset)))
   }
@@ -343,7 +424,7 @@ export function RosterList({
   }
   function row(t: Thread, i: number, rows: Thread[]) {
     const m = last.get(t.id)
-    const { asks, running, queued, waiting, description: activity } = ongoing(t.id)
+    const { asks, running, busy, queued, waiting, description: activity } = ongoing(t.id)
     const paused = !asks && !running && !queued && !!waiting
     const failed = !activity && m?.status === 'error'
     const pinned = placement[t.id] === 'pinned'
@@ -362,7 +443,9 @@ export function RosterList({
     const trigger = 'chat-actions-' + t.id
     const size = !expanded ? (__BRANDED__ ? 36 : 30) : !roomy || phone ? 32 : pinned ? 64 : 36
     const working = running && !asks
-    const bot = !t.group && state.bots.find((b) => b.id === t.botIds[0])
+    const moods = moodsOf(t, { asks, running, busy })
+    // An answer you have not seen yet.
+    if (__BRANDED__ && !activity && m?.status === 'done' && m.botId && unread.has(t.id)) moods[m.botId] = 'happy'
     const when = m && new Date(m.createdAt)
     return (
       <div key={t.id}>
@@ -375,23 +458,29 @@ export function RosterList({
             className="chat-link"
             aria-keyshortcuts="Shift+F10"
             data-unread={unread.has(t.id) || undefined}
-            aria-label={t.title}
+            aria-label={t.title + (t.id === main ? ', main bot' : '')}
             aria-description={description || undefined}
-            title={roomy ? undefined : [t.title, description].filter(Boolean).join(' · ')}
+            title={roomy ? undefined : __BRANDED__ && working ? t.title : [t.title, description].filter(Boolean).join(' · ')}
             aria-current={t.id === current ? 'page' : undefined}
             onClick={() => visit(t.id)}
           >
             <span className="portrait" data-working={(__BRANDED__ && working) || undefined}>
-              <Portrait thread={t} bots={state.bots} size={size} owner={owner} />
+              <Portrait thread={t} bots={state.bots} size={size} owner={owner} moods={moods} />
+              {t.id === main && (!__BRANDED__ || !unread.has(t.id)) && (
+                <i className="main-star" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" />
+                  </svg>
+                </i>
+              )}
               {pinned && <Pin className="pinned" size={15} />}
               {asks && <CircleHelp size={18} className="asks" aria-hidden />}
-              {working && <Working color={bot ? botColor(bot) : 'var(--text)'} size={size} />}
+              {working && <Working />}
               {!asks && !running && !!queued && <Clock3 size={16} className="queued" aria-hidden />}
               {paused && <Pause size={16} className="paused" />}
               {failed && <CircleAlert size={16} className="failed" />}
-              {(!roomy || desk) && unread.has(t.id) && <i aria-label="Unread" className="dot" />}
+              {unread.has(t.id) && <i aria-label="Unread" className="dot" />}
             </span>
-            {roomy && phone && unread.has(t.id) && <i aria-hidden className="dot row-dot" />}
             {expanded && (
               <span className="rail-text">
                 <strong>{t.title}</strong>
@@ -594,9 +683,9 @@ export function RosterList({
           )}
         </>
       )}
-      {warning && (
+      {(warning || roster.failure) && (
         <p role="alert" className="rs-warning">
-          {warning}
+          {warning || roster.failure}
         </p>
       )}
       {!only && !!hidden.length && (
@@ -678,6 +767,7 @@ export function RosterList({
           last={last.get(held.thread.id)}
           unread={unread.has(held.thread.id)}
           working={ongoing(held.thread.id).running}
+          makeMain={ownChat(held.thread) && held.thread.id !== main ? () => void makeMain(held.thread) : undefined}
           newSection={() => open({ mode: 'edit', thread: held.thread })}
           hide={() => {
             change(held.thread.id, 'hidden')
@@ -745,6 +835,16 @@ export function RosterList({
                       </>
                     )}
                   </Menu.Item>
+                  )}
+                  {__BRANDED__ && ownChat(t) && t.id !== main && (
+                    <Menu.Item
+                      onClick={() => {
+                        returnTo.current = 'roster-chat-' + t.id
+                        void makeMain(t)
+                      }}
+                    >
+                      <Star /> Make main bot
+                    </Menu.Item>
                   )}
                   {placement[t.id] !== 'hidden' && !(desk && placement[t.id] === 'pinned') && (
                     <>
@@ -904,9 +1004,14 @@ export function HiddenChats({
               }}
             >
               <span className="portrait">
-                <Portrait thread={t} bots={state.bots} size={32} />
+                <Portrait
+                  thread={t}
+                  bots={state.bots}
+                  size={32}
+                  moods={moodsOf(t, active)}
+                />
                 {active.asks && <CircleHelp size={18} className="asks" aria-hidden />}
-                {active.running && !active.asks && <i aria-hidden="true" className="busy-ring" />}
+                {!__BRANDED__ && active.running && !active.asks && <i aria-hidden="true" className="busy-ring" />}
                 {!active.asks && !active.running && !!active.queued && <Clock3 size={16} className="queued" aria-hidden />}
                 {!active.asks && !active.running && !active.queued && active.waiting && (
                   <Pause size={16} className="paused" />

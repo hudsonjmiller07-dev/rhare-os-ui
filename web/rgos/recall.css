@@ -40,6 +40,10 @@
   text-underline-offset: 2px;
   min-height: 32px;
 }
+/* Under his own message, on his side of the chat. */
+.steer-status {
+  justify-content: flex-end;
+}
 .history-page.pill {
   display: flex;
   margin: 18px auto;

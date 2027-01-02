@@ -1,5 +1,5 @@
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Clock3, ShieldQuestion, TriangleAlert, X } from 'lucide-react'
+import { Check, Clock3, Key, ShieldQuestion, TriangleAlert, X } from 'lucide-react'
 import './approval-card.css'
 
 type Field = { name: string; value: string }
@@ -127,6 +127,7 @@ function watchText(body: string) {
 
 function Question({ card, busy, onAnswer }: Props) {
   const heading = useId()
+  const Icon = card.tool === 'browser_sign_in' ? Key : ShieldQuestion
   const locked = useRef(false)
   const [pending, setPending] = useState(false)
   const [retry, setRetry] = useState(false)
@@ -161,7 +162,7 @@ function Question({ card, busy, onAnswer }: Props) {
   return (
     <section className="approval-card" aria-labelledby={heading}>
       <div className="approval-heading">
-        <ShieldQuestion aria-hidden="true" size={20} />
+        <Icon aria-hidden="true" size={20} />
         <h3 id={heading}>{card.title}</h3>
       </div>
       {card.reason && <p className="approval-reason">{card.reason}</p>}

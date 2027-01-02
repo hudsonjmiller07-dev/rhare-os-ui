@@ -5,7 +5,7 @@
 // never disagrees with a newer one. Nothing contacts Composio until the owner
 // taps. The sign-in link stays in memory only: never in storage, a URL or a log.
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
-import { LoaderCircle } from 'lucide-react'
+import { Key, LoaderCircle } from 'lucide-react'
 import { AppTile, sources } from '../app-icons'
 import { failure, GatewayExpired, PairingRequired, request } from '../client'
 import type { Toolkit } from '../integrations'
@@ -187,7 +187,7 @@ export function appFor(slug: string): Toolkit {
 }
 
 // ---- Sign-in page ----
-function trusted(url: unknown) {
+export function trusted(url: unknown) {
   const link = new URL(String(url))
   if (
     !['https://connect.composio.dev', 'https://app.composio.dev'].includes(link.origin) ||
@@ -199,7 +199,7 @@ function trusted(url: unknown) {
   return link.href
 }
 // The Mac window hands links to the real browser and never returns a handle.
-const inMacWindow = () => document.documentElement.hasAttribute('data-mac')
+export const inMacWindow = () => document.documentElement.hasAttribute('data-mac')
 function show(url: string) {
   if (inMacWindow()) {
     window.open(url, '_blank', 'noopener,noreferrer')
@@ -211,7 +211,7 @@ function show(url: string) {
   return tab
 }
 /** Opened inside the tap itself, before there is a link, so no blocker steps in. */
-function blank(name: string) {
+export function blank(name: string) {
   if (inMacWindow()) return
   let tab: Window | null | undefined
   try {
@@ -496,7 +496,7 @@ export type ConnectCardProps = {
   /** Open Connect apps at this app. */
   onManage: (slug: string) => void
 }
-type Look = { text: string; pill: string; label?: string; act?: () => void; quiet?: boolean; busy?: boolean }
+type Look = { text: string; pill: string; label?: string; act?: () => void; quiet?: boolean; busy?: boolean; vault?: boolean }
 
 export function ConnectCard(props: ConnectCardProps) {
   return __BRANDED__ ? <Card {...props} /> : null
@@ -598,6 +598,7 @@ function Card({ slug, messageId, botName, connected, disabled, onNeedsKey, onMan
           ? {
               text: state.note!,
               pill: 'Check key',
+              vault: true,
               act: () => {
                 change(app, { phase: 'ready', since: 0 })
                 onNeedsKey()
@@ -613,7 +614,7 @@ function Card({ slug, messageId, botName, connected, disabled, onNeedsKey, onMan
           quiet: true,
         }
       case 'key':
-        return { text: 'Add your Composio key first', pill: 'Add key', label: 'Add key for Composio', act: onNeedsKey }
+        return { text: 'Add your Composio key first', pill: 'Add key', vault: true, label: 'Add key for Composio', act: onNeedsKey }
       default:
         return { text: botName + ' needs this app', pill: 'Connect', label: 'Connect ' + name, act: start }
     }
@@ -646,7 +647,10 @@ function Card({ slug, messageId, botName, connected, disabled, onNeedsKey, onMan
           if (!still) look.act?.()
         }}
       >
-        <span>{look.pill}</span>
+        <span>
+          {look.vault && <Key size={14} aria-hidden="true" />}
+          {look.pill}
+        </span>
         {look.busy && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
       </button>
     </div>

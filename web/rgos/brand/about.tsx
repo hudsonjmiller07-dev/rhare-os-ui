@@ -114,7 +114,7 @@ function answers(): [string, ReactNode][] {
       'Connect your apps',
       <>
         <p>{phone ? 'Open Settings and choose Connect apps.' : 'Click the squares and plus at the bottom of the chat list to open Connect apps.'} Find your app, choose Connect or Details and follow the steps. Sign in if asked.</p>
-        <p>Once your calendar is connected, try asking “What’s on my calendar tomorrow?” You’ll be asked each time a Bot wants to send or change something through one of these apps.</p>
+        <p>Once your calendar is connected, try asking “What’s on my calendar tomorrow?” Review your approval settings before asking a Bot to send or change anything.</p>
       </>,
     ],
     [

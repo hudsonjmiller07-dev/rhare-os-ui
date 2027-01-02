@@ -9,7 +9,7 @@ import {
   Layers2,
   Keyboard,
   Monitor,
-  Vault,
+  Key,
   PanelLeft,
   Plus,
   Search,
@@ -22,11 +22,16 @@ import { onUpdateReady, registerServiceWorker } from '@/pwa/register'
 import './styles.css'
 import './navigation.css'
 import { aside, otherSide } from './brand/bot-messages'
+import { beforeFirstDraw, reloadHere } from './brand/release'
+import { finishOpening, takeOpening } from './brand/opening'
 import { BrandMark } from './brand/mark'
+import { devicePlace } from './brand/last-place'
+import { DevicePlace } from './brand/device-place'
 import { useDrawer } from './brand/drawer'
 import { useBack } from './brand/back'
 import { installHoverLabels } from './brand/hover-label'
 import { SidebarFoot, SidebarTop } from './brand/profile-menu'
+import { SidebarResize } from './brand/sidebar-resize'
 import { startAutoUpdate, useUpdateGuard } from './brand/auto-update'
 import { binding, Shortcuts, mod } from './shortcuts'
 import {
@@ -47,6 +52,7 @@ import {
 import { Avatar, Portrait, Overlay, ProviderLogo } from './marks'
 import { UpdatePanel, Panel, GroupEditor, BotEditor, DeleteBotDialog, lazyPanel, warmPanels } from './panels'
 import { connectAnswers } from './live-answer'
+import { useHostedPush } from './push-recovery'
 import { useTheme } from './theme'
 import { useTaskAlerts } from './notifications'
 import type { Destination } from './connections'
@@ -56,7 +62,10 @@ import { Chat, chatPath, type MessageFocus } from './chat'
 import type { PageSession } from './page-model'
 import { useDraftBook, clearOnSignOut } from './draft-book'
 import { createLimit, createSeats, dropped, grace, noteSignOut } from './brand/reconnect'
+import { ReminderFeed } from './roster-support'
 import { useUnread } from './unread'
+import { useReplyDots } from './brand/reply-dots'
+import { visibleChatState } from './background'
 import {
   HiddenChats,
   RosterList,
@@ -83,6 +92,7 @@ const GroupProfile = lazyPanel('Group profile', () => import('./group-identity')
 const MemoryImport = lazyPanel('Import memory', () => import('./memory-import'))
 const Settings = lazyPanel('Settings', () => import('./settings'))
 const Routines = lazyPanel('Routines', () => import('./routines'))
+const TeamRoutines = lazyPanel('Team routines', () => import('./team-routines'))
 const BotPage = lazyPanel('Bot settings', () => import('./brand/bot-page'))
 const AboutDialog = lazyPanel('About', async () => ({ default: (await import('./brand/about')).AboutDialog }))
 const WhatsNew = lazyPanel('What’s new', async () => ({ default: (await import('./brand/about')).WhatsNew }))
@@ -105,6 +115,7 @@ type Modal =
   | 'connections'
   | 'hidden'
   | 'routines'
+  | 'team-routines'
   | 'update'
   | 'news'
   | 'help'
@@ -151,6 +162,7 @@ function write(k: string, value: unknown) {
 }
 // Branded builds start with the sidebar open and use one phone width throughout.
 const railKey = __BRANDED__ ? 'rhare.rail' : 'rgos.rail'
+const railWidthKey = __BRANDED__ ? 'rhare.rail.width' : 'rgos.rail.width'
 const lastChatKey = 'rhare.last-chat'
 // Search results show part of a message, often cut inside its formatting. Drop
 // only the marks. Things like 2**3, 5 * 3 and snake_case stay as written.
@@ -195,6 +207,7 @@ function SearchDialog({
   unread,
   create,
   openRoutine,
+  teamRoutines,
 }: {
   state: Snapshot
   threadId?: string
@@ -212,6 +225,7 @@ function SearchDialog({
   unread: ReadonlySet<string>
   create: () => void
   openRoutine: (routine: Routine) => void
+  teamRoutines: () => void
 }) {
   const [local, scope] = useState(initialScope)
   const [query, search] = useState('')
@@ -271,8 +285,9 @@ function SearchDialog({
   const actions = [
     { key: 'connect', title: 'Connect apps', icon: <Blocks />, action: () => connect() },
     { key: 'pc', title: 'Shared computer', icon: <Monitor />, action: () => connect('computer') },
-    ...(vault ? [{ key: 'vault', title: 'Vault', icon: <Vault />, action: vault }] : []),
+    ...(vault ? [{ key: 'vault', title: 'Vault', icon: <Key />, action: vault }] : []),
     { key: 'settings', title: 'Settings', icon: <Cog />, action: settings },
+    { key: 'team-routines', title: 'Team routines', icon: <CalendarClock />, action: teamRoutines },
     { key: 'new', title: 'New conversation', icon: <Plus />, action: create },
     { key: 'bot-new', title: 'New bot', icon: <BotIcon />, action: newBot },
     ...(state.bots.length >= 2
@@ -487,22 +502,30 @@ function Welcome({
   )
 }
 
-function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise<void> }) {
+function Workspace({ state: raw, refresh }: { state: Snapshot; refresh: () => Promise<void> }) {
+  useHostedPush(raw, refresh)
+  const state = useMemo(() => visibleChatState(raw), [raw])
   const [current, setCurrent] = useState(route)
   const [launch] = useState(() => new URLSearchParams(location.search).get('connect'))
-  const [modal, show] = useState<Modal | undefined>(launch ? 'connections' : undefined)
-  const [detailsFor, setDetailsFor] = useState<{ id: string; tab?: 'Members' }>()
   const [editor, editing] = useState<{ id: string; avatar: boolean }>()
-  const [botPage, openBotPage] = useState('')
   const [deleting, deleteBot] = useState<Pick<Bot, 'id' | 'name'>>()
   const [routineId, setRoutineId] = useState<string>()
   const [destination, setDestination] = useState<Destination | undefined>(
     launch && [...models, 'computer', 'integrations'].includes(launch) ? (launch as Destination) : undefined,
   )
   useEffect(() => {
-    if (launch) history.replaceState({}, '', location.pathname + location.hash)
+    if (launch) history.replaceState(__BRANDED__ && matchMedia(phoneWidth).matches ? history.state : {}, '', location.pathname + location.hash)
   }, [launch])
   const [wide, toggle] = useState(() => read(railKey, __BRANDED__))
+  const [railWidth, setRailWidth] = useState(() => read(railWidthKey, 240))
+  function changeRail(open: boolean, width?: number) {
+    toggle(open)
+    write(railKey, open)
+    if (width !== undefined) {
+      setRailWidth(width)
+      write(railWidthKey, width)
+    }
+  }
   const [pageSessions] = useState(() => new Map<string, PageSession>())
   const [canvases] = useState(() => new Map<string, { name: string; text: string }>())
   const drafts = useDraftBook(state.csrf)
@@ -511,18 +534,31 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
   const compact = useMatch(compactWidth)
   const phone = __BRANDED__ && mobile
   const expanded = mobile || (wide && !compact)
-  const roster = useRoster(state.threads, expanded)
+  const roster = useRoster(state.threads, expanded, state, refresh)
+  const [place] = useState(() => devicePlace(current.id, state.threads, roster.placement))
+  useLayoutEffect(() => place.leave, [place])
+  const [modal, show] = useState<Modal | undefined>(launch ? 'connections' : place.first.modal)
+  const [detailsFor, setDetailsFor] = useState<{ id: string; tab?: 'Members' } | undefined>(place.first.details)
+  const [botPage, openBotPage] = useState(place.first.bot ?? '')
   const selected = state.threads.find((t) => t.id === current.id)
   const recentChat = state.threads.find((t) => roster.placement[t.id] !== 'hidden')
-  const [lastId] = useState(() => (__BRANDED__ ? read(lastChatKey, '') : ''))
+  const [lastId] = useState(() => (__BRANDED__ ? place.first.id ?? read(lastChatKey, '') : ''))
   const lastChat = state.threads.find((t) => t.id === lastId && roster.placement[t.id] !== 'hidden')
-  const thread = selected || (phone ? lastChat || recentChat : !mobile ? recentChat : undefined)
+  const thread = selected || (__BRANDED__ ? lastChat || recentChat : !mobile ? recentChat : undefined)
   const [drawer, setDrawer] = useState(
-    () => phone && (!!history.state?.drawer || (!current.id && !lastChat && !launch)),
+    () => phone && (!!history.state?.drawer || place.first.drawer || (!current.id && !lastChat && !launch)),
   )
+  useLayoutEffect(() => {
+    if (!__BRANDED__ || !thread) return
+    place.update({ id: thread.id, drawer: phone && drawer, modal, bot: botPage || undefined, details: detailsFor?.id === thread.id })
+    write(lastChatKey, thread.id)
+  }, [place, thread?.id, phone, drawer, modal, botPage, detailsFor])
+  useEffect(() => {
+    document.addEventListener('visibilitychange', place.save)
+    return () => document.removeEventListener('visibilitychange', place.save)
+  }, [place])
   const workspace = useRef<HTMLDivElement>(null)
-  const closing = useRef(false)
-  useUpdateGuard({ threadId: thread?.id, messages: state.messages, modal: !!modal || !!botPage, drafts, canvases, pageSessions })
+  useUpdateGuard({ threadId: thread?.id, messages: raw.messages, modal: !!modal || !!botPage, drafts, canvases, pageSessions })
   const agent = state.bots.find((b) => b.id === thread?.botIds[0])
   const editingBot = state.bots.find((b) => b.id === editor?.id)
   useEffect(() => {
@@ -536,9 +572,16 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
   const last = new Map<string, Message>()
   const notes = __BRANDED__ ? savedNotes(state.messages) : undefined
   // The list never quotes what one bot told another. A problem still shows.
-  for (const m of state.messages)
-    if (!notes?.has(m.id) && !(__BRANDED__ && aside(m) && m.status === 'done')) last.set(m.threadId, m)
-  const unread = useRosterUnread(useUnread(state, thread?.id), thread?.id)
+  // While a bot works, its chat keeps showing the message before.
+  for (const m of state.messages) {
+    if (__BRANDED__ && (m.status === 'working' || notes?.has(m.id) || (m.status === 'done' && aside(m)))) continue
+    last.set(m.threadId, m)
+  }
+  // The phone's open list covers a mounted chat. It is not being read.
+  const reading = __BRANDED__ && ((phone && drawer) || modal || botPage) ? undefined : thread?.id
+  const localUnread = useUnread(raw, reading)
+  const sharedUnread = useReplyDots(state, __BRANDED__ ? reading : undefined, refresh)
+  const unread = useRosterUnread(__BRANDED__ && state.sharedReads ? sharedUnread : localUnread, reading, place.first.id)
   const filter = useRosterFilter(state, roster, unread, last, phone)
   const [settingsPage, setSettingsPage] = useState<'Usage' | 'Account' | 'Vault'>()
   useTheme(agent, thread)
@@ -552,11 +595,8 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
     }
     // A background refresh must not run this late, with the chat just left.
   }, [mobile, phone, __BRANDED__ ? thread?.id : thread, __BRANDED__ && current])
-  useEffect(() => {
-    if (__BRANDED__ && thread?.id) write(lastChatKey, thread.id)
-  }, [thread?.id])
   // Apply queued taps after pinning so the initial thread cannot erase a message link.
-  useTaskAlerts(state, (id, messageId) => {
+  useTaskAlerts(raw, (id, messageId) => {
     const focus = messageId ? { id: messageId } : undefined
     const known = state.threads.some((t) => t.id === id)
     if (!known || (messageId && !state.messages.some((m) => m.threadId === id && m.id === messageId)))
@@ -567,7 +607,7 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
       return
     }
     select(id, focus)
-  })
+  }, modal || botPage || (phone && drawer) ? undefined : thread?.id)
   useEffect(() => {
     document.title = state.phoneAlerts === undefined && thread?.title ? thread.title + ' · RGOS' : 'RGOS'
     return () => {
@@ -577,20 +617,16 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
   const [arrived] = useState(() => (__BRANDED__ && Number(history.state?.step)) || 0)
   const navigation = useRef({ index: arrived, last: arrived })
   const back = useBack(navigation)
-  // The open list has its own history entry, so Back closes it.
+  useLayoutEffect(() => {
+    if (phone && thread) back?.phoneStart(drawer, route().id === thread.id ? here() : chatPath(thread.id))
+  }, [phone, thread?.id, back])
+  // Opening the list is Back. Closing it selects the chat behind it.
   function changeDrawer(open: boolean) {
     if (open === drawer) return
     setDrawer(open)
-    const step = navigation.current.index
-    if (open) history.pushState({ step, drawer: here() }, '')
-    else if (history.state?.drawer === here()) {
-      closing.current = true
-      if (back) back.leave()
-      else history.back()
-    } else if (history.state?.drawer) history.replaceState({ step }, '')
-    back?.mark()
+    back?.phonePlace(open, here())
   }
-  useDrawer(workspace, phone && state.bots.length > 0, drawer, changeDrawer)
+  const { cancelSlide, follow } = useDrawer(workspace, phone && state.bots.length > 0, drawer, changeDrawer)
   function select(id: string, focus?: MessageFocus) {
     if (id) clearThreadUnread(id)
     if (id !== thread?.id) {
@@ -600,7 +636,12 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
     deferAlert(undefined)
     const path = chatPath(id, focus?.id, focus?.page)
     const from = __BRANDED__ ? history.state?.drawer : undefined
-    if (from && !id) history.replaceState({ ...history.state }, '', path)
+    if (phone) {
+      if (id) {
+        cancelSlide.current?.(true)
+        back?.phonePlace(false, path)
+      }
+    } else if (from && !id) history.replaceState({ ...history.state }, '', path)
     else if (from && from === path) changeDrawer(false)
     else if (here() !== path) {
       const next = navigation.current.index + 1
@@ -636,12 +677,14 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
   useEffect(() => {
     const change = (event: PopStateEvent) => {
       if (back?.pop()) return
+      // A programmatic traversal belongs to an earlier slide. Only a new
+      // browser navigation should interrupt the finger currently moving.
+      cancelSlide.current?.()
+      follow(event)
       navigation.current.index = Math.min(navigation.current.last, event.state?.step ?? 0)
       if (__BRANDED__) {
         setDrawer(!!event.state?.drawer && matchMedia(phoneWidth).matches)
-        const closed = closing.current
-        closing.current = false
-        if (closed) return
+        if (event.state?.phone === 'list' && matchMedia(phoneWidth).matches) return
       }
       setDetailsFor(undefined)
       openBotPage('')
@@ -662,7 +705,7 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
       window.removeEventListener('popstate', change)
       off?.()
     }
-  }, [back])
+  }, [back, cancelSlide, follow])
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (back?.open() && binding(e) === 'back') {
@@ -755,10 +798,8 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
       else if (command === 'apps') connect()
       else if (command === 'create') edit()
       else if (command === 'sidebar') {
-        if (!compact) {
-          toggle(!wide)
-          write(railKey, !wide)
-        } else if (phone) changeDrawer(!drawer)
+        if (!compact) changeRail(!wide)
+        else if (phone) changeDrawer(!drawer)
         else show('search')
       } else show(command)
     }
@@ -787,12 +828,9 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
       </button>
     )
   }
-  const resize = () => {
-    toggle(!wide)
-    write(railKey, !wide)
-  }
+  const resize = () => changeRail(!wide)
   return (
-    <>
+    <DevicePlace.Provider value={place}>
       {state.bots.length === 0 ? (
         <Welcome create={() => edit()} connect={() => connect()} settings={settings} />
       ) : (
@@ -806,6 +844,7 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
           }
         >
           <aside
+            id="chat-sidebar"
             className="roster"
             aria-label="Conversations"
             inert={phone && !drawer}
@@ -829,10 +868,7 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
                     <button
                       aria-label="Collapse sidebar"
                       className="icon"
-                      onClick={() => {
-                        toggle(false)
-                        write(railKey, false)
-                      }}
+                      onClick={resize}
                     >
                       <PanelLeft size={17} />
                     </button>
@@ -890,20 +926,26 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
               {!expanded &&
                 railButton(compact ? 'Conversations' : 'Expand sidebar', <PanelLeft />, () => {
                   if (compact) showNew()
-                  else {
-                    toggle(true)
-                    write(railKey, true)
-                  }
+                  else resize()
                 })}
               {!mobile && railButton('New conversation', <Plus />, create)}
               {!expanded && railButton('Search', <Search />, showNew)}
               {railButton('Connect apps', <Blocks />, () => connect())}
-              {state.vaultEnabled && railButton('Vault', <Vault />, () => show('vault'))}
+              {state.vaultEnabled && railButton('Vault', <Key />, () => show('vault'))}
               {railButton('Computer', <Monitor />, () => connect('computer'))}
               {railButton('Settings', <Cog />, settings)}
             </div>
             )}
           </aside>
+          {__BRANDED__ && !phone && (
+            <SidebarResize
+              expanded={expanded}
+              preferred={railWidth}
+              details={!!thread && detailsFor?.id === thread.id}
+              preview={toggle}
+              save={changeRail}
+            />
+          )}
           {!thread && (!mobile || phone) && !roster.list.length && (
             <main className="intro">
               <h1>All chats are hidden</h1>
@@ -919,6 +961,7 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
           )}
           {thread && (
             <Chat
+              taskState={raw}
               state={state}
               thread={thread}
               key={thread.id}
@@ -980,7 +1023,7 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
           )}
         </div>
       )}
-      {modal === 'vault' && <SharedVault enabled={!!state.vaultEnabled} csrf={state.csrf} close={close} />}
+      {modal === 'vault' && <SharedVault bots={state.bots} approvals={!!state.autonomy} enabled={!!state.vaultEnabled} csrf={state.csrf} close={close} />}
       {modal === 'connections' && (
         <Suspense
           fallback={
@@ -1022,7 +1065,7 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
             thread={thread}
             action={action}
             drafts={drafts}
-            state={state}
+            state={raw}
             close={close}
             edit={edit}
             connect={connect}
@@ -1048,7 +1091,19 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
             action={action}
             close={close}
             routineId={routineId}
+            team={() => show('team-routines')}
           />
+        </Suspense>
+      )}
+      {modal === 'team-routines' && (
+        <Suspense
+          fallback={
+            <div className="connection" role="status">
+              Loading routines…
+            </div>
+          }
+        >
+          <TeamRoutines state={state} action={action} close={close} open={openRoutine} />
         </Suspense>
       )}
       {modal === 'hidden' && (
@@ -1080,6 +1135,7 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
           state={state}
           roster={roster}
           openRoutine={openRoutine}
+          teamRoutines={() => show('team-routines')}
           unread={unread}
           select={select}
           close={close}
@@ -1207,7 +1263,7 @@ function Workspace({ state, refresh }: { state: Snapshot; refresh: () => Promise
           <RefreshCw size={14} /> Update available
         </button>
       )}
-    </>
+    </DevicePlace.Provider>
   )
 }
 function App() {
@@ -1245,6 +1301,7 @@ function App() {
       const previous = cache
       const paired = () => __BRANDED__ && shown?.phoneAlerts !== undefined
       const late = paired() ? limit.start() : undefined
+      const opening = __BRANDED__ && !previous && takeOpening()
       try {
         const query = previous?.cursor ? '?since=' + encodeURIComponent(previous.cursor) : ''
         const read = () =>
@@ -1258,7 +1315,7 @@ function App() {
                 ? AbortSignal.timeout(30000)
                 : undefined,
           )
-        const data = await read().catch(async (e) => {
+        const data = opening ? await opening.state : await read().catch(async (e) => {
           // A verified identity proxy can sign this device in without the key.
           if (failure(e) !== 'Sign in again.' || e instanceof GatewayExpired || e instanceof PairingRequired)
             throw e
@@ -1273,8 +1330,12 @@ function App() {
           if (!renewed) throw e
           return read()
         })
-        const fresh = mergeSnapshot(previous, data)
+        if (opening) opening.signal.throwIfAborted()
+        if (__BRANDED__ && !shown) await beforeFirstDraw()
+        // Startup has already merged any follow-up for slow AI checks.
+        const fresh = opening ? data : mergeSnapshot(previous, data)
         const place = __BRANDED__ ? await seatOf(fresh) : fresh.remote ? fresh.csrf : 'local'
+        if (opening) opening.signal.throwIfAborted()
         late?.throwIfAborted()
         limit.answered()
         const calm = __BRANDED__ && !!shown && !waiting
@@ -1297,6 +1358,18 @@ function App() {
       } catch (e) {
         cache = undefined
         clearTimeout(again)
+        if (opening && opening.slept()) {
+          finishOpening()
+          // A sleeping phone is not offline. Read again as soon as it wakes.
+          const resume = () => {
+            if (document.hidden) return
+            document.removeEventListener('visibilitychange', resume)
+            void sync()
+          }
+          if (document.hidden) document.addEventListener('visibilitychange', resume)
+          else resume()
+          return
+        }
         over = isPaired && !dropped(e)
         if (e instanceof GatewayExpired) {
           // Drafts stay on the device. The worker session may still be valid.
@@ -1349,6 +1422,9 @@ function App() {
       disposed = true
     }
   }, [refresh])
+  useLayoutEffect(() => {
+    if (__BRANDED__ && (state || login || error)) finishOpening()
+  }, [state, login, error])
   const connected = !!state
   useEffect(() => {
     if (__BRANDED__ && connected) warmPanels()
@@ -1389,6 +1465,10 @@ function App() {
   useEffect(() => {
     if (!connected) return
     const stream = new EventSource('/api/events?writing=1')
+    if (checkRelease) {
+      stream.addEventListener('open', checkRelease)
+      stream.addEventListener('update', checkRelease)
+    }
     const release = connectAnswers(stream)
     let retry: ReturnType<typeof setTimeout> | undefined
     stream.onmessage = () => void follow()
@@ -1424,7 +1504,9 @@ function App() {
         </button>
       )}
       {state ? (
-        <Workspace key={seat} state={state} refresh={refresh} />
+        <ReminderFeed.Provider value={__BRANDED__ && state.sharedReminders ? { ids: state.sharedReminders, csrf: state.csrf, refresh } : undefined}>
+          <Workspace key={seat} state={state} refresh={refresh} />
+        </ReminderFeed.Provider>
       ) : login === 'phone' ? (
         <Suspense
           fallback={
@@ -1441,7 +1523,9 @@ function App() {
             <Mark />
             <h1>Sign in again</h1>
             <p>Your secure connection expired.</p>
-            <button className="pill primary" onClick={() => location.assign('/api/access')}>
+            {/* Return through a network navigation in this installed app. The
+                proxy may redirect back across sites, which API routes reject. */}
+            <button className="pill primary" onClick={() => __BRANDED__ ? reloadHere() : location.assign('/api/access')}>
               Continue
             </button>
           </div>
@@ -1481,7 +1565,7 @@ function App() {
             </button>
           </form>
         </div>
-      ) : (
+      ) : __BRANDED__ && document.getElementById('opening') ? null : (
         <div className="welcome">
           <Mark />
         </div>
@@ -1491,5 +1575,5 @@ function App() {
 }
 if (__BRANDED__) installHoverLabels()
 void registerServiceWorker()
-if (__BRANDED__) startAutoUpdate()
+const checkRelease = __BRANDED__ ? startAutoUpdate() : undefined
 createRoot(document.getElementById('root')!).render(<App />)

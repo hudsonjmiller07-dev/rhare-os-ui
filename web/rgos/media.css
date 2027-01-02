@@ -19,6 +19,75 @@
   font: inherit;
   cursor: pointer;
 }
+.upload-progress {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 4px;
+}
+.upload-bar {
+  flex-basis: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.upload-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0.75;
+}
+.upload-progress > small {
+  opacity: 0.75;
+}
+.upload-progress > button,
+.delete-file button {
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-decoration: underline;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.waiting-file:has(.upload-progress) {
+  flex-wrap: wrap;
+}
+.delete-file {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 13px;
+}
+.delete-file .danger,
+.delete-file [role='alert'] {
+  color: var(--danger);
+}
+.file-gone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.file-gone > b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 480;
+}
+@media (max-width: 699px) {
+  .upload-progress > button,
+  .delete-file button {
+    min-height: 44px;
+  }
+}
 .file-queue > div,
 .file-chip,
 .file-link,
@@ -549,4 +618,17 @@
 }
 .shared-batch .shared-document .file-link {
   align-items: center;
+}
+/* A restored draft: which big files to choose again. */
+.missing-files {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 10px 2px;
+  font-size: 13px;
+}
+.missing-files > span {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
 }

@@ -294,6 +294,7 @@ async function vaultPage(v, app, mara, size) {
   await page.reload()
   const names = said.locator('.vb-name')
   await expect(names).toHaveCount(2)
+  await expect(names.locator('svg.lucide-key')).toHaveCount(2)
   assert.deepEqual(await names.allTextContents(), ['STRIPE_API_KEY', 'STRIPE_API_KEY'])
   assert.deepEqual(await page.locator('.mine .vb-name').count(), 0)
   await page.waitForTimeout(400)
@@ -379,6 +380,7 @@ async function requests(browser, size, scheme) {
   const { page, ask, box } = v
   await v.go(mara.threadId)
   await expect(ask).toHaveText(/^Save Stripe API key to your VaultVault · Opens a secure formOpen$/)
+  await expect(ask.locator('.vb-tile svg.lucide-key')).toBeVisible()
   // The card sits above the bot's words. Nothing opens by itself.
   const order = await ask.evaluate((el) => el.nextElementSibling?.tagName)
   assert.equal(order, 'ARTICLE')
@@ -1097,7 +1099,7 @@ async function owner(browser, size, scheme) {
 
   // Pasting more than one: all of it waits in the field, and comes back whole.
   await composer.fill('')
-  const both = 'ONE_KEY=' + secret('a') + '\nTWO_KEY=' + secret('b')
+  const both = 'ONE_KEY=' + secret('a') + '\nAnother login follows\nTWO_KEY=' + secret('b')
   assert.equal(await v.paste(both), true)
   await expect(box).toContainText('There may be more than one key or password here.')
   await expect(composer).toHaveValue('')
@@ -1205,6 +1207,37 @@ async function owner(browser, size, scheme) {
   app.close()
 }
 
+async function icons(browser, size, scheme) {
+  const app = await serve('icons-' + size)
+  const mara = await app.bot('Mara')
+  const v = await open(browser, app, size, scheme)
+  const { page } = v
+  await v.go(mara.threadId)
+  if (size === 'phone') {
+    await v.button('Conversations').tap()
+    await v.button('You, settings').tap()
+  } else {
+    await v.button('You, profile menu').click()
+    await page.getByRole('menuitem', { name: /^Settings/ }).click()
+  }
+  const nav = page.getByRole('navigation', { name: 'Settings', exact: true })
+  const tab = size === 'phone' ? nav.locator('[data-tab="Vault"]') : v.button('Vault', nav)
+  await expect(tab.locator('svg.lucide-key')).toBeVisible()
+  await v.picture('vault-tab')
+  if (size === 'mac') {
+    await v.button('Find settings', nav).click()
+    await page.getByRole('searchbox', { name: 'Find a setting' }).fill('vault')
+    const result = page.locator('[data-destination="Vault"]')
+    await expect(result.locator('svg.lucide-key')).toBeVisible()
+    await v.picture('vault-search')
+    await result.click()
+  } else await tab.tap()
+  await expect(page.locator('.vt-empty svg.lucide-key')).toBeVisible()
+  await v.picture('vault-empty')
+  await v.context.close()
+  app.close()
+}
+
 async function turnedOff(browser, size, scheme) {
   const app = await serve('off-' + size, false)
   const mara = await app.bot('Mara')
@@ -1235,7 +1268,8 @@ try {
     ['phone', 'dark'],
   ]) {
     if (process.env.RGOS_TEST_SIZE && process.env.RGOS_TEST_SIZE !== size) continue
-    for (const check of [requests, owner, turnedOff]) {
+    for (const check of [icons, requests, owner, turnedOff]) {
+      if (process.env.RGOS_TEST_ONLY && !new RegExp(process.env.RGOS_TEST_ONLY).test(check.name)) continue
       const pages = () => browser.contexts().flatMap((c) => c.pages())
       try {
         await check(browser, size, scheme)

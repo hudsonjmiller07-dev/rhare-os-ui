@@ -72,6 +72,8 @@ async function profile(mobile) {
       if (req.method() === 'GET') return route.continue()
       if (url.pathname === '/api/action') {
         const payload = req.postDataJSON()
+        // Opening a chat reports the replies it showed.
+        if (payload.type === 'readReplies') return route.continue()
         if (payload.type === 'react') {
           actions.push(payload)
           if (failNext) {

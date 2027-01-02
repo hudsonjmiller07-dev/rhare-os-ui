@@ -53,11 +53,13 @@ const targets = [
   ['Install on iPhone', 'General', 'Install on iPhone'],
   ['About RGOS', 'General', 'About'],
   ['Workspace', 'Account', 'Workspace'],
+  ['Weekly usage', 'Usage', 'This week'],
   ['Task history', 'Usage', 'Usage'],
   ['Free storage', 'Usage', 'Chat server'],
   ['Bots and groups', 'Bots', 'Bots'],
   ['Import memory', 'Bots', 'Memory'],
   ['Allowed models', 'Permissions', 'Bot access'],
+  ['Extra approvals', 'Permissions', 'Bot access'],
   ['Subscriptions', 'Connections', 'Subscriptions'],
   ['Apps and devices', 'Connections', 'Apps and devices'],
 ]

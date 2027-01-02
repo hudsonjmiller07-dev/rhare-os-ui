@@ -402,65 +402,11 @@
   background: linear-gradient(transparent, var(--bg));
   pointer-events: none;
 }
-/* The bot's own character works while it types. Photos and initials keep the dots. */
-:root .theirs.is-typing .bubble {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+:root .turn:has(.live-task) {
+  margin-top: 5px;
 }
-:root .at-work {
-  flex: none;
-}
-:root .at-work ~ .live-task > .avatar {
-  display: none;
-}
-/* What the bot is doing. The words have their full color and a
-   veil in the page color rests over them. A gap in the veil slides across, so
-   the light moves on the compositor and nothing is painted per frame. */
-:root .live-task .task-words {
-  position: relative;
-  /* Plain text flow, so a dot ends a line and never starts one. */
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--message-size);
-  line-height: calc(22 / 15);
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: start;
-  color: var(--text);
-}
-:root .live-task .task-words > span + span {
-  white-space: nowrap;
-}
-:root .live-task .task-words::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 300%;
-  --veil: color-mix(in srgb, var(--bg) 42%, transparent);
-  background: linear-gradient(
-    100deg,
-    var(--veil) calc(50% - min(64px, 16%)),
-    transparent,
-    var(--veil) calc(50% + min(64px, 16%))
-  );
-  transform: translateX(-66.667%);
-  animation: task-sweep 2.4s linear infinite;
-  pointer-events: none;
-}
-:root[data-theme='light'] .live-task .task-words::after {
-  --veil: color-mix(in srgb, var(--bg) 34%, transparent);
-}
-@keyframes task-sweep {
-  80%,
-  100% {
-    transform: none;
-  }
-}
-:root .live-task small {
-  white-space: normal;
-  overflow-wrap: anywhere;
+:root .stream.stream:has(.live-task) {
+  padding-bottom: 5px;
 }
 @media (pointer: coarse) {
   :root .turn .ops .pill {
@@ -914,10 +860,20 @@
   /* One pill, with the call or send button beside it. */
   :root .send-area {
     width: calc(100% - 2 * var(--gutter));
-    padding-bottom: max(14px, calc(env(safe-area-inset-bottom) - 4px));
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
   }
+  /* Typing: as wide as in the old app. */
   :root .chat[data-keyboard] .send-area {
+    --gutter: clamp(14px, calc(50vw - 171px), 18px);
     padding-bottom: 8px;
+  }
+  /* iOS puts its own bar with a tick above the keyboard of every web page, with
+     11px of air over it. No page can remove it, so take no more room than that.
+     Only iOS knows this property. */
+  @supports (-webkit-touch-callout: none) {
+    :root .chat[data-keyboard] .send-area {
+      padding-bottom: 0 !important;
+    }
   }
   :root .send-area .composer {
     isolation: isolate;
@@ -1140,9 +1096,6 @@
   :root .live-task .task-words {
     color: var(--muted);
   }
-  :root .live-task .task-words::after {
-    content: none;
-  }
 }
 
 /* A saved draft is the normal case, so only screen readers hear about it.
@@ -1316,65 +1269,32 @@
   background: var(--hover);
 }
 
-/* Reactions sit on the bubble's outer top corner. */
+/* Keep the original round reaction badges on the new overflow-safe anchor. */
 :root .turn.reacted {
-  margin-top: 26px;
+  --rx-fill: #262626;
+  --rx-edge: #383838;
+  --rx-ink: #ececec;
+  --rx-size: 28px;
 }
-:root .turn.reacted > :is(.sent-quote, .message-route) {
-  margin-bottom: 14px;
+:root[data-theme='light'] .turn.reacted {
+  --rx-fill: #fafafa;
+  --rx-edge: #d4d4d4;
+  --rx-ink: #2b2b2b;
 }
-:root .turn.reacted .bubble {
-  position: relative;
+:root .turn.reacted .rx-anchor > .rx-strip {
+  box-shadow: 0 0 0 1px var(--rx-edge);
 }
-:root .turn article .bubble > .rx-strip {
-  position: absolute;
-  z-index: 1;
-  top: -22px;
-  right: -16px;
-  flex-wrap: nowrap;
-  gap: 0;
-  margin: 0;
-  border: 1px solid var(--reaction-edge);
-  border-radius: 15px;
-  background: var(--reaction);
+:root .turn.reacted .rx-anchor::before,
+:root .turn.reacted .rx-anchor::after {
+  content: none;
 }
-:root .turn article.mine .bubble > .rx-strip {
-  right: auto;
-  left: -17px;
-}
-/* Many reactions wrap below the bubble, or they would run off a phone. */
-:root .turn article .bubble > .rx-strip:has(> button:nth-of-type(7)) {
-  position: static;
-  flex-wrap: wrap;
-  margin-top: 8px;
-}
-:root {
-  --reaction: #262626;
-  --reaction-edge: #383838;
-  --reaction-text: #ececec;
-}
-:root[data-theme='light'] {
-  --reaction: #fafafa;
-  --reaction-edge: #d4d4d4;
-  --reaction-text: #2b2b2b;
-}
-:root .turn article .rx-strip button {
-  position: relative;
-  min-width: 28px;
-  min-height: 28px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 14px;
-  background: none;
+:root .turn.reacted .rx-strip button {
   font-size: 15px;
-  line-height: 1;
-  color: var(--reaction-text);
 }
-:root .turn article .rx-strip button:hover {
-  background: color-mix(in srgb, currentColor 12%, transparent);
-}
-:root .turn article .rx-strip button > svg {
-  display: none;
+@media (pointer: coarse) {
+  :root .turn.reacted .rx-strip button::after {
+    inset-block: -8px;
+  }
 }
 
 /* Rows far outside the screen (brand/rows.tsx). */
@@ -1385,12 +1305,6 @@
   }
 }
 @media (pointer: coarse) {
-  :root .turn article .rx-strip button::after {
-    content: '';
-    position: absolute;
-    inset: -8px 0;
-  }
-  :root .turn article .rx-strip button:only-child::after,
   :root .sent-quote .reply-quote::after {
     inset: -8px;
   }
@@ -1711,5 +1625,387 @@
   :root .find-bar button {
     width: 34px;
     height: 44px;
+  }
+}
+
+/* Model picker. The composer keeps one row until the message itself wraps. */
+:root .send-area .composer button.compose-circle.model-chip:not(.send, .voice) {
+  width: auto;
+  max-width: min(180px, 32%);
+  gap: 5px;
+  padding: 0 9px;
+  border-radius: 10px;
+  background: var(--hover);
+  color: var(--text);
+  font-size: 13px;
+}
+:root .composer .model-chip b {
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-weight: 500;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+:root .composer .model-chip > svg:last-child {
+  flex: none;
+  width: 13px;
+  color: var(--muted);
+  transform: rotate(180deg);
+}
+:root .composer .model-chip[data-popup-open] > svg:last-child {
+  transform: none;
+}
+:root[data-theme] .send-area .composer .model-chip.select-model .provider-logo {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  opacity: 1;
+}
+:root .send-area .composer .model-chip .model-mark.two {
+  display: flex;
+}
+:root[data-theme] .send-area .composer .model-chip.select-model .model-mark.two .provider-logo {
+  width: 13px;
+  height: 13px;
+}
+:root .composer .model-mark.two .provider-logo + .provider-logo {
+  margin: 7px 0 0 -4px;
+}
+.mc-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 69;
+}
+.mc-position {
+  z-index: 70;
+}
+.mc-popup {
+  width: min(316px, 100vw - 20px);
+  max-height: min(490px, var(--available-height));
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  box-shadow: 0 8px 32px #0003;
+  outline: none;
+}
+.mc-popup button, .mc-top, .mc-tabs, .mc-search, .mc-footer {
+  display: flex;
+  align-items: center;
+}
+.mc-popup button {
+  justify-content: center;
+  gap: 6px;
+  min-height: 35px;
+  min-width: 35px;
+  border-radius: 9px;
+}
+.mc-popup button:disabled {
+  opacity: .55;
+}
+@media (hover: hover) {
+  .mc-popup button:enabled:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+}
+.mc-top, .mc-footer {
+  flex: none;
+  padding: 5px 8px;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.mc-top {
+  border-bottom: 1px solid var(--line);
+}
+.mc-tabs {
+  margin-right: auto;
+}
+.mc-tabs button {
+  position: relative;
+  opacity: .65;
+}
+.mc-tabs [aria-pressed="true"] {
+  opacity: 1;
+}
+.mc-tabs [aria-pressed="true"]::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  height: 2px;
+  width: 20px;
+  background: var(--text);
+  border-radius: 2px;
+}
+.mc-auto {
+  padding: 0 9px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.mc-auto svg {
+  flex: none;
+}
+.mc-auto[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--hover);
+}
+.mc-search {
+  flex: none;
+  gap: 9px;
+  padding: 0 14px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.mc-search input {
+  flex: 1;
+  min-width: 0;
+  height: 39px;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--text);
+}
+.mc-search:focus-within {
+  box-shadow: inset 0 -1px var(--blue);
+}
+.mc-list {
+  padding: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 54px;
+}
+.mc-list button {
+  width: 100%;
+  padding: 6px 10px;
+  justify-content: space-between;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mc-list button svg {
+  flex: none;
+  color: var(--blue);
+}
+.mc-list p {
+  margin: 10px;
+  color: var(--muted);
+}
+.mc-effort {
+  flex: none;
+  position: relative;
+  padding: 12px 14px 5px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.mc-effort span {
+  position: absolute;
+  left: 15px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.mc-effort strong {
+  font-weight: 500;
+  color: var(--blue);
+}
+.mc-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin-top: 2px;
+  --knob: 26px;
+}
+.mc-track {
+  position: absolute;
+  inset-inline: calc(var(--knob) / 2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+  background: var(--hover);
+  pointer-events: none;
+}
+.mc-track::before, .mc-track::after {
+  content: '';
+  position: absolute;
+  left: -11px;
+  width: 22px;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.mc-track::after {
+  left: auto;
+  right: -11px;
+  background: var(--hover);
+}
+.mc-track div {
+  position: absolute;
+  height: 100%;
+  background: var(--accent);
+}
+.mc-track i {
+  z-index: 1;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: .45;
+}
+.mc-slider input {
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  background: none;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  z-index: 2;
+}
+.mc-slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--knob);
+  height: var(--knob);
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 5px #0004;
+}
+.mc-slider input::-moz-range-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 5px #0004;
+}
+.mc-footer {
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+}
+.mc-footer .mc-compare {
+  margin-right: auto;
+  padding: 0 8px;
+}
+@media (max-width: 699px) {
+  :root .send-area .composer button.compose-circle.model-chip:not(.send, .voice) {
+    padding: 0 7px;
+    max-width: min(122px, 39%);
+    font-size: 12px;
+    gap: 4px;
+  }
+  :root .composer .model-chip:not(.send, .voice, .note-button)::after {
+    inset: -8px 0;
+  }
+  :root .composer .model-chip > svg:last-child {
+    display: none;
+  }
+  .mc-shade {
+    background: #0006;
+  }
+  .mc-position {
+    position: fixed !important;
+    inset: auto 0 var(--mc-bottom, 0px) !important;
+    transform: none !important;
+  }
+  .mc-popup {
+    width: 100vw;
+    max-height: min(590px, var(--mc-height, 100dvh) - 14px);
+    padding: 4px 6px max(6px, env(safe-area-inset-bottom));
+    font-size: 16px;
+    border-radius: 24px 24px 0 0;
+  }
+  .mc-popup button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mc-search input {
+    height: 46px;
+    font-size: 16px;
+  }
+  .mc-top, .mc-footer, .mc-effort span {
+    font-size: 14px;
+  }
+  @media (max-width: 389px) {
+    .mc-top:has(.mc-tabs button:nth-child(3)) {
+      flex-wrap: wrap;
+    }
+    .mc-top:has(.mc-tabs button:nth-child(3)) .mc-auto {
+      order: 1;
+      flex: 1 0 100%;
+    }
+  }
+  .mc-slider {
+    --knob: 31px;
+    height: 48px;
+  }
+}
+
+/* A landscape phone can have only 160px above the keyboard. Reserve one
+   scrollable attachment row, a quoted reply and a line of editable text. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  :root .chat[data-keyboard] .stream {
+    padding-block: 0;
+  }
+  :root .chat[data-keyboard] .chat-head {
+    display: none;
+  }
+  :root .chat[data-keyboard] .send-area {
+    max-height: 100%;
+    padding-block: 0 4px;
+  }
+  :root .chat[data-keyboard] .send-area .composer textarea {
+    min-height: 32px;
+    max-height: 32px;
+    padding-block: 4px;
+    line-height: 24px;
+    margin-bottom: 0;
+  }
+  :root .chat[data-keyboard] .send-area .composer .reply-row {
+    margin-block: 0;
+  }
+  :root .chat[data-keyboard] .file-queue {
+    padding-block: 0;
+  }
+  :root .chat[data-keyboard] .file-chip {
+    padding-block: 2px;
+  }
+  :root .workspace:has(> .chat[data-keyboard]) > .roster {
+    height: calc(100% - var(--keyboard));
+  }
+  :root .chat[data-keyboard] .file-chip .chip-info {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  :root .chat[data-keyboard] .chip-info b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  :root .chat[data-keyboard] .file-queue p {
+    line-height: 15px;
+    margin-top: 1px;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 699px) {
+  :root .chat[data-keyboard] .send-area {
+    max-height: calc(100% - var(--top) - 16px);
+  }
+  :root .chat[data-keyboard] .send-area .composer textarea {
+    max-height: clamp(40px, calc(100dvh - var(--keyboard) - var(--top) - 144px), min(194px, 30dvh));
   }
 }

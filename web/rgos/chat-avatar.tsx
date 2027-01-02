@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from './marks'
-import { clearAppearance, hasLocalAppearance } from './preferences'
+import { clearAppearance, hasLocalAppearance, sharedAvatar } from './preferences'
 import { failure, type Action, type Bot, type Message } from './client'
 import { centered, PhotoCrop, thumbnail, type Crop } from './avatar-crop'
 import { avatarThumbnail } from './avatar-sync'
@@ -18,7 +18,8 @@ export function ChatAvatar({
   action: Action
   bots: Bot[]
 }) {
-  const { items, attachment, batch } = plan
+  const { items, attachment, batch, shapeOnly } = plan
+  const saved = shapeOnly ? bots.find((bot) => bot.id === items[0].id)?.appearance : undefined
   const labels = !!items[0].letters
   const [letters, edit] = useState(() => items.map((t) => t.letters || ''))
   const [busy, setBusy] = useState(false)
@@ -27,6 +28,7 @@ export function ChatAvatar({
   const [file, setFile] = useState<File>()
   const bitmap = useRef<ImageBitmap | null>(null)
   const stale =
+    (shapeOnly && !saved) ||
     (batch && items.length !== bots.length) ||
     items.some((t) => {
       const b = bots.find((b) => b.id === t.id)
@@ -34,7 +36,7 @@ export function ChatAvatar({
     })
   const local = items.some((t) => hasLocalAppearance(t.id))
   useEffect(() => {
-    if (stale || labels || (!attachment && !file)) return
+    if (stale || labels || shapeOnly || (!attachment && !file)) return
     const abort = new AbortController()
     setPreview(undefined)
     setError('')
@@ -64,16 +66,16 @@ export function ChatAvatar({
       bitmap.current?.close()
       bitmap.current = null
     }
-  }, [attachment, file, labels, stale])
+  }, [attachment, file, labels, shapeOnly, stale])
   async function finish(apply: boolean) {
     if (busy) return
     setBusy(true)
     try {
       if (!apply) await action({ type: 'cancelBotAvatar', messageId: id })
       else {
-        const data = labels ? { letters } : { pixels: (await avatarThumbnail(preview!.photo)).pixels() }
+        const data = shapeOnly ? {} : labels ? { letters } : { pixels: (await avatarThumbnail(preview!.photo)).pixels() }
         await action({ type: 'confirmBotAvatar', messageId: id, confirmed: true, ...data })
-        for (const t of items) clearAppearance(t.id)
+        if (!shapeOnly) for (const t of items) clearAppearance(t.id)
       }
     } catch (e) {
       setError(failure(e))
@@ -81,14 +83,21 @@ export function ChatAvatar({
       setBusy(false)
     }
   }
-  const valid = labels ? letters.every((s) => /^[\p{L}\p{N}]{1,3}$/u.test(s)) : !!preview
+  const valid = shapeOnly || (labels ? letters.every((s) => /^[\p{L}\p{N}]{1,3}$/u.test(s)) : !!preview)
   return (
     <section className="chat-avatar" aria-label="Review profile pictures">
       {stale ? (
         <p role="alert">The roster or a picture changed. Cancel and ask again for a fresh preview.</p>
       ) : (
         <>
-          {labels ? (
+          {saved ? (
+            <Avatar
+              bot={items[0]}
+              size={72}
+              color={saved.color}
+              appearance={{ ...sharedAvatar(saved), shape: items[0].shape }}
+            />
+          ) : labels ? (
             <div className="chat-avatar-list">
               {items.map((item, i) => (
                 <label key={item.id}>
@@ -143,7 +152,10 @@ export function ChatAvatar({
               </label>
             </>
           )}
-          <small>Sync across RGOS devices.{local ? ' Replaces local overrides on this device.' : ''}</small>
+          <small>
+            Sync across RGOS devices.
+            {local && (shapeOnly ? ' This device keeps its local picture.' : ' Replaces local overrides on this device.')}
+          </small>
         </>
       )}
       {error && <small role="alert">{error}</small>}
@@ -153,7 +165,7 @@ export function ChatAvatar({
         </button>
         {!stale && (
           <button type="button" className="pill" disabled={busy || !valid} onClick={() => void finish(true)}>
-            {items.length === 1 ? 'Apply picture' : 'Apply all (' + items.length + ')'}
+            {shapeOnly ? 'Apply circle' : items.length === 1 ? 'Apply picture' : 'Apply all (' + items.length + ')'}
           </button>
         )}
       </div>

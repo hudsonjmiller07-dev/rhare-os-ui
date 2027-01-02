@@ -10,7 +10,7 @@ import {
   Search,
   Terminal,
   UserRound,
-  Vault,
+  Key,
   X,
 } from 'lucide-react'
 import { Frame } from './panels'
@@ -20,6 +20,7 @@ import { slideSheetsAway } from './brand/sheets'
 import { Modal } from './brand/vault-box'
 import { rememberVault, wantedEntry } from './brand/vault-names'
 import './vault.css'
+import { VaultImport } from './vault-import'
 
 declare const __BRANDED__: boolean
 if (__BRANDED__) slideSheetsAway()
@@ -32,11 +33,15 @@ const categories = {
 }
 type Kind = keyof typeof categories
 const kinds = Object.keys(categories) as Kind[]
-type Entry = {
+export type Entry = {
   id: string
   kind: Kind
   label: string
-  fields: Record<string, string>
+  fields: Record<string, string> & { approval?: 'ask' | 'auto' }
+  jobUse?: string
+  jobBots?: string[]
+  gated?: boolean
+  canToggle?: boolean
   server: string
   project?: boolean
   preferred: boolean
@@ -44,7 +49,10 @@ type Entry = {
 }
 export type VaultSeed = { multiple?: boolean; value?: string; variable?: string; login?: boolean }
 type Page = { mode: 'list' } | { mode: 'detail'; item: Entry } | { mode: 'form'; kind: Kind; item?: Entry }
+type Bot = { id: string; name: string }
 type Props = {
+  bots: Bot[]
+  approvals?: boolean
   csrf: string
   initial?: VaultSeed
   clearPaste?: () => void
@@ -136,6 +144,8 @@ function Badge({ item }: { item: Entry }) {
 }
 
 function Editor({
+  bots,
+  approvals,
   kind,
   item,
   initial,
@@ -149,9 +159,18 @@ function Editor({
   save: (input: object) => void
   cancel: () => void
   busy: boolean
+  approvals: boolean
+  bots: Bot[]
 }) {
   const [variable, setVariable] = useState(item?.fields.variable ?? initial?.variable ?? '')
   const [hetzner, connect] = useState(!!item?.server)
+  // Only an unchanged key the server has classified as non-spending can opt out.
+  const [replacing, replace] = useState(false)
+  const canToggle = approvals && kind === 'env' && item?.canToggle === true &&
+    item.fields.variable === variable && !replacing
+  const canGrant = kind === 'env' && !!item?.jobUse && item.canToggle && item.fields.variable === variable &&
+    !replacing && !hetzner && !initial?.value
+  const [approval, approve] = useState<'ask' | 'auto'>()
   const credential = kind === 'env' || kind === 'login'
   const multiple = initial?.multiple || /[\r\n]/.test(initial?.value || '')
   const form = useRef<HTMLFormElement>(null)
@@ -181,12 +200,14 @@ function Editor({
           kind,
           label,
           ...(item && { id: item.id, revision: item.revision }),
+          ...(canGrant && !value && { jobBots: form.getAll('jobBot') }),
           project: form.has('project'),
           server: hetzner ? read('server') : '',
           fields: {
             // A note is kept where this form doesn't show it.
             ...(item?.fields.note && { note: item.fields.note }),
             ...Object.fromEntries(fields[kind].map(([k]) => [k, read(k)])),
+            ...(canToggle && !value && approval && { approval }),
           },
           ...(credential && value ? { value } : {}),
         })
@@ -241,6 +262,7 @@ function Editor({
               <input
                 type="password"
                 name="value"
+                onChange={(event) => replace(!!event.currentTarget.value)}
                 autoComplete="new-password"
                 aria-label={kind === 'login' ? 'Password' : 'API key or password'}
                 defaultValue={multiple ? '' : initial?.value}
@@ -254,6 +276,37 @@ function Editor({
         {multiple && <p role="alert">Paste one value at a time. The original text stayed out of chat.</p>}
         {kind === 'env' && (
           <>
+            {approvals && (
+              <>
+                {canToggle && (
+                  <label className="vt-check">
+                    <input
+                      type="checkbox"
+                      checked={approval ? approval === 'ask' : (item.gated ?? item.fields.approval === 'ask')}
+                      onChange={(event) => approve(event.target.checked ? 'ask' : 'auto')}
+                      aria-describedby="vt-approval-help"
+                    />{' '}
+                    Ask me before a bot uses this key
+                  </label>
+                )}
+                <p className="vt-help" id="vt-approval-help">Spending always needs your approval.</p>
+              </>
+            )}
+            {canGrant && item ? (
+              <details className="vt-private">
+                <summary>Private jobs ({item.jobBots?.length ?? 0} saved)</summary>
+                <p className="vt-help">{item.jobUse}</p>
+                <p className="vt-help">Select only bots you trust. Clear a box and save to stop future runs.</p>
+                {bots.map(bot => (
+                  <label className="vt-check" key={bot.id}>
+                    <input type="checkbox" name="jobBot" value={bot.id} defaultChecked={item.jobBots?.includes(bot.id)} />
+                    <bdi>{bot.name}</bdi> <small>· {bot.id.slice(0, 8)}</small>
+                  </label>
+                ))}
+              </details>
+            ) : item?.jobBots?.length ? (
+              <p className="vt-help">Changing this key or its use clears private job access. Edit again to allow bots.</p>
+            ) : null}
             {variable === 'COMPOSIO_API_KEY' ? (
               <label className="vt-check">
                 <input type="checkbox" name="project" defaultChecked={!!item?.project} /> Connect all Composio
@@ -306,7 +359,7 @@ function Editor({
   )
 }
 
-export function SharedVault({ csrf, initial, clearPaste, close, enabled, inline }: Props) {
+export function SharedVault({ bots, approvals = false, csrf, initial, clearPaste, close, enabled, inline }: Props) {
   const [rows, setRows] = useState<Entry[]>([])
   const [tab, select] = useState<Kind | 'all'>('all')
   const [page, setPage] = useState<Page>(
@@ -416,7 +469,9 @@ export function SharedVault({ csrf, initial, clearPaste, close, enabled, inline 
       if (__BRANDED__) rememberVault(entries)
       setPage({ mode: 'list' })
       remove(false)
-      notify(message)
+      const addedJobKey = category === 'env' && entries.some(entry =>
+        entry.jobUse && !rows.some(old => old.id === entry.id))
+      notify(addedJobKey ? 'Saved. Edit this key to allow private jobs for specific bots.' : message)
       if (category) {
         select(category)
         search(null)
@@ -449,6 +504,8 @@ export function SharedVault({ csrf, initial, clearPaste, close, enabled, inline 
   const Heading = inline ? 'h3' : Dialog.Title
   const form = page.mode === 'form' && (
     <Editor
+      bots={bots}
+      approvals={approvals}
       key={page.item?.id ?? 'new'}
       busy={busy || loading}
       initial={initial}
@@ -626,6 +683,12 @@ export function SharedVault({ csrf, initial, clearPaste, close, enabled, inline 
           <div className="vt-body" ref={body}>
             {listing && (
               <>
+                {inline && !loading && !above && !initial && (
+                  <VaultImport key={csrf} csrf={csrf} rows={rows} bots={bots} changed={entries => {
+                    setRows(entries)
+                    if (__BRANDED__) rememberVault(entries)
+                  }} />
+                )}
                 {tab === 'payment' && (
                   <div className="vt-box vt-default">
                     <div>
@@ -674,7 +737,7 @@ export function SharedVault({ csrf, initial, clearPaste, close, enabled, inline 
                 ) : (
                   !error && (
                     <div className="vt-box vt-empty">
-                      <Vault size={26} strokeWidth={1.4} />
+                      <Key aria-hidden="true" size={26} strokeWidth={1.4} />
                       <strong>
                         {query
                           ? 'No matches'

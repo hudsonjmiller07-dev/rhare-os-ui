@@ -1,72 +1,218 @@
-.rx-strip,
-.rx-custom {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+/* Keep the badge's ink independent of the outgoing bubble's text color. */
+:root {
+  --rx-fill: #414146;
+  --rx-ink: #fafafa;
+  --rx-picked: var(--blue);
+  --rx-size: 30px;
 }
+:root[data-theme='light'] {
+  --rx-fill: #e4e5eb;
+  --rx-ink: #202025;
+}
+
+/* Reserve the space on the article, below a quote, sender name or date. */
+.turn.reacted > article:has(.rx-anchor) {
+  padding-top: calc(var(--rx-size) - 6px);
+}
+.turn.reacted .bubble {
+  position: relative;
+}
+.turn.reacted .rx-anchor {
+  --overhang: 13px;
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% - 5px);
+  left: 0;
+  right: calc(-1 * var(--overhang));
+  display: flex;
+  pointer-events: none;
+}
+.turn.reacted .mine .rx-anchor {
+  flex-direction: row-reverse;
+  left: calc(-1 * var(--overhang));
+  right: 0;
+}
+/* Full-width media and link cards can reach the edge of the transcript. */
+.turn.reacted .bubble:is(.rl-holder, :has(.bf-pictures)) .rx-anchor {
+  --overhang: -8px;
+}
+/* On a short message auto margins run out first, so any extra emoji
+   extend toward the center of the chat, away from the screen edge. */
+.turn.reacted .rx-anchor > .rx-strip {
+  flex: none;
+  flex-wrap: nowrap;
+  margin: 0 0 0 auto;
+  gap: 0;
+  pointer-events: auto;
+  background: var(--rx-fill);
+  border-radius: 99px;
+  box-shadow: 0 0 0 2px var(--bg), 0 2px 6px #0003;
+}
+.turn.reacted .mine .rx-anchor > .rx-strip {
+  margin: 0 auto 0 0;
+}
+.turn.reacted .rx-anchor:not(:has([aria-pressed='false'])) {
+  --rx-fill: var(--rx-picked);
+}
+/* Two small bubbles trail off the outside corner. */
+.turn.reacted .rx-anchor::before,
+.turn.reacted .rx-anchor::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rx-fill);
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+.turn.reacted .rx-anchor::after {
+  bottom: -5px;
+  right: -8px;
+  width: 4px;
+  height: 4px;
+}
+.turn.reacted .mine .rx-anchor::before {
+  left: -3px;
+  right: auto;
+}
+.turn.reacted .mine .rx-anchor::after {
+  left: -8px;
+  right: auto;
+}
+
+/* Longer lists stay in the flow and wrap at the width of the message. */
 .rx-strip {
+  display: flex;
   flex-wrap: wrap;
-  margin-top: 7px;
+  gap: 4px;
+  margin-top: 8px;
 }
 .rx-strip button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-height: 32px;
-  min-width: 36px;
-  padding: 3px 7px;
-  border-radius: 18px;
-  background: var(--hover);
-  color: inherit;
-  border: 1px solid transparent;
+  min-width: var(--rx-size);
+  height: var(--rx-size);
+  padding: 0;
+  border-radius: 99px;
+  background: var(--rx-fill);
+  color: var(--rx-ink);
   font-size: 17px;
-  line-height: 1.2;
+  line-height: 1;
+  letter-spacing: 0;
+  transition: none;
 }
-.rx-strip button:hover,
 .rx-strip button[aria-pressed='true'] {
-  border-color: currentColor;
+  color: var(--on-blue);
+  background: var(--rx-picked);
 }
-.rx-strip small,
+.rx-strip button:has(small) {
+  padding-inline: 6px;
+}
+.rx-strip button:focus-visible {
+  z-index: 1;
+  outline-color: var(--sender-focus);
+}
+.rx-strip button:enabled:is(:hover, :active) {
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.rx-strip small {
+  padding-right: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .rx-error {
   font-size: 12px;
+}
+@media (pointer: coarse) {
+  :root {
+    --rx-size: 34px;
+  }
+  .rx-strip {
+    row-gap: 10px;
+  }
+  .rx-strip button::after {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+  }
+  .rx-strip button:only-child:not(:has(small))::after {
+    inset-inline: -5px;
+  }
+}
+
+/* Both the quick menu and the full picker show existing choices. */
+:root .menu.quick-actions[role='menu'] .quick-reactions [role='menuitem'] {
+  border-radius: 50%;
+  font-size: 19px;
+  line-height: 1;
+}
+:root .menu.quick-actions .quick-reactions [data-selected],
+.rx-grid button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 24%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+:root .menu.quick-actions .quick-reactions [data-selected][data-highlighted] {
+  background: color-mix(in srgb, var(--accent) 44%, var(--surface));
+}
+@media (min-width: 700px) {
+  :root .rp-popup.rp-editor:has(.rx-grid) {
+    width: min(356px, 100%);
+  }
+}
+@media (max-width: 699px) {
+  :root .rp-popup.rp-editor:has(.rx-grid) {
+    height: auto;
+  }
+  :root .menu.quick-actions[role='menu'] .quick-reactions [role='menuitem'] {
+    font-size: 23px;
+  }
 }
 .rx-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
   gap: 6px;
-  padding-top: 3px;
+  padding-block: 4px;
 }
 .rx-grid button {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 48px;
+  width: min(48px, 100%);
+  height: 48px;
   background: var(--surface);
-  border-radius: 13px;
+  border-radius: 50%;
   font-size: 24px;
-  border: 1px solid var(--rp-stroke);
+  line-height: 1;
+  transition: none;
 }
 .rx-grid button:enabled:hover,
 .rx-list button:enabled:hover {
   background: var(--hover);
 }
-.rx-grid button[aria-pressed='true'] {
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-}
 .rx-grid button svg {
   position: absolute;
-  right: 2px;
-  top: 2px;
-  color: var(--blue);
+  right: 0;
+  top: 0;
+  width: 15px;
+  height: 15px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--on-blue);
+  stroke-width: 3;
 }
 .rx-custom {
-  margin-top: 14px;
+  display: flex;
+  align-items: stretch;
   gap: 9px;
-}
-.rx-custom button {
-  min-height: 42px;
+  margin-top: 14px;
 }
 .rx-list {
   border-top: 1px solid var(--rp-stroke);
@@ -80,9 +226,10 @@
   gap: 8px;
   text-align: start;
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   border-radius: 10px;
   padding: 7px 8px;
+  transition: none;
 }
 .rx-list button span:first-child {
   font-size: 20px;
@@ -93,10 +240,4 @@
 .rx-list small {
   font-size: 13px;
   color: var(--blue);
-}
-@media (pointer: coarse) {
-  .rx-strip button {
-    min-height: 39px;
-    min-width: 40px;
-  }
 }

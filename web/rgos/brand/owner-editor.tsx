@@ -91,7 +91,11 @@ export function OwnerEditor({ owner, csrf, close, saved }: {
       const pixels = image && crop ? framed(image, crop) : null
       const reply = await request<{ owner: Owner }>(
         '/api/owner',
-        { ...(renamed && { name }), ...(changedPhoto && { pixels }) },
+        {
+          ...(base?.version != null && { expected: base.version }),
+          ...(renamed && { name: name.trim() }),
+          ...(changedPhoto && { pixels }),
+        },
         csrf,
         AbortSignal.timeout(30000),
       )

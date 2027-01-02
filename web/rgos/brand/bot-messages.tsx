@@ -19,6 +19,7 @@ import { SharedFiles } from '../media'
 import { MentionLinks } from '../mentions'
 import { ToolSteps } from '../tool-steps'
 import { Working } from '../progress'
+import { chatTimeline } from './chat-timeline'
 
 // When one bot messages another, the chat shows a single "Messaged" line in
 // place of the raw messages, and the other bot's own chat shows "Message from".
@@ -47,8 +48,10 @@ export function botTalk(messages: Message[], runs: Map<string, Run>, threads: Th
   const me = thread.group ? undefined : thread.botIds[0]
   const wanted = new Set<string>()
   for (const m of messages)
-    if (m.between && (m.threadId === thread.id || (me && m.between.includes(me)))) wanted.add(m.runId)
+    if (m.between && (m.threadId === thread.id || runs.get(m.runId)?.threadId === thread.id ||
+      (me && m.between.includes(me)))) wanted.add(m.runId)
   if (!wanted.size) return
+  const myGroups = new Set(threads.filter((t) => t.group && me && t.botIds.includes(me)).map((t) => t.id))
   const talk: BotTalk = {
     rows: [],
     lines: new Map(),
@@ -88,10 +91,15 @@ export function botTalk(messages: Message[], runs: Map<string, Run>, threads: Th
     }
     exchange.messages.push(m)
     const asker = exchange.from
-    // A member that asked from a group has its line there, not here as well.
-    if (!own && ((from !== me && to !== me) || (asker === me && spoke.has(m.runId + me)))) continue
-    const mine = me ? from === me || to === me : spoke.has(m.runId + asker) || !lastLine.has(m.runId)
-    const kind = own || asker === me ? 'to' : 'from'
+    // Private rows can live in the original chat or the recipient's DM.
+    // A helper's follow-up belongs in its own DM too, while a group
+    // member's assignment stays in that group.
+    const origin = runs.get(m.runId)?.threadId
+    const sentHere = origin === thread.id && thread.botIds.includes(asker)
+    const sentByMe = me === asker && (!origin || !myGroups.has(origin))
+    if (!own && !sentHere && !sentByMe && me !== exchange.to) continue
+    const mine = me ? from === me || to === me : sentHere || spoke.has(m.runId + asker) || !lastLine.has(m.runId)
+    const kind = me && asker !== me && exchange.to === me ? 'from' : 'to'
     // What a helper asks on its own shows in the helper's chat.
     const id = own && !mine ? lastLine.get(m.runId)! : 'line:' + m.runId + ':' + (me ? kind : asker)
     let line = talk.lines.get(id)
@@ -101,7 +109,7 @@ export function botTalk(messages: Message[], runs: Map<string, Run>, threads: Th
       // No run of its own, so nothing that belongs to a run lands on a line.
       const row: Message = { id, threadId: thread.id, runId: '', botId: 'line', provider: null, text: '', status: 'done', createdAt: m.createdAt }
       talk.rows.push(row)
-      if (own) {
+      if (own || sentHere) {
         replies.set(m.runId, replies.get(m.runId) ?? 0)
         lastRow.set(m.runId, row)
         lastLine.set(m.runId, id)
@@ -109,8 +117,8 @@ export function botTalk(messages: Message[], runs: Map<string, Run>, threads: Th
     }
     if (mine && !line.peers.some((peer) => peer.key === key))
       line.peers.push({ id: asker === me || !me ? exchange.to : asker, key })
-    if (!own) continue
-    talk.hidden.set(m.id, { key, line: id })
+    if (own) talk.hidden.set(m.id, { key, line: id })
+    if (!own && !sentHere) continue
     if (!covered.has(m.runId)) covered.set(m.runId, [])
     covered.get(m.runId)!.push({ m, exchange })
   }
@@ -125,7 +133,7 @@ export function botTalk(messages: Message[], runs: Map<string, Run>, threads: Th
     return from
   }
   // Work that waits, pauses or fails out of sight still needs one place here
-  // for its typing dots, Resume, Stop or Send again.
+  // for its working line, Resume, Stop or Send again.
   const standIns = new Map<Message, Message>()
   for (const [run, rows] of covered) {
     const status = runs.get(run)?.status
@@ -133,14 +141,11 @@ export function botTalk(messages: Message[], runs: Map<string, Run>, threads: Th
     const source = rows.find(({ m }) => m.status === status)
     if (!source || talk.rows.some((m) => m.runId === run && m.botId && m.status === status)) continue
     const { id, threadId, runId, provider, text, createdAt, progress } = source.m
-    const helper = threads.find((t) => !t.group && t.botIds[0] === source.m.botId)?.title
     standIns.set(lastRow.get(run)!, {
       ...{ id, threadId, runId, provider, status, text, createdAt },
       botId: host(run, source.exchange),
       // The helper's own words about its work stay in the exchange.
-      ...(progress && {
-        progress: { phase: 'handoff', started: progress.started, ...(helper && { doing: 'Waiting for ' + helper }) },
-      }),
+      progress: { phase: 'handoff', started: progress?.started ?? createdAt },
     })
     talk.helpers.set(id, source.m.botId!)
     talk.turns.set(id, run + ':' + replies.get(run))
@@ -158,6 +163,7 @@ export function botTalk(messages: Message[], runs: Map<string, Run>, threads: Th
     const note = talk.rows[at - 1]
     if (!note?.botId || note.status !== 'done' || !note.runId || runs.get(note.runId)?.status !== 'done') continue
     if (!line.peers.some(({ key }) => talk.exchanges.get(key)?.run === note.runId)) continue
+    if (note.updates?.length || note.postiz || note.approval) continue
     if (note.text.length > 200 || note.text.trim().includes('\n') || note.attachments?.length || note.clarification) continue
     const end = talk.rows.findIndex((row, i) => i > at && row.runId === note.runId && row.botId === note.botId && row.status === 'done' && !!row.text)
     if (end < 0) continue
@@ -342,7 +348,8 @@ function View({
   const list = useRef<HTMLDivElement>(null)
   const opener = useRef<Element | null>(null)
   const atEnd = useRef(false)
-  const { messages, run: runId } = exchange
+  const { run: runId } = exchange
+  const messages = useMemo(() => chatTimeline(exchange.messages), [exchange.messages])
   const from = person(exchange.from, state.bots, talk)
   const to = person(exchange.to, state.bots, talk)
   const run = runs.get(runId)
@@ -454,14 +461,7 @@ function View({
                     {!typing && <span className="turn-bot">{!leads && <Avatar bot={bot} size={22} />}</span>}
                     <div className="bubble">
                       {typing ? (
-                        <>
-                          {!m.queued && (
-                            <span className="at-work">
-                              <Avatar bot={bot} size={26} state="working" />
-                            </span>
-                          )}
-                          <Working message={m} bot={bot as Bot} inspect={() => inspect(m.runId)} />
-                        </>
+                        <Working message={m} bot={bot as Bot} inspect={() => inspect(m.runId)} />
                       ) : (
                         <>
                           {!!m.attachments?.length && <SharedFiles items={m.attachments} />}

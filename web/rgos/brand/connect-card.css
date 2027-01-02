@@ -90,6 +90,9 @@
   --words: 0;
 }
 :root .connect-card .cc-pill > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   opacity: var(--words, 1);
 }
 :root .connect-card[data-unsure] .cc-pill {

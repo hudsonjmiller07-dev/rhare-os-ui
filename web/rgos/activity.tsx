@@ -1,4 +1,6 @@
+import { steeringLabel } from './task-index'
 import { LiveDraft } from './progress'
+import { ActionTrail } from './agent-activity'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import {
   ArrowUpRight,
@@ -16,6 +18,7 @@ import {
   type Message,
   type Snapshot,
   type Model,
+  modelName,
   names,
   request,
   failure,
@@ -56,6 +59,7 @@ type Details = {
 }
 type Props = {
   state: Snapshot
+  taskMessages: Message[]
   run: Run
   edit?: string
   action: Action
@@ -216,7 +220,7 @@ function EditRequest({
   )
 }
 
-export default function TaskActivity({ state, run, edit, action, close, select }: Props) {
+export default function TaskActivity({ state, taskMessages, run, edit, action, close, select }: Props) {
   const [data, set] = useState<Details>()
   const [editing, start] = useState(!!edit)
   const panelTop = useRef<HTMLDivElement>(null)
@@ -277,7 +281,9 @@ export default function TaskActivity({ state, run, edit, action, close, select }
     }
   }
   const status = data?.status ?? run.status
+  const steering = status === 'working' && steeringLabel(state.messages, run)
   const queued =
+    !steering &&
     status === 'working' &&
     (data
       ? data.stages.some((s) => s.state === 'queued') && !data.stages.some((s) => s.state === 'active')
@@ -333,7 +339,7 @@ export default function TaskActivity({ state, run, edit, action, close, select }
               ) : (
                 <Clock3 size={15} />
               )}
-              {queued ? labels.queued : labels[status]}
+              {steering || (queued ? labels.queued : labels[status])}
             </strong>
             <time dateTime={new Date(run.createdAt).toISOString()}>
               {new Date(run.createdAt).toLocaleString(undefined, {
@@ -361,7 +367,7 @@ export default function TaskActivity({ state, run, edit, action, close, select }
                   key={v.id}
                   className="pill"
                   aria-current={v.runId === run.id ? 'true' : undefined}
-                  disabled={v.runId === run.id}
+                  disabled={v.runId === run.id || !state.messages.some((m) => m.id === v.id)}
                   onClick={() => select(data.threadId, v.id)}
                 >
                   {i ? 'Version ' + (i + 1) : 'Original'}
@@ -371,23 +377,47 @@ export default function TaskActivity({ state, run, edit, action, close, select }
           )}
           {data.stages.map((s) => {
             const bot = state.bots.find((b) => b.id === s.botId)
+            // Hidden background steps still have a tool log, but no chat row to jump to.
+            const message = taskMessages.find((m) => m.id === s.messageId && m.runId === run.id)
+            const canJump = state.messages.some((m) => m.id === s.messageId)
             const stage = s.state === 'waiting' && status === 'error' ? 'error' : s.state
+            const person = (
+              <>
+                {bot && <Avatar bot={bot} size={34} />}
+                <strong>{bot?.name}</strong>
+                <span>{stage === 'queued' && steering ? steering : labels[stage]}</span>
+              </>
+            )
             return (
               <section key={s.id} className="task-stage" aria-label={bot?.name}>
-                <button
-                  className="task-person"
-                  aria-label={(s.parent ? 'Open handoff from ' : 'Open answer from ') + bot?.name}
-                  onClick={() => select(s.threadId, s.messageId)}
-                >
-                  {bot && <Avatar bot={bot} size={34} />}
-                  <strong>{bot?.name}</strong>
-                  <span>{labels[stage]}</span>
-                  <ArrowUpRight size={15} />
-                </button>
-                {status === 'working' && (
-                  <LiveDraft message={state.messages.find((m) => m.id === s.messageId)} />
+                {canJump ? (
+                  <button
+                    className="task-person"
+                    aria-label={(s.parent ? 'Open handoff from ' : 'Open answer from ') + bot?.name}
+                    onClick={() => select(s.threadId, s.messageId)}
+                  >
+                    {person}
+                    <ArrowUpRight size={15} />
+                  </button>
+                ) : (
+                  <div className="task-person">{person}</div>
+                )}
+                {status === 'working' && <LiveDraft message={message} />}
+                {!!message?.actions?.length && (
+                  <ActionTrail actions={message.actions} totals={message.actionTotals} working={status === 'working'} />
                 )}
                 {s.assignment && <p className="task-assignment">{s.assignment}</p>}
+                {message?.provider && message.status === 'done' && (
+                  <p className="task-assignment" title={message.variant}>
+                    {message.variant
+                      ? 'Answered by ' + modelName(message.provider, message.variant, state.providers[message.provider])
+                      : names[message.provider] + ' · Model not reported'}
+                    {message.fallbackFrom && <><br />Fallback from {names[message.fallbackFrom]}</>}
+                    {message.selectedVariant && message.selectedVariant !== message.variant && (
+                      <><br />{message.variant ? 'Fallback. ' : ''}Requested {modelName(message.provider, message.selectedVariant)}</>
+                    )}
+                  </p>
+                )}
                 {s.attempts.length === 64 && <small>Showing the 64 most recent attempts</small>}
                 {s.attempts.map((a, i) => (
                   <div className="task-attempt" key={i}>
@@ -412,7 +442,7 @@ export default function TaskActivity({ state, run, edit, action, close, select }
           {run.retiredSource && (
             <p className="rp-note">
               {status === 'paused'
-                ? 'This task used an older copy. Stop it and ask again.'
+                ? 'This task used an earlier shared source. Stop it and start a new request.'
                 : 'Earlier shared content stays in your transcript and cannot be reused for a new version.'}
             </p>
           )}

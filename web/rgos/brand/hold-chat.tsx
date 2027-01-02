@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, Copy, Eye, EyeOff, Folder, FolderInput, FolderPlusCorner, Pin, Share, SquarePen, Trash2 } from 'lucide-react'
+import { Check, Copy, Eye, EyeOff, Folder, FolderInput, FolderPlusCorner, Pin, Share, SquarePen, Star, Trash2 } from 'lucide-react'
 import { failure, request, type Message, type Snapshot, type Thread } from '../client'
 import { Portrait, storedBotColor } from '../marks'
 import { Panel, profileGuard } from '../panels'
@@ -19,6 +19,7 @@ type Props = HeldChat & {
   last?: Message
   unread: boolean
   working: boolean
+  makeMain?: () => void
   copy: (id: string) => void
   warn: (message: string) => void
   newSection: () => void
@@ -31,7 +32,7 @@ type Props = HeldChat & {
 
 // A finger held on a chat: its latest message above everything it can do.
 export function HoldChat({
-  thread: opened, row, keys, state, roster, last, unread, working, copy, warn, newSection, hide, reveal, remove, refocus, close,
+  thread: opened, row, keys, state, roster, last, unread, working, makeMain, copy, warn, newSection, hide, reveal, remove, refocus, close,
 }: Props) {
   const thread = state.threads.find((t) => t.id === opened.id) ?? opened
   const [dialog, ask] = useState<'rename' | 'share'>()
@@ -63,6 +64,7 @@ export function HoldChat({
         label: pinned ? 'Unpin' : 'Pin',
         run: () => change(thread.id, pinned ? undefined : 'pinned'),
       },
+      makeMain && { id: 'main', icon: <Star />, label: 'Make main bot', run: makeMain },
       !hidden &&
         (sections.length
           ? {

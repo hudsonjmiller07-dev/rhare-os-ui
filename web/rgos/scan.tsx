@@ -96,7 +96,7 @@ async function fitPdf(pages: ScanPage[]) {
     for (const page of pages) smaller.push(await shrink(page, scale, quality))
     pdf = scanPdf(smaller)
   }
-  if (fileIssue([pdf])) throw Error('This PDF exceeds 25 MB. Try fewer pages.')
+  if (pdf.size > maxFileBytes || fileIssue([pdf])) throw Error('This PDF exceeds 25 MB. Try fewer pages.')
   return pdf
 }
 

@@ -189,11 +189,11 @@ try {
     await btn('Keep files').click()
     await expect(chips).toHaveCount(2)
     await remove()
-    const max = 25 * 1024 ** 2
+    const max = 4 * 1024 ** 3
     assert(await stage('drop', [names[0]], [max + 1]))
-    await expect(page.getByText('Choose files up to 25 MB each.')).toBeVisible()
-    assert(await stage('drop', names.slice(0, 11), [...Array(10).fill(max), 1]))
-    await expect(page.getByText('Choose files totaling up to 250 MB.')).toBeVisible()
+    await expect(page.getByText('Choose files up to 4 GB each.')).toBeVisible()
+    assert(await stage('drop', names.slice(0, 3), [max, max, 1]))
+    await expect(page.getByText('Choose files totaling up to 8 GB a message.')).toBeVisible()
     await expect(chips).toHaveCount(0)
     if (!mobile) {
       // Exercise large encrypted file parts in a real IndexedDB transaction.
@@ -246,14 +246,15 @@ try {
     fail = true
     await btn('Send').click()
     await expect(page.getByText(/Interrupted upload/)).toBeVisible()
+    // With nothing typed since, the whole batch is back in the composer.
     await expect(chips).toHaveText(expected)
     assert.deepEqual(sends, [])
     assert(requests.length < 20, 'worker pool must stop on failure')
     await expect.poll(() => inflight).toBe(0)
     assert.equal(peak, 3)
     assert.notEqual(finished[0], expected[0])
+    const acknowledged = [...finished]
     await btn('Send').click()
-    await expect(btn('Remove all')).toBeDisabled()
     await expect(page.locator('.shared-batch')).toBeVisible({ timeout: 15000 })
     assert.equal(peak, 3)
     assert.equal(
@@ -261,6 +262,8 @@ try {
       1,
       'acknowledged uploads should not be repeated',
     )
+    for (const name of acknowledged)
+      assert.equal(requests.filter((n) => n === name).length, 1, 'sent twice: ' + name)
     assert.equal(sends.length, 1)
     assert(!sends[0].vision)
     assert.equal(sends[0].attachmentIds.length, 100)

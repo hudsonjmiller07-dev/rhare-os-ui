@@ -1,0 +1,38 @@
+.agent-approval-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 400px;
+  max-width: 100%;
+  margin: 10px 0 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.agent-approval-card strong,
+.agent-approval-card p,
+.agent-approval-card footer,
+.agent-approval-card small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.agent-approval-card p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.agent-approval-card small {
+  color: var(--muted);
+}
+.agent-approval-card footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.agent-approval-card .pill {
+  min-height: 44px;
+}

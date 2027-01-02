@@ -1,0 +1,64 @@
+.own-computer {
+  display: grid;
+  gap: 8px;
+  width: min(360px, 100%);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.own-computer header,
+.own-computer footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.own-computer p,
+.own-computer-setup p,
+.own-computer-setup h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.own-computer .pill,
+.own-computer-setup .pill {
+  min-height: 44px;
+}
+.own-computer-setup {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.own-computer-setup h3 {
+  font-size: 17px;
+}
+.own-computer-code {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.08em;
+}
+.listening-now svg {
+  color: light-dark(#147646, #54d597);
+  animation: listening-pulse 1.2s ease-in-out infinite;
+}
+.listening-now span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@keyframes listening-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .listening-now svg {
+    animation: none;
+  }
+}

@@ -131,6 +131,14 @@ async function plant() {
   }
   for (let i = 1; i <= 7; i++) await ask(nova, 'Nova question ' + i + (i === 3 ? ' about the marmalade launch' : ''))
   for (let i = 1; i <= 7; i++) await ask(atlas, 'Atlas question ' + i)
+  // The baseline represents conversations the owner already read. A
+  // genuine unread divider has its own spacing and changes the row menu.
+  const { messages } = await app.runtime.snapshot()
+  for (const { threadId } of [nova, atlas]) {
+    const receipts = messages.filter(m => m.threadId === threadId && m.unreadReceipt).map(m => m.unreadReceipt)
+    assert.equal(receipts.length, 7)
+    await app.runtime.action({ type: 'readReplies', threadId, receipts })
+  }
   app.close()
   return { atlas, nova, juniper }
 }
@@ -230,7 +238,7 @@ function tools({ page, size, origin, app }) {
   const list = page.getByRole('navigation', exact('Chat list'))
   const aside = page.getByRole('complementary', exact('Conversations'))
   const main = page.getByRole('main')
-  const row = (title) => list.getByRole('button', exact(title))
+  const row = (title) => list.getByRole('button', exact(title)).or(list.getByRole('button', exact(title + ', main bot')))
   const dialog = (name) => page.getByRole('dialog', exact(name))
   const item = (name) => page.getByRole('menu').getByRole('menuitem', { name })
   const press = (target) => (phone ? target.tap() : target.click())
@@ -285,6 +293,14 @@ function tools({ page, size, origin, app }) {
     await cdp.detach()
   }
   const drawerShown = async () => phone && (await main.evaluate((el) => el.inert))
+  async function backToList(title, goBack = () => page.goBack()) {
+    const url = page.url()
+    await goBack()
+    await expect.poll(drawerShown, { message: 'Back should show the chat list' }).toBe(true)
+    await still()
+    await expect(row(title)).toHaveAttribute('aria-current', 'page')
+    await expect(page).toHaveURL(url)
+  }
   async function openList() {
     if (!phone || (await drawerShown())) return
     await button('Conversations', main).tap()
@@ -319,12 +335,17 @@ function tools({ page, size, origin, app }) {
     await button('Bot details', main).click({ button: 'right' })
     await inside(page.getByRole('menu', { name: 'Chat tools', exact: true }), 'Chat tools menu')
   }
-  // Choosing a model starts in the plus menu, and at its own button once one is chosen.
+  // Choosing a model starts at its own button, or in the plus menu when the whole group answers.
   async function models() {
-    if (await button('Model for this message').count()) return menu('Model for this message')
-    await menu('More actions')
-    await press(page.getByRole('menuitem', { name: /^Model · / }))
-    await expect(page.getByRole('menuitem', { name: 'Compare models' })).toBeVisible()
+    const chip = page.getByRole('button', { name: /^Model: / })
+    if (await chip.count()) await press(chip)
+    else {
+      await menu('More actions')
+      await press(page.getByRole('menuitem', { name: /^Model · / }))
+    }
+    const picker = page.locator('.mc-popup')
+    await expect(picker).toBeVisible()
+    await inside(picker, 'Model picker')
     await still()
   }
   async function rowMenu(title) {
@@ -389,7 +410,7 @@ function tools({ page, size, origin, app }) {
   }
   return {
     page, phone, origin, app, button, log, field, list, aside, main, row, dialog, item, press, box, still, steady, inside, swipe,
-    drawerShown, openList, closed, openChat, inChat, start, menu, tools, models, rowMenu, profile, settings, find, escape, atLatest, say, sendButton,
+    drawerShown, backToList, openList, closed, openChat, inChat, start, menu, tools, models, rowMenu, profile, settings, find, escape, atLatest, say, sendButton,
   }
 }
 
@@ -411,7 +432,7 @@ check('open the app and land in a chat', async (t) => {
   await t.atLatest()
   await t.openChat('Nova')
   await t.page.goto(t.origin)
-  await t.inChat(t.phone ? 'Nova' : 'Atlas')
+  await t.inChat('Nova')
   assert.equal(await t.drawerShown(), false)
   await t.atLatest()
   await t.page.reload()
@@ -445,16 +466,19 @@ check(
     await t.swipe([60, 640], [130, 640], { hold: 200, pace: 30 })
     await t.closed()
     // Moving up and down scrolls the chat and leaves the list alone.
-    const before = await t.log.evaluate((el) => el.getBoundingClientRect().top)
-    await t.swipe([200, 400], [215, 640], { steps: 12 })
-    await expect.poll(() => t.log.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(before + 50)
-    assert.equal(await t.drawerShown(), false)
+    for (const x of [6, 200]) {
+      const before = await t.log.evaluate((el) => el.getBoundingClientRect().top)
+      await t.swipe([x, 400], [x + 10, 640], { steps: 12 })
+      await expect.poll(() => t.log.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(before + 50)
+      assert.equal(await t.drawerShown(), false)
+      await t.still()
+    }
     // Escape, Back and the button inside the list.
     await t.openList()
     await t.page.keyboard.press('Escape')
     await t.closed()
-    await t.openList()
-    await t.page.goBack()
+    await t.backToList('Atlas')
+    await t.page.goForward()
     await t.closed()
     await t.inChat('Atlas')
     await t.openList()
@@ -498,7 +522,7 @@ check(
     await t.still()
     assert.equal(await width(), 88)
     const column = []
-    for (const name of ['Toggle compact sidebar', 'New bot', 'Search', 'Connect apps', 'You, profile menu'])
+    for (const name of ['Toggle compact sidebar', 'New bot', 'Search', 'You, profile menu', 'Connect apps'])
       column.push(await t.box(t.button(name, t.aside)))
     assert(column.every((place, i) => !i || place.y > column[i - 1].y), 'The bottom icons are out of order')
     assert(new Set(column.map((place) => Math.round(place.x + place.width / 2))).size === 1, 'The bottom icons are not in one column')
@@ -610,15 +634,19 @@ check(
   {
     prepare(directory) {
       const db = new DatabaseSync(join(directory, 'chat.sqlite'))
-      const all = db.prepare('SELECT id FROM messages WHERE threadId=? ORDER BY rowid').all(bots.nova.threadId)
+      const all = db.prepare('SELECT id,botId FROM messages WHERE threadId=? ORDER BY rowid').all(bots.nova.threadId)
       let time = new Date(2026, 0, 5, 9, 0).getTime()
-      all.forEach(({ id }, i) => {
+      all.forEach(({ id, botId }, i) => {
         time += (gaps[i] ?? 0.1) * 60_000
-        db.prepare('UPDATE messages SET createdAt=? WHERE id=?').run(time, id)
+        // A bot's placeholder is created before the answer. The chat orders
+        // finished answers by the time their worker attempt ended.
+        const start = botId ? time - 1000 : time
+        db.prepare('UPDATE messages SET createdAt=? WHERE id=?').run(start, id)
+        if (botId) db.prepare('UPDATE task_attempts SET started=?, ended=? WHERE messageId=?').run(start, time, id)
       })
       db.prepare(
-        "INSERT INTO messages SELECT 'second-words',threadId,runId,botId,'And the whole answer.',provider,status,createdAt+300000 FROM messages WHERE id=?",
-      ).run(all.at(-1).id)
+        "INSERT INTO messages SELECT 'second-words',threadId,runId,botId,'And the whole answer.',provider,status,? FROM messages WHERE id=?",
+      ).run(time + 300000, all.at(-1).id)
       db.close()
     },
   },
@@ -735,15 +763,18 @@ check('plus menu', async (t) => {
 check('model picker', async (t) => {
   await t.start('/n/' + bots.atlas.threadId)
   await t.models()
-  for (const name of ['ChatGPT', 'Claude', 'Gemini', 'Grok', 'Compare models']) await expect(t.item(name).first()).toBeVisible()
-  await t.press(t.item('Claude'))
-  await expect(t.page.getByRole('menu')).toHaveCount(0)
-  if (!t.phone) await expect(t.button('Model for this message')).toHaveText('Claude')
+  const picker = t.page.locator('.mc-popup')
+  await expect(picker.locator('.mc-tabs button')).toHaveCount(2)
+  for (const name of ['Claude', 'ChatGPT']) await expect(t.button(name, picker.locator('.mc-tabs'))).toBeVisible()
+  await t.press(t.button('Claude', picker.locator('.mc-tabs')))
+  await t.press(t.button('Claude default', picker.locator('.mc-list')))
+  await expect(picker).toHaveCount(0)
+  await expect(t.button('Model: Claude')).toBeVisible()
   await t.say('Answer with the picked model')
   await expect(t.log.getByText('Fresh answer 1.', { exact: true })).toBeVisible()
   assert.deepEqual(t.app.used, ['claude'])
   await t.models()
-  await t.press(t.item('Compare models'))
+  await t.press(t.button('Compare models', picker))
   await expect(t.dialog('Compare models')).toBeVisible()
   await t.steady('Compare models')
   await t.escape(t.dialog('Compare models'))
@@ -1325,12 +1356,12 @@ check('pin, hide and restore a chat', async (t) => {
   const pins = t.list.getByRole('group', exact('Pinned chats'))
   await t.rowMenu('Juniper')
   await t.press(t.item(/^Pin/))
-  await expect(pins.getByRole('button', exact('Juniper'))).toBeVisible()
+  await expect(pins.getByRole('button', exact('Juniper, main bot'))).toBeVisible()
   await expect(t.page.getByRole('menu')).toHaveCount(0)
   await t.steady('a pinned chat')
   await t.page.reload()
   await t.openList()
-  await expect(pins.getByRole('button', exact('Juniper'))).toBeVisible()
+  await expect(pins.getByRole('button', exact('Juniper, main bot'))).toBeVisible()
   await t.rowMenu('Juniper')
   await t.press(t.item(/^Unpin/))
   await expect(pins).toHaveCount(0)
@@ -1500,6 +1531,8 @@ check('find a setting and move between Settings pages', async (t) => {
   if (t.phone) {
     // The list is short enough to have no search button. The keys still open it.
     await expect(settings.getByRole('button', exact('Find settings'))).toHaveCount(0)
+    // Wait until the sheet has received focus before sending its shortcut.
+    await expect.poll(() => settings.evaluate(el => el.contains(document.activeElement))).toBe(true)
     await t.page.keyboard.press(mod + 'f')
   } else await t.press(settings.getByRole('button', exact('Find settings')).first())
   const find = settings.getByRole('searchbox').or(settings.getByRole('textbox')).or(settings.getByRole('combobox')).first()
@@ -1602,7 +1635,7 @@ check('chat menu and sections', async (t) => {
   const menu = t.page.getByRole('menu')
   await t.rowMenu('Nova')
   if (!t.phone)
-    assert.deepEqual(await names(menu), ['Pin', 'Move to new section', 'Mark as unread', 'New window', 'Copy conversation ID', 'Hide from sidebar', 'Delete'])
+    assert.deepEqual(await names(menu), ['Pin', 'Make main bot', 'Move to new section', 'Mark as unread', 'New window', 'Copy conversation ID', 'Hide from sidebar', 'Delete'])
   // The phone's held chat says the same in fewer words.
   await t.press(t.item(/^Mark (as )?unread$/))
   await expect(t.row('Nova')).toHaveAccessibleDescription(/Unread/)
@@ -1711,6 +1744,14 @@ check(
       },
       'Back / forward': async () => {
         await t.openChat('Juniper')
+        if (t.phone) {
+          // On a phone the only step behind the current chat is the list.
+          await t.backToList('Juniper', () => press(mod + '['))
+          await press(mod + ']')
+          await t.closed()
+          await t.inChat('Juniper')
+          return t.openChat('Atlas')
+        }
         await press(mod + '[')
         await t.inChat('Atlas')
         await press(mod + ']')
@@ -1839,18 +1880,18 @@ check(
 
 check('Escape closes one layer at a time', async (t) => {
   await t.start('/n/' + bots.atlas.threadId)
-  // The model menu opens from the plus button, and leads back to it.
+  // Each menu leads back to its own button.
   for (const [open, back] of [
     [() => t.menu('More actions'), 'More actions'],
-    [t.models, 'More actions'],
+    [t.models, 'Model: Auto'],
     ...(t.phone ? [[t.tools, 'Chat tools']] : []),
   ]) {
     await open()
-    await t.escape(t.page.getByRole('menu'))
+    await t.escape(open === t.models ? t.page.locator('.mc-popup') : t.page.getByRole('menu'))
     await expect(t.button(back)).toBeFocused()
   }
   await t.models()
-  await t.press(t.item('Default and fallback order'))
+  await t.press(t.button('Default and fallback order', t.page.locator('.mc-popup')))
   const form = t.dialog(t.phone ? 'Edit Bot' : 'Bot settings')
   await expect(form).toBeVisible()
   if (!(await form.getByRole('button', exact('Choose a role')).isVisible()))
@@ -1872,16 +1913,19 @@ check('the browser back button', async (t) => {
   await t.start('/n/' + bots.atlas.threadId)
   await t.openChat('Nova')
   await t.openChat('Juniper')
-  await t.page.goBack()
-  await t.inChat('Nova')
-  await t.atLatest()
-  await t.page.goBack()
-  await t.inChat('Atlas')
-  await t.atLatest()
+  if (t.phone) await t.backToList('Juniper')
+  else {
+    await t.page.goBack()
+    await t.inChat('Nova')
+    await t.atLatest()
+    await t.page.goBack()
+    await t.inChat('Atlas')
+    await t.atLatest()
+    await t.page.goForward()
+    await t.inChat('Nova')
+  }
   await t.page.goForward()
-  await t.inChat('Nova')
-  if (t.phone) assert.equal(await t.drawerShown(), false)
-  await t.page.goForward()
+  if (t.phone) await t.closed()
   await t.inChat('Juniper')
   // Back never leaves a dialog floating over the wrong chat.
   await t.settings()
@@ -1924,7 +1968,7 @@ check('Back closes only the top layer', async (t) => {
   await kept()
   // Nested layers close one at a time.
   await t.models()
-  await t.press(t.item('Default and fallback order'))
+  await t.press(t.button('Default and fallback order', t.page.locator('.mc-popup')))
   const form = t.dialog(t.phone ? 'Edit Bot' : 'Bot settings')
   await expect(form).toBeVisible()
   if (!(await form.getByRole('button', exact('Choose a role')).isVisible()))
@@ -1936,11 +1980,15 @@ check('Back closes only the top layer', async (t) => {
   await expect(form).toBeVisible()
   await page.goBack()
   await kept()
-  // The next Back moves between chats again, and Forward brings nothing back.
-  await page.goBack()
-  await t.inChat('Nova')
+  // Back reaches the list on the phone and the previous chat on the Mac.
+  if (t.phone) await t.backToList('Atlas')
+  else {
+    await page.goBack()
+    await t.inChat('Nova')
+  }
   await expect(layers).toHaveCount(0)
   await page.goForward()
+  if (t.phone) await t.closed()
   await t.inChat('Atlas')
   await page.waitForTimeout(300)
   await expect(layers).toHaveCount(0)
@@ -1949,6 +1997,11 @@ check('Back closes only the top layer', async (t) => {
 
 check('closing a layer yourself leaves no extra Back step', async (t) => {
   const { page } = t
+  const leaveAtlas = async () => {
+    if (t.phone) return t.backToList('Atlas')
+    await page.goBack()
+    await t.inChat('Nova')
+  }
   const none = () => expect(page.locator(openLayers)).toHaveCount(0)
   const search = async () => {
     await page.keyboard.press('ControlOrMeta+k')
@@ -1966,13 +2019,12 @@ check('closing a layer yourself leaves no extra Back step', async (t) => {
     await search()
     await close()
     await none()
-    await page.goBack()
-    await t.inChat('Nova')
+    await leaveAtlas()
   }
   // Two nested layers, both closed by hand.
   await t.openChat('Atlas')
   await t.models()
-  await t.press(t.item('Default and fallback order'))
+  await t.press(t.button('Default and fallback order', t.page.locator('.mc-popup')))
   const form = t.dialog(t.phone ? 'Edit Bot' : 'Bot settings')
   await expect(form).toBeVisible()
   if (!(await form.getByRole('button', exact('Choose a role')).isVisible()))
@@ -1982,21 +2034,24 @@ check('closing a layer yourself leaves no extra Back step', async (t) => {
   await page.keyboard.press('Escape')
   await expect(t.dialog('Role presets')).toHaveCount(0)
   await t.escape(form)
-  await page.goBack()
-  await t.inChat('Nova')
+  await leaveAtlas()
   // A chat chosen in Search takes the place of Search's own step.
   await t.openChat('Atlas')
   await search()
   await t.dialog('Search').getByRole('combobox').fill('Juniper')
   await page.keyboard.press('Enter')
   await t.inChat('Juniper')
-  await page.goBack()
-  await t.inChat('Atlas')
-  await page.goBack()
-  await t.inChat('Nova')
+  if (t.phone) await t.backToList('Juniper')
+  else {
+    await page.goBack()
+    await t.inChat('Atlas')
+    await page.goBack()
+    await t.inChat('Nova')
+    await page.goForward()
+    await t.inChat('Atlas')
+  }
   await page.goForward()
-  await t.inChat('Atlas')
-  await page.goForward()
+  if (t.phone) await t.closed()
   await t.inChat('Juniper')
   await none()
 })
@@ -2020,9 +2075,9 @@ check('Back steps out of Settings and the bot page', async (t) => {
   await page.goBack()
   await expect(settings).toHaveCount(0)
   if (t.phone) {
-    // It was opened from the chat list, which stays until its own turn.
+    // Settings opened from the list. The current chat is still behind it.
     assert.equal(await t.drawerShown(), true)
-    await page.goBack()
+    await t.press(t.row('Atlas'))
     await t.closed()
   }
   await t.inChat('Atlas')
@@ -2050,8 +2105,11 @@ check('Back steps out of Settings and the bot page', async (t) => {
     await expect(panel).toHaveCount(0)
     await t.inChat('Atlas')
   }
-  await page.goBack()
-  await t.inChat('Nova')
+  if (t.phone) await t.backToList('Atlas')
+  else {
+    await page.goBack()
+    await t.inChat('Nova')
+  }
 })
 
 check(
@@ -2176,7 +2234,10 @@ async function hosted(t, login) {
     if (pathname === '/api/events') return route.continue()
     if (pathname === '/api/draft-recovery' && login.owner && req.method() === 'POST') {
       const response = await route.fetch({ headers: { ...req.headers(), 'x-csrf-token': real } })
-      return route.fulfill({ response, json: { ...(await response.json()), owner: login.owner } })
+      // Hosted draft storage is scoped to the owner. The test server has
+      // just one local scope, so give each simulated owner a distinct one.
+      const value = await response.json()
+      return route.fulfill({ response, json: { ...value, ...(value.scope && { scope: login.owner }), owner: login.owner } })
     }
     const headers = { ...req.headers(), ...(req.headers()['x-csrf-token'] && { 'x-csrf-token': real }) }
     const response = await route.fetch({ headers })
@@ -2427,17 +2488,21 @@ check('Manage on a connect card opens that app', async (t) => {
     return route.fulfill({ response, json })
   }
   await t.page.route('**/api/state*', (route) => asked(route).catch(() => {}))
-  // This workspace has no Composio key. The card looks again once the page is closed.
-  await t.page.route('**/api/integrations', (route) =>
-    route.request().postData()?.includes('"status"')
-      ? route.fulfill({ json: { slug: 'gmail', name: 'Gmail', description: '', status: 'connected' } })
-      : route.continue(),
-  )
+  // Simulate an enabled project and a fresh confirmation of this card’s account.
+  await t.page.route('**/api/integrations', (route) => {
+    const gmail = { slug: 'gmail', name: 'Gmail', description: '', status: 'connected', account: 'verified' }
+    if (route.request().method() === 'GET') return route.fulfill({ json: { configured: true } })
+    const { action } = route.request().postDataJSON()
+    if (action === 'status') return route.fulfill({ json: gmail })
+    if (action === 'list') return route.fulfill({ json: { items: [gmail], nextCursor: null } })
+    return route.continue()
+  })
   await t.start('/n/' + bots.nova.threadId)
   await t.press(t.button('Manage Gmail', t.log))
   const apps = t.dialog('Connect apps')
   await expect(apps.getByRole('heading', exact('Gmail'))).toBeVisible()
-  await expect(apps.getByText('Signed in', { exact: true })).toBeVisible()
+  await expect(apps.getByText('Connected', { exact: true })).toBeVisible()
+  await expect(apps.getByRole('button', exact('Test'))).toBeVisible()
   // Back leads to all apps, not to a search.
   await t.press(apps.getByRole('button', exact('Connect apps')))
   await expect(apps.getByRole('heading', exact('Gmail'))).toHaveCount(0)

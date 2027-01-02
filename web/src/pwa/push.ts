@@ -58,7 +58,7 @@ export async function currentPushState(): Promise<PushState> {
   return pushStateFrom(s, Notification.permission, !!sub);
 }
 
-function urlBase64ToUint8Array(b64: string): Uint8Array<ArrayBuffer> {
+export function urlBase64ToUint8Array(b64: string): Uint8Array<ArrayBuffer> {
   const pad = '='.repeat((4 - (b64.length % 4)) % 4);
   const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
   const out = new Uint8Array(new ArrayBuffer(raw.length));
@@ -66,7 +66,7 @@ function urlBase64ToUint8Array(b64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-function b64url(buf: ArrayBuffer | null): string {
+export function b64url(buf: ArrayBuffer | null): string {
   if (!buf) return '';
   const bytes = new Uint8Array(buf);
   let s = '';

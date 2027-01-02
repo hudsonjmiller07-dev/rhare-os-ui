@@ -21,7 +21,7 @@ function viewer(request = assert.fail) {
   const exports = {}
   runInNewContext(outputText, {
     exports, AbortController,
-    require: id => id === './client' ? { request } : id === './panels' || id === './private-pages.css' ? {} : require(id),
+    require: id => id === './client' ? { request } : id === './answer' || id === './page-model' || id === './panels' || id === './private-pages.css' ? {} : require(id),
     setTimeout(fn, delay) {
       assert.equal(delay, 15000)
       timers.add(fn)

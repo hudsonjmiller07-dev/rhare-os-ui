@@ -775,3 +775,57 @@
 :root[data-theme='light'] .rp-popup .fa-filters.fa-filters button:active {
   filter: brightness(0.9);
 }
+
+:root .cg-setup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-block: 8px 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+:root .cg-setup p {
+  flex: 1 1 360px;
+}
+:root .cg-setup button {
+  background-color: var(--text);
+  color: var(--panel);
+}
+:root .cg-setup button:hover {
+  background-color: var(--text);
+  opacity: .88;
+}
+:root .connect .ca-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:root .connect .ca-ready svg {
+  color: #36b77b;
+}
+:root .connect .ca-test {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+:root .connect .ca-test select {
+  max-width: 100%;
+}
+:root .connect .ca-test > button {
+  justify-self: start;
+}
+@media (max-width: 699px) {
+  :root .cg-setup {
+    font-size: 15px;
+    margin-top: 10px;
+  }
+  :root .connect .ca-box .pill {
+    min-height: 44px;
+  }
+}

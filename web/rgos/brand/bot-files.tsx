@@ -3,7 +3,7 @@
 import { Suspense, useMemo, useRef, useState } from 'react'
 import { Download, LoaderCircle, Share } from 'lucide-react'
 import type { Attachment } from '../client'
-import { fileSize, SharedFiles } from '../media'
+import { DeleteFile, fileSize, notBackedUp, SharedFiles, useDeleted } from '../media'
 import { lazyPanel } from '../panels'
 import { original, supportsShare } from '../share-file'
 import './bot-files.css'
@@ -105,10 +105,18 @@ function Picture({ file, open }: { file: Attachment; open?: (id: string) => void
   )
 }
 
-function Document({ file }: { file: Attachment }) {
+function Document({ file, csrf }: { file: Attachment; csrf?: string }) {
+  const gone = useDeleted(file)
   const [label, kind] = kindOf(file)
   const mark = { PowerPoint: 'PPT', Word: 'W', Excel: 'X' }[label] ?? label.slice(0, 4)
-  return (
+  if (gone)
+    return (
+      <div className="file-gone">
+        <b dir="auto">{file.name}</b>
+        <small>Deleted</small>
+      </div>
+    )
+  const card = (
     <div className="bf-card" data-kind={kind}>
       <a className="bf-open" download={file.name} href={url(file) + '?download=1'} aria-label={'Download ' + file.name}>
         <span className="bf-sheet" aria-hidden="true">
@@ -124,13 +132,24 @@ function Document({ file }: { file: Attachment }) {
       <FileActions file={file} />
     </div>
   )
+  if (!notBackedUp(file)) return card
+  return (
+    <div className="bf-big">
+      {card}
+      <small>Not in backups</small>
+      {csrf && <DeleteFile file={file} csrf={csrf} />}
+    </div>
+  )
 }
 
-export function BotFiles({ items, open }: { items: Attachment[]; open?: (id: string) => void }) {
+type Props = { items: Attachment[]; open?: (id: string) => void; csrf?: string }
+export function BotFiles({ items, open, csrf }: Props) {
   // A big batch keeps its pages, and sound and film keep their players.
   if (items.length > 8) return <SharedFiles items={items} preview={open} />
-  const pictures = items.filter(picture)
-  const media = items.filter((file) => /^(image|audio|video)\//.test(file.type) && !picture(file))
+  const pictures = items.filter((file) => picture(file) && !(file as { deleted?: boolean }).deleted)
+  const media = items.filter(
+    (file) => /^(image|audio|video)\//.test(file.type) && !pictures.includes(file),
+  )
   const documents = items.filter((file) => !/^(image|audio|video)\//.test(file.type))
   return (
     <div className="bot-files">
@@ -143,7 +162,7 @@ export function BotFiles({ items, open }: { items: Attachment[]; open?: (id: str
       )}
       {!!media.length && <SharedFiles items={media} preview={open} />}
       {documents.map((file) => (
-        <Document key={file.id} file={file} />
+        <Document key={file.id} file={file} csrf={csrf} />
       ))}
     </div>
   )

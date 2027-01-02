@@ -549,6 +549,12 @@ try {
     await visit(bea)
     await expect(line.last()).toHaveText('MessagedQA Checker')
     await expect(line.nth((await line.count()) - 2)).toHaveText('Message fromCTO 1')
+    await expect(page.locator('.stream')).not.toContainText('Every link works.')
+    await open('QA Checker').last().click()
+    await expect(view).toHaveAccessibleName('Exchange between Editor 1 and QA Checker')
+    await expect(view).toContainText('Every link works.')
+    await expect(view).not.toContainText('Review the page.')
+    await shut.click()
     await visit(cal)
     await expect(line.last()).toHaveText('Message fromEditor 1')
   })
@@ -631,7 +637,7 @@ try {
     await expect(line).toHaveText('CTO 1 messagedQA Checker')
     // The member of the group works. Nobody else appears.
     await expect(dots).toHaveCount(1)
-    await expect(dots).toContainText('Waiting for QA Checker')
+    await expect(dots).toContainText('Checking the handoff')
     await expect(dots.getByRole('button', { name: 'View task activity' })).toHaveAttribute('aria-description', /^CTO 1/)
     await expect(page.locator('.stream .turn-name', { hasText: 'QA Checker' })).toHaveCount(0)
     await shot('group-working')
@@ -897,24 +903,26 @@ try {
     assert(times[6] < 16, 'Opening took ' + times[6] + ' ms.')
   })
 
-  await step('more bots than one request may ask: nine, then the rest on "continue"', async () => {
+  await step('more bots than one request may ask: 24, then the rest on "continue"', async () => {
     const lead = await bot('Team lead')
     const team = []
-    for (let i = 1; i <= 12; i++) team.push(await bot('Member ' + i))
+    for (let i = 1; i <= 27; i++) team.push(await bot('Member ' + i))
     for (const to of team) script.set('No calls before ten, ' + to.name + '.', 'Understood.')
     const tell = (all) => all.map((to) => [to, 'No calls before ten, ' + to.name + '.'])
-    script.set('Tell every bot: no calls before ten', [ask('Telling everyone.', ...tell(team)), 'Nine have it.'])
-    script.set('continue', [ask('Telling the rest.', ...tell(team.slice(9))), 'All twelve have it.'])
-    const left = 'Not asked yet: Member 10, Member 11, Member 12. One request reaches 9 bots. Say “continue” and I’ll ask the rest.'
+    script.set('Tell every bot: no calls before ten', [ask('Telling everyone.', ...tell(team)), '24 have it.'])
+    // Even if the lead repeats the whole roster, only the remaining three may be asked.
+    const repeat = ask('Telling the rest.', ...tell(team))
+    script.set('continue', [repeat, 'All 27 have it.', repeat])
+    const left = 'Not asked yet: Member 25, Member 26, Member 27. One request reaches 24 bots. Say “continue” and I’ll ask the rest.'
     const small = await screen({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true })
     for (const from of [page, small]) await visit(lead, undefined, from)
     await field.fill('Tell every bot: no calls before ten')
     await field.press('Enter')
     for (const from of [page, small]) {
       const last = from.locator('.stream article').last()
-      await expect(last).toContainText('Nine have it.')
+      await expect(last).toContainText('24 have it.')
       await expect(last).toContainText(left)
-      await expect(lineIn(from)).toHaveText('Messaged9 Bots')
+      await expect(lineIn(from)).toHaveText('Messaged24 Bots')
       assert.equal(await from.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
     }
     await shot('mac-not-asked-yet')
@@ -923,9 +931,15 @@ try {
     await field.press('Enter')
     for (const from of [page, small]) {
       const last = from.locator('.stream article').last()
-      await expect(last).toContainText('All twelve have it.')
+      await expect(last).toContainText('All 27 have it.')
       await expect(last).not.toContainText('Not asked yet')
       await expect(lineIn(from).last()).toHaveText('Messaged3 Bots')
+    }
+    await field.fill('continue')
+    await field.press('Enter')
+    for (const from of [page, small]) {
+      await expect(from.locator('.stream article').last()).toContainText('No bots were asked.')
+      await expect(lineIn(from)).toHaveCount(2)
     }
     const { messages: all } = await runtime.snapshot()
     const asked = all.filter((m) => m.botId === lead.botId && m.handoffTo).map((m) => m.handoffTo)

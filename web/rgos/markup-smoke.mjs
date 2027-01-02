@@ -198,7 +198,7 @@ try {
   await button('Remove Vertical-marked.png').tap()
   await expect(field).toHaveValue(draft)
   await page.getByLabel('Choose attachments').setInputFiles(file)
-  await expect(page.locator('.file-queue')).toContainText('Standard Send keeps files in chat.')
+  await expect(page.locator('.file-queue')).toContainText('Standard Send keeps files in chat. Bots may open them.')
   await button('Edit Board.png').tap()
   await expect(canvas).toHaveAttribute('width', '800')
   await draw('Pen', 0.2, 0.5, 0.8, 0.5)

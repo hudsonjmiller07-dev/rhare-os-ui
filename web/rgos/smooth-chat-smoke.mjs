@@ -45,6 +45,7 @@ const card = {
 messages.at(-11).attachments = [file]
 messages.at(-9).connectRequest = 'gmail'
 messages.at(-7).between = [botId, peer.botId]
+messages.at(-7).text = '@Kai ' + messages.at(-7).text // as the server writes every request
 messages.at(-5).steps = [{ tool: 'read_page', outcome: 'done', url: 'https://example.org/schedule' }]
 const watches = Array.from({ length: 12 }, (_, i) => ({
   id: randomUUID(), title: 'Schedule ' + i + ' ' + 'updates'.repeat(16), threadId, botId, minutes: 15,
@@ -241,6 +242,7 @@ async function visit(phone, large) {
     live = true
     changed()
     await page.locator('.live-task').first().waitFor({ state: 'attached' })
+    await expect(page.locator('.live-task').first()).toContainText('Following the plan')
     await checkPosition('progress')
     asked = true
     changed()
@@ -268,7 +270,8 @@ async function visit(phone, large) {
       if (n % 4 === 0) { ticks++; changed() }
     }, 65)
     try {
-      await expect(page.locator('.live-task').first()).toContainText(/Checking group [1-9]/)
+      await expect.poll(() => ticks).toBeGreaterThan(0)
+      await expect(page.locator('.live-task').first()).toContainText('Putting it together')
       assert.ok(writers.size)
       await checkPosition('writing')
       shifts.peak = await page.evaluate(() => window.stopMeasuring())

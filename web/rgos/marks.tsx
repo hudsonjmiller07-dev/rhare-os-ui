@@ -252,7 +252,10 @@ export function Avatar({
   state?: CharacterState
 }) {
   const { shape, photo, icon, letters } = appearance ?? getAvatar(bot.id, bot.appearance)
-  const round = !appearance && size <= 38
+  // Initials from older profiles were saved as rounded squares. Keep their
+  // chat, pinned tile and header portraits consistent at every size. Explicit
+  // previews still show the exact shape the owner is editing.
+  const round = !appearance && (size <= 38 || (__BRANDED__ && !!letters && shape === 'Rounded'))
   const chars = letters || initials(bot.name)
   if (__BRANDED__ && !photo && (isGlyph(icon) || (!icon && !letters && shape === 'Circle')))
     return (
@@ -290,6 +293,7 @@ export function Avatar({
   return (
     <span
       className="avatar"
+      data-state={(__BRANDED__ && state) || undefined}
       aria-hidden="true"
       style={{
         width: size,
@@ -317,15 +321,25 @@ export function Portrait({
   bots,
   size = 36,
   owner,
+  moods = {},
 }: {
   thread: Thread
   bots: Bot[]
   size?: number
+  // What a bot is doing right now, by its id. Only its own face shows it.
+  moods?: Record<string, CharacterState>
   // On a Mac the owner is one of the faces in a group.
   owner?: { name: string; photo?: string }
 }) {
   const members = thread.botIds.map((id) => bots.find((b) => b.id === id)!).filter(Boolean)
-  if (!thread.group && members[0]) return <Avatar bot={members[0]} size={size} />
+  if (!thread.group && members[0]) return <Avatar bot={members[0]} size={size} state={moods[members[0].id]} />
+  // A large group shows a few faces. One that is at work is always among them.
+  const faces = (count: number) => {
+    const shown = members.slice(0, count)
+    const busy = members.slice(count).filter((m) => moods[m.id] === 'working')
+    for (let i = count - 1; i >= 0 && busy.length; i--) if (!moods[shown[i].id]) shown[i] = busy.shift()!
+    return shown
+  }
   if (thread.group && thread.groupAvatar)
     return (
       <Avatar
@@ -338,6 +352,7 @@ export function Portrait({
             : thread.groupAvatar
         }
         size={size}
+        state={Object.values(moods)[0]}
       />
     )
   if (__BRANDED__ && owner) {
@@ -345,9 +360,9 @@ export function Portrait({
     const face = size * (count === 2 ? 0.52 : count === 3 ? 0.55 : 0.48)
     return (
       <span className={'mosaic count-' + count} aria-hidden="true" style={{ width: size, height: size }}>
-        <OwnerFace owner={owner} size={face} />
-        {members.slice(0, 3).map((m) => (
-          <Avatar key={m.id} size={face} bot={m} />
+        <OwnerFace owner={owner} size={face} updates={false} />
+        {faces(3).map((m) => (
+          <Avatar key={m.id} size={face} bot={m} state={moods[m.id]} />
         ))}
       </span>
     )
@@ -362,8 +377,8 @@ export function Portrait({
       aria-hidden="true"
       style={{ width: size, height: size }}
     >
-      {members.slice(0, more ? 3 : 4).map((m) => (
-        <Avatar key={m.id} size={size * scale} bot={m} />
+      {faces(more ? 3 : 4).map((m) => (
+        <Avatar key={m.id} size={size * scale} bot={m} state={moods[m.id]} />
       ))}
       {more > 0 && <b style={{ fontSize: size * (more > 9 ? 0.32 : 0.41) }}>+{more}</b>}
     </span>
@@ -371,6 +386,7 @@ export function Portrait({
 }
 export function Popup({
   label,
+  description,
   button,
   className = '',
   side = 'top',
@@ -380,6 +396,7 @@ export function Popup({
   from,
 }: {
   label: string
+  description?: string
   button: ReactNode
   className?: string
   // Another menu opens this one, so its own button stays out of the way.
@@ -393,8 +410,9 @@ export function Popup({
     <Menu.Root modal={false}>
       <Menu.Trigger
         type="button"
-        title={label}
+        title={description ? label + ' · ' + description : label}
         aria-label={label}
+        aria-description={description}
         className={className}
         tabIndex={from ? -1 : undefined}
         aria-hidden={from ? true : undefined}

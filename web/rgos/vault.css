@@ -461,3 +461,14 @@
 .vault-receipt button {
   margin-left: auto;
 }
+.vt-private {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--vt-line);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.vt-private summary { cursor: pointer; font-weight: 600; }
+.vt-private bdi { overflow-wrap: anywhere; }
+.vt-private small { color: var(--vt-muted); }
+.vt-private input { flex: none; }

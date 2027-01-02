@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { type Snapshot, type Run } from './client'
+import { isBackgroundRun, visibleChatState } from './background'
 import './usage.css'
 
 type Status = Run['status']
@@ -30,7 +31,17 @@ export function TaskUsage({
   const [limit, show] = useState(5)
   const today = new Date()
   const week = Array.from({ length: 7 }, (_, i) => days(today, i - 6).getTime())
-  const requests = new Map(state.messages.filter((m) => !m.botId && m.text).map((m) => [m.runId, m]))
+  // Count the original jobs, including those that have no row in chat. Never
+  // render a background instruction or use its hidden message as a jump target.
+  const requests = new Set(state.messages.filter((m) => !m.botId && !m.steer && m.text).map((m) => m.runId))
+  const visible = visibleChatState(state).messages
+  const prompts = new Map(visible.filter((m) => !m.botId && !m.steer && m.text).map((m) => [m.runId, m]))
+  const results = new Map(
+    visible.filter((m) => m.botId && m.status === 'done' && !m.handoffTo && !m.handoffFrom &&
+      (!m.between || (m.botId === m.between[0] && !m.text.startsWith('@'))) &&
+      (m.text.trim() || m.attachments?.length)).map((m) => [m.runId, m]),
+  )
+  const routines = new Map(state.routines?.map((r) => [r.id, r.title]))
   const threads = new Map(state.threads.map((t) => [t.id, t.title]))
   const counts = new Map<number, number>()
   const tasks = state.runs.filter((run) => !run.importedNote && requests.has(run.id))
@@ -116,7 +127,12 @@ export function TaskUsage({
         {matches.length ? (
           <div className="rp-card">
             {matches.slice(0, limit).map((r) => {
-              const source = requests.get(r.id)!
+              const source = isBackgroundRun(r) ? results.get(r.id) : prompts.get(r.id)
+              const target = source?.threadId === r.threadId ? source.id : undefined
+              const label = r.routineId ? (routines.get(r.routineId) ?? 'Former routine')
+                : r.approvalMessageId ? 'Approved action'
+                : r.boardTask ? 'Board task'
+                : source?.text ?? 'Task'
               const time = new Date(r.createdAt).toLocaleTimeString(undefined, {
                 hour: 'numeric',
                 minute: '2-digit',
@@ -125,11 +141,12 @@ export function TaskUsage({
                 <button
                   key={r.id}
                   className="rp-row"
-                  onClick={() => select(r.threadId, { id: source.id, fromPanel: true })}
+                  disabled={!target}
+                  onClick={() => target && select(r.threadId, { id: target, fromPanel: true })}
                 >
                   <i data-kind={r.status} />
                   <span className="rp-grow">
-                    <span className="usage-task">{source.text.slice(0, 220)}</span>
+                    <span className="usage-task">{label.slice(0, 220)}</span>
                     <span className="rp-detail usage-source">{threads.get(r.threadId)}</span>
                     <span className="rp-detail usage-stamp">
                       {labels[r.status]} ·{' '}
@@ -138,7 +155,7 @@ export function TaskUsage({
                       </time>
                     </span>
                   </span>
-                  <ArrowUpRight size={16} />
+                  {target && <ArrowUpRight size={16} />}
                 </button>
               )
             })}

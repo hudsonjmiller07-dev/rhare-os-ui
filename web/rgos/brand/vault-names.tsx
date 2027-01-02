@@ -4,7 +4,7 @@
 // A name counts only when this owner's own Vault has it right now. Nothing a
 // bot writes can make one. Only names and IDs are kept here.
 import { createContext, useContext, useEffect, useEffectEvent, useMemo, useSyncExternalStore, type ReactNode } from 'react'
-import { Lock } from 'lucide-react'
+import { Key } from 'lucide-react'
 import { request, type Message } from '../client'
 import { unbroken } from './links'
 
@@ -114,7 +114,7 @@ function Name({ name, id, open }: { name: string; id: string; open: Known['open'
       aria-label={'Open ' + name + ' in your Vault'}
       onClick={() => open(id)}
     >
-      <Lock aria-hidden="true" strokeWidth={2} />
+      <Key aria-hidden="true" strokeWidth={2} />
       <bdi>{name}</bdi>
     </button>
   )

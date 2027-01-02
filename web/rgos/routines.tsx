@@ -13,6 +13,7 @@ import { type Action, type Bot, type Routine, type Snapshot, type Thread, names,
 import { Panel, Switch } from './panels'
 import { usePreferences } from './preferences'
 import './routines.css'
+import './team-routines.css'
 import { localDate, type Suggestion } from './schedule'
 import { WebhookRoutine } from './webhook'
 
@@ -31,13 +32,99 @@ const labels: Record<Routine['history'][number]['status'], string> = {
   duplicate: 'Skipped · Same message already scheduled',
   busy: 'Skipped · Previous task still open',
 }
-type Schedule = Pick<Routine, 'frequency' | 'time' | 'weekday' | 'weekdays' | 'timezone' | 'date' | 'webhook' | 'intervalHours' | 'monthDay'>
-function describe(schedule: Schedule) {
+type Schedule = Pick<
+  Routine,
+  'frequency' | 'time' | 'weekday' | 'weekdays' | 'timezone' | 'date' | 'webhook' | 'cron' | 'everyMinutes' | 'intervalHours' | 'monthDay'
+>
+// Cron and interval schedules are set by the bot. The form cannot edit them.
+const botSet = (frequency: Routine['frequency']) => frequency === 'cron' || frequency === 'interval'
+const clock = (hour: number, minute: number, short = false) =>
+  (hour % 12 || 12) +
+  (short && !minute ? '' : ':' + String(minute).padStart(2, '0')) +
+  (hour < 12 ? ' AM' : ' PM')
+const joined = (values: string[]) =>
+  values.length < 2 ? values.join('') : values.slice(0, -1).join(', ') + ' and ' + values.at(-1)
+
+function interval(total: number) {
+  const hours = Math.floor(total / 60)
+  const minutes = total % 60
+  if (total === 60) return 'Every hour'
+  const parts = []
+  if (hours) parts.push(hours + (hours === 1 ? ' hour' : ' hours'))
+  if (minutes) parts.push(minutes + ' minutes')
+  return 'Every ' + parts.join(' ')
+}
+
+// Only the common shapes get words. Anything less certain shows the expression.
+function cronWords(expression: string) {
+  const fields = expression.trim().split(/\s+/)
+  if (fields.length !== 5) return
+  const [minute, hour, date, month, day] = fields
+  if (month !== '*') return
+  const every = /^\*\/(\d+)$/.exec(minute)
+  if (every) {
+    const n = Number(every[1])
+    // A step that does not divide the hour is not an even interval.
+    const even = n > 0 && n < 60 && 60 % n === 0
+    return even && hour === '*' && date === '*' && day === '*' ? interval(n) : undefined
+  }
+  if (!/^\d+$/.test(minute) || Number(minute) > 59) return
+  const at = Number(minute)
+  const range = /^(\d+)-(\d+)\/(\d+)$/.exec(hour)
+  if (range) {
+    const [from, to, step] = range.slice(1).map(Number)
+    if (date !== '*' || day !== '*' || from > to || to > 23 || !step) return
+    const last = from + Math.floor((to - from) / step) * step
+    return (
+      (step === 1 ? 'Every hour' : 'Every ' + step + ' hours') +
+      ', ' +
+      clock(from, at, true) +
+      ' to ' +
+      clock(last, at, true)
+    )
+  }
+  if (!/^\d+(,\d+)*$/.test(hour)) return
+  const hours = hour.split(',').map(Number)
+  if (hours.some((n) => n > 23)) return
+  const times = ' at ' + joined(hours.map((n) => clock(n, at)))
+  if (date === '*') {
+    if (day === '*') return 'Every day' + times
+    if (day === '1-5') return 'Weekdays' + times
+    return /^[0-7]$/.test(day) ? days[Number(day) % 7] + 's' + times : undefined
+  }
+  const span = /^(\d+)(?:-(\d+))?$/.exec(date)
+  if (!span || day !== '*') return
+  const from = Number(span[1])
+  const to = Number(span[2] ?? span[1])
+  if (from < 1 || to > 31 || from > to) return
+  return (from === to ? 'On day ' + from : 'On days ' + from + '–' + to) + ' of the month' + times
+}
+
+function wording(schedule: Schedule): { words: string; code?: string; zone: string } {
   const { frequency, time, weekday, timezone } = schedule
-  if (frequency === 'webhook') return 'Webhook · ' + (schedule.webhook?.event ?? 'Event unavailable')
-  if (frequency === 'hourly') return (schedule.intervalHours === 1 ? 'Every hour' : 'Every ' + schedule.intervalHours + ' hours') + ' · ' + timezone.replaceAll('_', ' ')
-  if (frequency === 'monthly') return 'Monthly on day ' + schedule.monthDay +
-    ((schedule.monthDay ?? 0) > 28 ? ' or the last day' : '') + ' at ' + time + ' · ' + timezone.replaceAll('_', ' ')
+  if (frequency === 'webhook')
+    return { words: 'Webhook · ' + (schedule.webhook?.event ?? 'Event unavailable'), zone: '' }
+  const zone = ' · ' + timezone.replaceAll('_', ' ')
+  if (frequency === 'hourly')
+    return { words: schedule.intervalHours === 1 ? 'Every hour' : 'Every ' + schedule.intervalHours + ' hours', zone }
+  if (frequency === 'monthly')
+    return {
+      words: 'Monthly on day ' + schedule.monthDay + ((schedule.monthDay ?? 0) > 28 ? ' or the last day' : '') + ' at ' + time,
+      zone,
+    }
+  if (botSet(frequency)) {
+    const words =
+      frequency === 'cron'
+        ? cronWords(schedule.cron ?? '')
+        : schedule.everyMinutes
+          ? interval(schedule.everyMinutes)
+          : undefined
+    return {
+      words: words ?? 'Custom schedule',
+      code: words ? undefined : schedule.cron,
+      zone: timezone === local ? '' : zone,
+    }
+  }
   const day =
     frequency === 'once'
       ? schedule.date || 'Choose a date'
@@ -48,7 +135,26 @@ function describe(schedule: Schedule) {
           : frequency === 'selected'
             ? schedule.weekdays?.map((n) => days[n].slice(0, 3)).join(', ') || 'Choose days'
             : 'Every ' + days[weekday ?? 1]
-  return day + ' at ' + time + ' · ' + timezone.replaceAll('_', ' ')
+  return { words: day + ' at ' + time, zone }
+}
+function describe(schedule: Schedule) {
+  const { words, code, zone } = wording(schedule)
+  return words + (code ? ' ' + code : '') + zone
+}
+export function ScheduleText({ schedule }: { schedule: Schedule }) {
+  const { words, code, zone } = wording(schedule)
+  return (
+    <>
+      {words}
+      {code && (
+        <>
+          {' '}
+          <code className="tr-code">{code}</code>
+        </>
+      )}
+      {zone}
+    </>
+  )
 }
 function when(time: number, timezone: string) {
   try {
@@ -66,12 +172,12 @@ function when(time: number, timezone: string) {
   }
 }
 
-type Destination = { request?: string; answer?: string; started: number }
+type Destination = { answer?: string; started: number }
 type HistoryProps = { targets: Map<string, Destination>; jump: (id: string) => void }
 
-// Associate only the five retained receipts per routine. Never match text,
-// timestamps, or the result of a later revision or a delegated chat.
-function messageTargets(state: Snapshot, threadId: string) {
+// Only link to the original run in the routine's chat.
+function messageTargets(state: Snapshot, thread: Thread) {
+  const { id: threadId, botIds } = thread
   const wanted = new Set<string>()
   for (const routine of state.routines ?? []) {
     if (routine.threadId !== threadId) continue
@@ -86,8 +192,10 @@ function messageTargets(state: Snapshot, threadId: string) {
     if (row.threadId !== threadId) continue
     const target = results.get(row.runId)
     if (!target) continue
-    if (!row.botId) target.request ??= row.id
-    else if (row.status === 'done' && row.text.trim()) target.answer = row.id
+    // Jump only to visible replies and interruptions. Launch instructions
+    // are available in the routine editor and no longer have a chat bubble.
+    if (row.botId !== botIds[0] || row.status === 'working' || row.handoffTo || row.handoffFrom) continue
+    if (!target.answer || row.routineResult || row.status !== 'done') target.answer = row.id
   }
   return results
 }
@@ -115,8 +223,7 @@ function History({ routine, targets, jump, locked }: HistoryProps & { routine: R
       <ol aria-label={'Recent runs for ' + routine.title}>
         {routine.history.map((entry) => {
           const target = entry.runId && targets.get(entry.runId)
-          const reply = entry.status === 'done' && target && target.answer
-          const id = reply || (target && target.request)
+          const id = target && target.answer
           const start = target && target.started
           return (
             <li key={entry.runId ?? entry.at} data-state={entry.status}>
@@ -137,7 +244,7 @@ function History({ routine, targets, jump, locked }: HistoryProps & { routine: R
                   onClick={() => jump(id)}
                   aria-description={localStamp.format(entry.at)}
                 >
-                  {reply ? 'View reply' : 'View request'}
+                  {entry.status === 'done' ? 'View reply' : 'View status'}
                   <ArrowUpRight size={14} />
                 </button>
               )}
@@ -205,12 +312,15 @@ function RoutineEditor({
   const [error, report] = useState('')
   const [busy, wait] = useState(false)
   const prefs = usePreferences()
+  const fixed = botSet(frequency)
   const spec = {
     frequency,
     ...(frequency === 'monthly' && { monthDay: current?.monthDay }),
     ...(frequency === 'hourly' && { intervalHours: current?.intervalHours, anchorAt: current?.anchorAt }),
+    cron: frequency === 'cron' ? current?.cron : undefined,
+    everyMinutes: frequency === 'interval' ? current?.everyMinutes : undefined,
     date: frequency === 'once' ? date : undefined,
-    time: frequency === 'hourly' && current ? current.time : time,
+    time: fixed ? '' : frequency === 'hourly' && current ? current.time : time,
     weekday: frequency === 'weekly' ? weekday : null,
     weekdays: frequency === 'selected' ? weekdays : undefined,
     timezone: frequency === 'hourly' && current ? current.timezone : timezone,
@@ -219,7 +329,7 @@ function RoutineEditor({
   const consent = JSON.stringify([bot.id, bot.name, bot.order, prompt, title, spec])
   const valid =
     !changed &&
-    !!spec.time &&
+    (fixed || !!spec.time) &&
     (frequency !== 'once' || !!date) &&
     (frequency !== 'selected' || weekdays.length > 0) &&
     !!title.trim() &&
@@ -230,12 +340,13 @@ function RoutineEditor({
     (changed ||
       current.title !== title ||
       current.prompt !== prompt ||
-      current.frequency !== frequency ||
-      current.time !== spec.time ||
-      current.timezone !== spec.timezone ||
-      current.weekday !== spec.weekday ||
-      JSON.stringify(current.weekdays) !== JSON.stringify(spec.weekdays) ||
-      current.date !== spec.date)
+      (!fixed &&
+        (current.frequency !== frequency ||
+          current.time !== spec.time ||
+          current.timezone !== spec.timezone ||
+          current.weekday !== spec.weekday ||
+          JSON.stringify(current.weekdays) !== JSON.stringify(spec.weekdays) ||
+          current.date !== spec.date)))
   return (
     <Panel title={heading} description={description} close={close} locked={busy}>
       <form
@@ -254,7 +365,9 @@ function RoutineEditor({
               threadId: thread.id,
               title: title.trim(),
               prompt: prompt.trim(),
-              ...spec,
+              ...(fixed
+                ? { frequency, cron: spec.cron, everyMinutes: spec.everyMinutes, timezone }
+                : spec),
               confirmed: true,
               models: bot.order,
             })
@@ -308,102 +421,114 @@ function RoutineEditor({
               onChange={(e) => write(e.target.value)}
             />
           </label>
-          <div className="routine-clock">
-            <label>
-              <span className="rp-label">Repeat</span>
-              <select
-                className="rp-input"
-                value={frequency}
-                onChange={(e) => repeat(e.target.value as Routine['frequency'])}
-              >
-                {current?.frequency === 'monthly' && <option value="monthly">Monthly on day {current.monthDay}</option>}
-                {current?.frequency === 'hourly' && <option value="hourly">Every {current.intervalHours} h</option>}
-                <option value="once">Once</option>
-                <option value="daily">Daily</option>
-                <option value="weekdays">Weekdays</option>
-                <option value="weekly">Weekly</option>
-                <option value="selected">Pick days</option>
-              </select>
-            </label>
-            <label>
-              <span className="rp-label">Time</span>
-              <input
-                className="rp-input"
-                required
-                type="time"
-                disabled={frequency === 'hourly'}
-                value={spec.time}
-                onChange={(e) => schedule(e.target.value)}
-              />
-            </label>
-          </div>
-          {frequency === 'hourly' && <p className="rp-detail">The interval follows elapsed hours. Ask the bot to change the start time or interval.</p>}
-          {frequency === 'once' && (
-            <label>
-              <span className="rp-label">Date</span>
-              <input
-                className="rp-input"
-                aria-label="Date"
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </label>
-          )}
-          {frequency === 'weekly' && (
-            <label>
-              <span className="rp-label">Day</span>
-              <select className="rp-input" value={weekday} onChange={(e) => day(Number(e.target.value))}>
-                {days.map((value, i) => (
-                  <option key={value} value={i}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {frequency === 'selected' && (
-            <div role="group" aria-label="Days of week">
-              <span className="rp-label">Repeat on</span>
-              <div className="routine-days">
-                {days.map((value, i) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-label={value}
-                    aria-pressed={weekdays.includes(i)}
-                    onClick={() => {
-                      chooseDays(
-                        weekdays.includes(i)
-                          ? weekdays.filter((n) => n !== i)
-                          : [...weekdays, i].sort((a, b) => a - b),
-                      )
-                      confirm('')
-                      report('')
-                    }}
-                  >
-                    {value.slice(0, 3)}
-                  </button>
-                ))}
-              </div>
-              {!weekdays.length && (
-                <p className="rp-note" role="status">
-                  Pick at least one day.
-                </p>
-              )}
+          {fixed ? (
+            <div>
+              <span className="rp-label">Schedule</span>
+              <p className="rp-card routine-preview">
+                <ScheduleText schedule={spec} />
+              </p>
+              <p className="rp-note">Ask the bot to change this schedule.</p>
             </div>
+          ) : (
+            <>
+              <div className="routine-clock">
+                <label>
+                  <span className="rp-label">Repeat</span>
+                  <select
+                    className="rp-input"
+                    value={frequency}
+                    onChange={(e) => repeat(e.target.value as Routine['frequency'])}
+                  >
+                    {current?.frequency === 'monthly' && <option value="monthly">Monthly on day {current.monthDay}</option>}
+                    {current?.frequency === 'hourly' && <option value="hourly">Every {current.intervalHours} h</option>}
+                    <option value="once">Once</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekdays">Weekdays</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="selected">Pick days</option>
+                  </select>
+                </label>
+                <label>
+                  <span className="rp-label">Time</span>
+                  <input
+                    className="rp-input"
+                    required
+                    type="time"
+                    disabled={frequency === 'hourly'}
+                    value={spec.time}
+                    onChange={(e) => schedule(e.target.value)}
+                  />
+                </label>
+              </div>
+              {frequency === 'hourly' && <p className="rp-detail">The interval follows elapsed hours. Ask the bot to change the start time or interval.</p>}
+              {frequency === 'once' && (
+                <label>
+                  <span className="rp-label">Date</span>
+                  <input
+                    className="rp-input"
+                    aria-label="Date"
+                    type="date"
+                    required
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                  />
+                </label>
+              )}
+              {frequency === 'weekly' && (
+                <label>
+                  <span className="rp-label">Day</span>
+                  <select className="rp-input" value={weekday} onChange={(e) => day(Number(e.target.value))}>
+                    {days.map((value, i) => (
+                      <option key={value} value={i}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {frequency === 'selected' && (
+                <div role="group" aria-label="Days of week">
+                  <span className="rp-label">Repeat on</span>
+                  <div className="routine-days">
+                    {days.map((value, i) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-label={value}
+                        aria-pressed={weekdays.includes(i)}
+                        onClick={() => {
+                          chooseDays(
+                            weekdays.includes(i)
+                              ? weekdays.filter((n) => n !== i)
+                              : [...weekdays, i].sort((a, b) => a - b),
+                          )
+                          confirm('')
+                          report('')
+                        }}
+                      >
+                        {value.slice(0, 3)}
+                      </button>
+                    ))}
+                  </div>
+                  {!weekdays.length && (
+                    <p className="rp-note" role="status">
+                      Pick at least one day.
+                    </p>
+                  )}
+                </div>
+              )}
+              <label>
+                <span className="rp-label">Time zone</span>
+                <select className="rp-input" disabled={frequency === 'hourly'} value={spec.timezone} onChange={(e) => zone(e.target.value)}>
+                  {Array.from(new Set([local, current?.timezone ?? local, ...zones])).map((value) => (
+                    <option value={value} key={value}>
+                      {value.replaceAll('_', ' ')}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
           )}
-          <label>
-            <span className="rp-label">Time zone</span>
-            <select className="rp-input" disabled={frequency === 'hourly'} value={spec.timezone} onChange={(e) => zone(e.target.value)}>
-              {Array.from(new Set([local, current?.timezone ?? local, ...zones])).map((value) => (
-                <option value={value} key={value}>
-                  {value.replaceAll('_', ' ')}
-                </option>
-              ))}
-            </select>
-          </label>
         </fieldset>
         <div>
           <div className="rp-card">
@@ -416,14 +541,16 @@ function RoutineEditor({
               />
               <span className="rp-grow">
                 Approve this {frequency === 'once' ? 'one-time' : 'recurring'} message to {bot.name}
-                <span className="rp-detail">{describe(spec)}</span>
+                <span className="rp-detail">
+                  <ScheduleText schedule={spec} />
+                </span>
                 <span className="rp-detail">Uses your subscriptions · {models}</span>
               </span>
             </label>
           </div>
           {from?.saved && <p className="rp-note">Scheduling replaces this draft. Nothing sends now.</p>}
           <p className="rp-note">
-            Replies appear in this chat. Keep your host online. A message more than an hour late is skipped.
+            Runs in the background. Results appear in this chat. Keep your host online. A message more than an hour late is skipped.
           </p>
           {current?.paused && <p className="rp-note">This routine stays paused after you save.</p>}
         </div>
@@ -510,7 +637,7 @@ function RunOnce({
               : routine.paused
                 ? 'This routine stays paused.'
                 : 'The schedule stays the same.'}{' '}
-            {describe(routine)}
+            <ScheduleText schedule={routine} />
           </p>
         </div>
         <div className="rp-card">
@@ -551,6 +678,7 @@ export default function Routines({
   action,
   routineId,
   jump,
+  team,
 }: {
   close: () => void
   thread: Thread
@@ -558,8 +686,9 @@ export default function Routines({
   action: Action
   routineId?: string
   jump: (id: string) => void
+  team: () => void
 }) {
-  const targets = useMemo(() => messageTargets(state, thread.id), [state, thread.id])
+  const targets = useMemo(() => messageTargets(state, thread), [state, thread])
   const bot = state.bots.find((b) => b.id === thread.botIds[0])
   const items = state.routines?.filter((r) => r.threadId === thread.id)
   const [edit, open] = useState(routineId)
@@ -710,10 +839,13 @@ export default function Routines({
             <Webhook size={15} /> New webhook
           </button>
         </div>
+        <button type="button" className="tr-link" disabled={!!busy} onClick={team}>
+          All team routines
+        </button>
         {error && <div role="alert">{error}</div>}
         {accepted && (
           <p className="rp-note" role="status">
-            Sent to {bot.name}. Check Run history for the result.
+            Started in the background. You’ll see the result in chat.
           </p>
         )}
         {items.map((r) => (
@@ -740,7 +872,9 @@ export default function Routines({
                 />
               )}
             </div>
-            <p className="rp-detail">{describe(r)}</p>
+            <p className="rp-detail">
+              <ScheduleText schedule={r} />
+            </p>
             <div className="routine-times">
               <div className="routine-next">
                 <p>

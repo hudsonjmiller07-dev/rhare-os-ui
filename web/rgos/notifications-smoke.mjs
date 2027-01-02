@@ -29,7 +29,19 @@ export async function localNotifications(browser, dist) {
   }
   const server = createApp({
     dist,
-    runtime: { snapshot: async () => data },
+    runtime: {
+      snapshot: async () => data,
+      alertsFor({ runId, threadId, status }) {
+        const run = data.runs.find(r => r.id === runId && r.threadId === threadId && r.status === status)
+        if (!run) return []
+        const message = data.messages.findLast(m => m.runId === runId && m.threadId === threadId && m.status === status)
+        const targets = run.alertTargets ?? [{ messageId: message?.id }]
+        return targets.map(({ messageId, botId }) => ({
+          messageId, label: data.threads.find(chat => chat.id === threadId).title,
+          speaker: bots.find(bot => bot.id === botId)?.name,
+        }))
+      },
+    },
     push: { publicKey: null },
     subscribe(fn) {
       listeners.add(fn)

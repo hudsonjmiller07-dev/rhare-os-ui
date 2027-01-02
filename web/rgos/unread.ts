@@ -114,8 +114,8 @@ export function observe(
 }
 
 // Marking a chat read from the list, without opening it.
-const read = 'rgos:thread-read'
-export const markThreadRead = (id: string) => window.dispatchEvent(new CustomEvent(read, { detail: id }))
+export const readEvent = 'rgos:thread-read'
+export const markThreadRead = (id: string) => window.dispatchEvent(new CustomEvent(readEvent, { detail: id }))
 
 function createTracker() {
   let saved: RecordIds | null = null
@@ -166,21 +166,23 @@ function createTracker() {
 }
 
 export function useUnread(state: Snapshot, selected?: string): ReadonlySet<string> {
+  const shared = __BRANDED__ && state.sharedReads
   const [tracker] = useState(createTracker)
   const saved = useSyncExternalStore(tracker.subscribe, tracker.snapshot)
   const before = useRef<Run[]>(undefined)
   const byId = useMemo(() => new Map(state.runs.map((run) => [run.id, run])), [state.runs])
   useLayoutEffect(() => {
+    if (shared) return
     const filesOnly = new Set<string>()
     for (const message of state.messages) {
       if (!message.botId && !message.text && message.attachments?.length) filesOnly.add(message.runId)
     }
     tracker.update((previous) => observe(previous, state.runs, filesOnly, byId, before.current))
     before.current = state.runs
-  }, [state.messages, state.runs, tracker, byId])
+  }, [shared, state.messages, state.runs, tracker, byId])
 
   useEffect(() => {
-    if (!__BRANDED__) return
+    if (!__BRANDED__ || shared) return
     function mark(event: Event) {
       const { detail } = event as CustomEvent<string>
       tracker.update(
@@ -191,12 +193,12 @@ export function useUnread(state: Snapshot, selected?: string): ReadonlySet<strin
           },
       )
     }
-    window.addEventListener(read, mark)
-    return () => window.removeEventListener(read, mark)
-  }, [byId, tracker])
+    window.addEventListener(readEvent, mark)
+    return () => window.removeEventListener(readEvent, mark)
+  }, [shared, byId, tracker])
 
   useLayoutEffect(() => {
-    if (!selected || !saved?.unread.length) return
+    if (shared || !selected || !saved?.unread.length) return
     function acknowledge() {
       if (document.hidden) return
       tracker.update((previous) => {
@@ -217,7 +219,7 @@ export function useUnread(state: Snapshot, selected?: string): ReadonlySet<strin
     acknowledge()
     document.addEventListener('visibilitychange', acknowledge)
     return () => document.removeEventListener('visibilitychange', acknowledge)
-  }, [byId, saved, selected, tracker])
+  }, [shared, byId, saved, selected, tracker])
   return useMemo(() => {
     const unread = new Set<string>()
     for (const id of saved?.unread ?? []) {

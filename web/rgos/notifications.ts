@@ -8,16 +8,18 @@ const delivered = 'rgos.alerts.delivered'
 const choicesKey = 'rgos.alerts.options'
 export type AlertChoices = {
   names: boolean
+  previews: boolean
   muted: string[]
   revision: string
 }
 export function localChoices(): AlertChoices {
   const raw = localStorage.getItem(choicesKey)
-  if (!raw) return { names: false, muted: [], revision: '' }
+  if (!raw) return { names: false, previews: false, muted: [], revision: '' }
   const prefs = JSON.parse(raw)
   return {
     revision: typeof prefs?.revision === 'string' ? prefs.revision : raw,
     names: prefs?.names === true,
+    previews: prefs?.previews === true,
     muted: Array.isArray(prefs?.muted)
       ? prefs.muted.filter((id: unknown) => typeof id === 'string').slice(0, 256)
       : [],
@@ -81,7 +83,7 @@ export async function toggleLocalAlerts(on: boolean): Promise<PushState> {
       // A fresh opt-in starts private, including after an interrupted opt-out.
       // Invalidate older preference forms even when names were already off.
       if (!on) localStorage.removeItem(enabled)
-      writeChoices({ ...localChoices(), names: false })
+      writeChoices({ ...localChoices(), names: false, previews: false })
       if (on) localStorage.setItem(enabled, 'on')
     }
     if (navigator.locks) await navigator.locks.request(choicesKey, toggle)
@@ -189,31 +191,109 @@ function claim(marker: string): Promise<boolean> {
   })
 }
 
-async function deliver(run: Run, body: string, state: Snapshot) {
-  if (localStorage.getItem(enabled) !== 'on' || Notification.permission !== 'granted') return
+// A focused tab holds a shared lock until the chat is covered, hidden or
+// left. Other tabs can see it without storing viewing history on disk.
+// For Web Push, report the same state to the worker before it sends.
+const reading = (id: string) => 'rgos.reading.' + id
+let foreground = ''
+let sequence = 0
+let tab = ''
+function useViewing(state: Snapshot, threadId?: string) {
+  const local = localAlerts(state)
+  const connected = !!state.publicKey && state.sessionAlerts !== false && state.phoneAlerts !== false
+  useEffect(() => {
+    if (!threadId || (!local && !connected)) return
+    let release: (() => void) | undefined
+    let timer: number | undefined
+    let endpoint: string | undefined
+    let active = false
+    const announce = () => {
+      if (!endpoint) return
+      tab ||= crypto.randomUUID()
+      // Allow a final clear to finish after the window closes.
+      void fetch('/api/v1/notifications/push/viewing', {
+        method: 'POST', keepalive: true,
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': state.csrf, 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ endpoint, tab, seq: ++sequence, threadId: active ? threadId : null }),
+      }).catch(() => {})
+    }
+    // A phone may restore or replace its subscription without changing
+    // chats. Re-read it on return and on each heartbeat, even after a miss.
+    let generation = 0
+    async function refresh() {
+      const request = ++generation
+      try {
+        const worker = await navigator.serviceWorker.ready
+        const current = await worker.pushManager.getSubscription()
+        if (!active || request !== generation) return
+        endpoint = current?.endpoint
+        announce()
+      } catch {}
+    }
+    function leave() {
+      if (!active) return
+      active = false
+      generation++
+      foreground = ''
+      release?.()
+      window.clearInterval(timer)
+      announce()
+    }
+    function update() {
+      if (document.visibilityState !== 'visible' || !document.hasFocus()) return leave()
+      if (active) return
+      active = true
+      foreground = threadId!
+      if (local) {
+        const holding = new Promise<void>(resolve => { release = resolve })
+        void navigator.locks?.request(reading(threadId!), { mode: 'shared' }, () => holding).catch(() => {})
+      } else if (navigator.serviceWorker) {
+        void refresh()
+        timer = window.setInterval(refresh, 5000)
+      }
+    }
+    update()
+    document.addEventListener('visibilitychange', update)
+    window.addEventListener('focus', update)
+    window.addEventListener('pageshow', update)
+    window.addEventListener('blur', leave)
+    window.addEventListener('pagehide', leave)
+    return () => {
+      leave()
+      document.removeEventListener('visibilitychange', update)
+      window.removeEventListener('focus', update)
+      window.removeEventListener('pageshow', update)
+      window.removeEventListener('blur', leave)
+      window.removeEventListener('pagehide', leave)
+    }
+  }, [connected, local, threadId, state.csrf])
+}
+
+type LocalEvent = { id: string; threadId: string; status: Run['status'] | 'approval' }
+type Notice = { label?: string; speaker?: string; messageId?: string; preview?: string }
+
+async function deliver(run: LocalEvent, body: string, state: Snapshot) {
+  const enabledHere = () => localStorage.getItem(enabled) === 'on' && Notification.permission === 'granted'
+  if (!enabledHere()) return
   const worker = await swRegistration()
   if (!worker?.active || !(await claim(run.id + ':' + run.status))) return
-  if (localStorage.getItem(enabled) !== 'on' || Notification.permission !== 'granted') return
   const prefs = localChoices()
-  if (prefs.muted.includes(run.threadId)) return
-  const thread = state.threads.find((t) => t.id === run.threadId)
-  // The server freezes individual targets at completion, including an
-  // empty set when all replies are muted. Otherwise link the task summary.
-  const summary =
-    !run.alertTargets &&
-    state.messages.findLast(
-      (m) => m.runId === run.id && m.threadId === run.threadId && !!m.botId && m.status === run.status,
-    )
-  const targets = run.alertTargets ?? [{ messageId: summary ? summary.id : undefined }]
+  if (!enabledHere() || prefs.muted.includes(run.threadId) || foreground === run.threadId) return
+  // Resolve the same final jobs and approvals as Web Push, including
+  // group rules. Never infer text from a potentially incomplete snapshot.
+  const targets = await request<Notice[]>('/api/local-alerts', {
+    threadId: run.threadId, runId: run.id, status: run.status, previews: prefs.previews,
+  }, state.csrf)
+  const locks = await navigator.locks?.query?.().catch(() => undefined)
+  if (foreground === run.threadId || locks?.held?.some(lock => lock.name === reading(run.threadId))) return
+  if (!enabledHere() || localChoices().revision !== prefs.revision) return
   await Promise.all(
-    targets.map(async ({ botId, messageId }) => {
-      const speaker = botId && state.bots.find((b) => b.id === botId)?.name
-      const label = speaker ? speaker + ' · ' + thread?.title : thread?.title
-      await worker.showNotification(notificationTitle(label, prefs.names), {
+    targets.map(async ({ label, speaker, messageId, preview }) => {
+      await worker.showNotification(notificationTitle(speaker ? speaker + ' · ' + label : label, prefs.names), {
         tag: 'rgos:' + run.id + ':' + run.status + (messageId ? ':' + messageId : ''),
         icon: '/icon-192.png',
         badge: '/badge-72.png',
-        body,
+        body: prefs.previews && preview ? preview : body,
         data: {
           notification_id: run.threadId,
           ...(messageId ? { message_id: messageId } : {}),
@@ -252,7 +332,8 @@ if (typeof window !== 'undefined' && navigator.serviceWorker) {
   })
 }
 
-export function useTaskAlerts(state: Snapshot, select: OpenChat) {
+export function useTaskAlerts(state: Snapshot, select: OpenChat, threadId?: string) {
+  useViewing(state, threadId)
   const local = localAlerts(state)
   // The Mac host dispatches directly into the current document. Never accept
   // cross-window messages or queue a destination across authenticated sessions.
@@ -277,6 +358,22 @@ export function useTaskAlerts(state: Snapshot, select: OpenChat) {
       window.removeEventListener('rgos:open-chat', navigate)
     }
   }, [select, state])
+  const cards = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const previous = cards.current
+    const next = new Set<string>()
+    cards.current = local ? next : null
+    if (!local) return
+    for (const chat of state.threads) {
+      for (const card of [...(chat.approvals ?? []), ...(chat.signIns ?? [])]) {
+        next.add(card.id)
+        if (previous && !previous.has(card.id)) {
+          void deliver({ id: card.id, threadId: chat.id, status: 'approval' },
+            'Needs your OK to continue.', state).catch(() => {})
+        }
+      }
+    }
+  }, [local, state])
   const previous = useRef<Map<string, Run['status']> | null>(null)
   useEffect(() => {
     const before = previous.current

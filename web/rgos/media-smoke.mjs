@@ -122,7 +122,10 @@ try {
     await setImmediate()
   }
   await ask('Aurora launch color is sapphire.')
-  for (let i = 0; i < 17; i++) await ask('Filler ' + i)
+  // Push the fact beyond the 200 recent messages so the reply cites an older exchange.
+  const fillerExchanges = 101
+  const seeded = fillerExchanges + 2
+  for (let i = 0; i < fillerExchanges; i++) await ask('Filler ' + i)
   await ask('Which color for the Aurora launch?')
   browser = wk
     ? await webkit.launch({ headless: true })
@@ -197,7 +200,7 @@ try {
   await btn('Send').click()
   await btn('View Sketch.png').click()
   await btn('Close chat files').click()
-  assert.equal(prompts.length, 19)
+  assert.equal(prompts.length, seeded)
   await openTool('Record voice note')
   assert.equal(await p.evaluate(() => window.testAudio.ready), true, 'Require synthetic input')
   const recorder = p.getByRole('dialog', { name: 'Voice note', exact: true })
@@ -226,7 +229,7 @@ try {
   })
   await p.getByLabel('Message', { exact: true }).fill('Review my brief')
   await btn('Send').click()
-  await p.locator('article').filter({ hasText: 'Test response for message 20' }).waitFor()
+  await p.locator('article').filter({ hasText: 'Test response for message ' + (seeded + 1) }).waitFor()
   assert.doesNotMatch(prompts.at(-1), /board\.pdf|Sketch\.png|private-body|Voice note/)
   await p.reload()
   await p.getByRole('link', { name: 'Download board.pdf' }).waitFor()
@@ -272,6 +275,7 @@ try {
   await shot('note-recording')
   await btn('Stop recording').tap()
   await expect(transcript).toHaveValue('Morning review at eleven')
+  await expect(recorder).toContainText('Editing the text leaves the audio unchanged.')
   await loaded()
   assert.deepEqual(await status(), { starts: 2, aborts: 1, watching: false, live: 0 })
   await p.evaluate(() => window.testAudio.late())
@@ -284,12 +288,16 @@ try {
   await shot('note-review')
   await btn('Attach note').tap()
   await expect(compose).toHaveValue('My draft\n\nMorning review at ten')
+  await expect(p.locator('.file-queue')).toContainText('Bots may open files and transcribe audio.')
   assert.equal(posts.length, oldPosts)
   await btn('Send').tap()
   await expect(p.locator('article audio')).toHaveCount(2)
-  await expect.poll(() => prompts.length).toBe(21)
+  await expect.poll(() => prompts.length).toBe(seeded + 2)
   assert.match(prompts.at(-1), /Current task: My draft\n\nMorning review at ten/)
-  assert.doesNotMatch(prompts.at(-1), /Voice note|eleven|Forbidden late|false start/)
+  // The current audio attachment is named, but this fixture has no computer to hear it.
+  // Never pass the draft transcript, its corrections or the late speech event to the model.
+  assert.match(prompts.at(-1), /Voice note\.\w+ could not be transcribed: No computer is connected/)
+  assert.doesNotMatch(prompts.at(-1), /eleven|Forbidden late|false start/)
   await btn('Record voice message').tap()
   await toggle.tap()
   await btn('Start recording').tap()
@@ -320,7 +328,7 @@ try {
   await expect.poll(async () => (await status()).live).toBe(0)
   assert.equal((await status()).starts, requests)
   await expect(compose).toHaveValue('')
-  assert.equal(prompts.length, 21)
+  assert.equal(prompts.length, seeded + 2)
   for (const width of [320, 390, 1280]) {
     await p.setViewportSize({ width, height: 765 })
     assert(

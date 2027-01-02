@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChevronRight, Search, X } from 'lucide-react'
+import { ChevronRight, Key, Search, X } from 'lucide-react'
 import { canChooseInput, recordingInput } from './microphone'
 
 declare const __BRANDED__: boolean
@@ -66,6 +66,12 @@ const destinations: Destination[] = [
   },
   {
     tab: 'Usage',
+    name: 'Weekly usage',
+    section: 'This week',
+    terms: 'activity requests report chart totals by source bot routine',
+  },
+  {
+    tab: 'Usage',
     name: 'Task history',
     terms: 'week activity requests report chart totals completed paused',
   },
@@ -81,6 +87,12 @@ const destinations: Destination[] = [
     name: 'Import memory',
     section: 'Memory',
     terms: 'preferences notes paste context projects history assistant import text files markdown txt md',
+  },
+  {
+    tab: 'Permissions',
+    name: 'Extra approvals',
+    section: 'Bot access',
+    terms: 'pause all bots scheduled routines approvals autonomy post run commands',
   },
   {
     tab: 'Permissions',
@@ -135,6 +147,7 @@ export function FindSettings({
   allowed,
   signIns,
   services,
+  autonomy,
   watches,
   jump,
 }: {
@@ -143,6 +156,7 @@ export function FindSettings({
   allowed: boolean
   signIns: boolean
   services: boolean
+  autonomy: boolean
   watches: boolean
   jump: (result: Destination) => void
 }) {
@@ -158,6 +172,7 @@ export function FindSettings({
       if (item.section === 'Always allowed' && !allowed) return false
       if (item.section === 'Website sign-ins' && !signIns) return false
       if (item.section === 'Other services' && !services) return false
+      if (item.name.startsWith('Ask me before') && !autonomy) return false
       if (item.section === 'Watching' && !watches) return false
       if (item.section === 'Recording microphone' && !canChooseInput() && !recordingInput()) return false
       const text = (item.name + ' ' + item.tab + ' ' + item.terms).toLowerCase()
@@ -226,6 +241,7 @@ export function FindSettings({
             key={item.name}
             onClick={() => jump(item)}
           >
+            {item.tab === 'Vault' && <Key aria-hidden="true" size={17} strokeWidth={1.8} />}
             <span className="rp-grow">
               {item.name}
               <span className="rp-detail">{item.tab}</span>

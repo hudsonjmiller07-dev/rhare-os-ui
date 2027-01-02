@@ -11,6 +11,7 @@ import { chromium, expect, webkit } from '@playwright/test'
 import { createApp } from '../../rgos/server/http.mjs'
 import { createRuntime } from '../../rgos/server/runtime.mjs'
 import { PROVIDERS } from '../../rgos/server/providers.mjs'
+import { pickChatTool } from './check-ui.mjs'
 
 const wk = process.env.RGOS_WEBKIT === '1'
 const directory = mkdtempSync(join(tmpdir(), 'rgos-run-history-'))
@@ -68,7 +69,8 @@ async function seed() {
     await setImmediate()
   }
   await dispatch(1, '08:20')
-  await dispatch(2, '10:00')
+  // More than six hours late is the only run that is still missed.
+  await dispatch(2, '16:00')
   await dispatch(3, '08:00', 'denied')
   await dispatch(4, '08:00', 'unavailable')
   await dispatch(5, '08:00')
@@ -98,20 +100,34 @@ async function seed() {
     state.messages.find((m) => m.threadId === lead.threadId && m.runId === row.runId && !!m.botId === reply)
   return {
     lead,
+    teammate: state.threads.find((t) => t.id === other.threadId).botIds[0],
     first: message(daily.history[4], true),
-    failed: message(daily.history[2], false),
-    paused: message(daily.history[1], false),
+    failed: message(daily.history[2], true),
+    paused: message(daily.history[1], true),
     single: message(single.history[0], true),
   }
 }
 const realNow = Date.now
 try {
   Date.now = () => clock
-  const { lead, first, failed, paused, single } = await seed()
+  const { lead, teammate, first, failed, paused, single } = await seed()
   Date.now = realNow
   const baseline = calls
+  // Nova's reply was created first, then filled in after Atlas answered.
+  // The server marks the assignment and the teammate's reply, as it does for a real one.
+  const assignment = { ...first, id: crypto.randomUUID(), text: '@Atlas Check the opening time.', handoffTo: teammate }
+  const answer = { ...first, id: crypto.randomUUID(), botId: teammate, text: 'I checked the schedule.', handoffFrom: lead.botId }
+  const partial = { ...first, id: crypto.randomUUID(), status: 'stopped', text: 'Checking…' }
   server = createApp({
-    runtime,
+    runtime: {
+      ...runtime,
+      async snapshot(...args) {
+        const state = await runtime.snapshot(...args)
+        const index = state.messages.findIndex((m) => m.id === first.id)
+        if (index >= 0) state.messages.splice(index + 1, 0, assignment, answer, partial)
+        return state
+      },
+    },
     subscribe: () => () => {},
     push: { publicKey: null },
     dist: process.env.RGOS_TEST_DIST ?? fileURLToPath(new URL('../../rgos/dist', import.meta.url)),
@@ -141,6 +157,8 @@ try {
       if (req.url() === base + '/api/draft-recovery' && req.postData() === '{"action":"unlock"}')
         return route.continue()
       if (new URL(req.url()).origin === base && req.method() === 'GET') return route.continue()
+      // Opening a chat reports the replies it showed.
+      if (req.url() === base + '/api/action' && req.postDataJSON().type === 'readReplies') return route.continue()
       issues.push('Unexpected mutation or off-origin request')
       return route.abort()
     })
@@ -152,10 +170,7 @@ try {
     const rows = region.locator('.routine-history li')
     const unsent = 'Private unsent notes'
     async function open() {
-      // On the Mac these open from the chat's name.
-      if (mobile) await click(btn('Chat tools', page))
-      else await btn('Bot details', page).first().click({ button: 'right' })
-      await click(page.getByRole('menuitem', { name: 'Routines', exact: true }))
+      await pickChatTool(page, 'Routines', mobile ? 'tap' : 'click')
       await expect(dialog).toHaveAccessibleName('Routines')
       await expect(region).toBeVisible()
     }
@@ -165,7 +180,8 @@ try {
       await expect(dialog).toHaveCount(0)
       await expect(page).toHaveURL(address + '#m-' + m.id)
       const row = page.locator('article[aria-current=location]')
-      await expect(row).toContainText(m.text)
+      if (m.status === 'paused') await expect(row.getByRole('button', { name: 'Resume', exact: true })).toBeVisible()
+      else await expect(row).toContainText(m.text)
       await expect(row).toBeFocused()
       await expect(row).toBeInViewport()
       await expect(draft).toHaveValue(unsent)
@@ -204,18 +220,20 @@ try {
         animations: 'disabled',
       })
     await jump(btn('View reply', last), first)
+    await expect(page.getByRole('log')).not.toContainText(assignment.text)
+    await expect(page.getByRole('log')).not.toContainText(answer.text)
     await open()
     await click(region.locator('summary'))
-    await jump(btn('View request', rows.nth(2)), failed)
+    await jump(btn('View status', rows.nth(2)), failed)
     await open()
     await click(btn('Edit ' + title))
     await click(dialog.locator('summary'))
     const promptBox = dialog.getByRole('textbox', { name: 'Message', exact: true })
     await promptBox.fill('Unsaved instructions')
-    const openRequest = btn('View request').first()
-    await expect(openRequest).toBeDisabled()
+    const openStatus = btn('View status').first()
+    await expect(openStatus).toBeDisabled()
     await promptBox.fill(prompt)
-    await jump(openRequest, paused)
+    await jump(openStatus, paused)
     await open()
     await click(btn('View ' + onceTitle))
     await click(dialog.locator('summary'))
@@ -227,7 +245,7 @@ try {
     await page.close()
   }
   console.log(
-    'PASS  Routine history after restart, local timestamps, skipped and failed states, exact reply and request links, one-time schedules and draft safety in ' +
+    'PASS  Routine history after restart, local timestamps, skipped and failed states, exact reply and status links, one-time schedules and draft safety in ' +
       (wk ? 'WebKit' : 'Chrome'),
   )
 } finally {

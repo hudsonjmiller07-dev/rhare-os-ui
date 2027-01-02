@@ -211,7 +211,7 @@ export function RolePresets({ title, instructions, apply, custom }: Props) {
       ? instructions
       : selected.brief
   const role = keepTitle && title.trim() ? title : selected.title
-  const tooLong = next.length > 4000
+  const tooLong = next.length > 5000
   return (
     <div className="sr-content" ref={content} tabIndex={-1}>
       <button type="button" className="sr-back" onClick={() => choose(undefined)}>
@@ -253,7 +253,7 @@ export function RolePresets({ title, instructions, apply, custom }: Props) {
       </p>
       {tooLong && (
         <p role="alert">
-          Combined instructions exceed 4,000 characters. Shorten your current instructions or choose to
+          Combined instructions exceed 5,000 characters. Shorten your current instructions or choose to
           replace them.
         </p>
       )}

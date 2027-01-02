@@ -63,7 +63,7 @@ export function checkedTemplate(value: unknown): Template {
   checkText(name, 64)
   checkText(roleTitle, 48)
   if (!/[^\s\p{Cf}]/u.test(name)) throw Error('Choose a bot name before using a template.')
-  if (instructions !== undefined) checkText(instructions, 4000, true)
+  if (instructions !== undefined) checkText(instructions, 5000, true)
   if (
     !Array.isArray(order) ||
     !order.length ||

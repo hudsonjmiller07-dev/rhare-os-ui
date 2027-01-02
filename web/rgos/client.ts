@@ -5,7 +5,49 @@ import type { Turn } from './browser-takeover'
 import type { ToolStep } from './tool-steps'
 export const names = { claude: 'Claude', gemini: 'Gemini', grok: 'Grok', chatgpt: 'ChatGPT' }
 export type Model = keyof typeof names
-export type Attachment = { id: string; name: string; type: string; size: number }
+export type Variants = Partial<Record<Model, string>>
+type Plan = Snapshot['providers'][Model]
+
+// Historic replies must make sense even after a model leaves the menu. Never
+// resolve a reply against today's default or expand an old rolling alias.
+export function modelName(id: Model, variant?: string, plan?: Plan) {
+  if (!variant) return names[id]
+  const display = plan?.modelNames?.[variant]
+  if (typeof display === 'string' && display)
+    return id === 'claude' && !/^Claude /i.test(display) ? 'Claude ' + display : display
+  if (variant === 'opus' || variant === 'sonnet') return 'Claude ' + variant[0].toUpperCase() + variant.slice(1)
+  if (variant.startsWith('gpt-')) return variant.replace(/^gpt-/, 'GPT-').replace(/-(sol|terra|luna|astra|codex)(?=-|$)/g,
+    (_, name: string) => ' ' + name[0].toUpperCase() + name.slice(1))
+  return variant.replace(/^claude-([a-z]+)-(\d+)-(\d{1,2})(?=$|-|\[)/i,
+    (_, family: string, major: string, minor: string) => 'Claude ' + family[0].toUpperCase() + family.slice(1) + ' ' + major + '.' + minor)
+}
+
+export function menuName(id: Model, variant: string, plan: Plan) {
+  return modelName(id, variant, plan).replace(/^Claude /, '')
+}
+
+export function defaultName(id: Model, plan: Plan, label = names[id] + ' default') {
+  if (plan.defaultBlocked) return label + ' · Unavailable'
+  if (plan.defaultVariant) return label + ' · ' + menuName(id, plan.defaultVariant, plan)
+  if (plan.modelListPending || plan.modelNames || plan.variants?.length === 0) return label + ' · Model unconfirmed'
+  return label
+}
+
+export function autoProvider(order: Model[], providers: Snapshot['providers']) {
+  return order.find((key) => providers[key].ready && !providers[key].quotaHold && !providers[key].defaultBlocked)
+}
+
+export function autoName(order: Model[], providers: Snapshot['providers']) {
+  const id = autoProvider(order, providers)
+  return id ? defaultName(id, providers[id], 'Auto') : 'Auto'
+}
+
+export function savedModel(plan: Plan, value: string) {
+  const resolved = plan.aliases?.[value] ?? value
+  return plan.variants?.includes(resolved) ? resolved : plan.modelListPending ? value : undefined
+}
+
+export type Attachment = { id: string; name: string; type: string; size: number; deleted?: boolean }
 export const models = Object.keys(names) as Model[]
 export type Bot = {
   id: string
@@ -30,10 +72,18 @@ export type Thread = {
   approvals?: Approval[]
   signIns?: Turn[]
   groupAvatar?: Required<Pick<BotAvatar, 'icon' | 'shape'>> & { color: string }
+  /** The model the owner keeps for a bot in this chat. Without one it is Auto. */
+  models?: Record<string, Model>
+  variants?: Record<string, string>
+  efforts?: Record<string, string>
 }
 type State = 'working' | 'paused' | 'error' | 'done' | 'stopped'
-export type Comparison = { models: Model[]; writer?: Model }
+export type Comparison = { variants?: Variants; efforts?: Variants; models: Model[]; writer?: Model }
 export type Run = {
+  approvalMessageId?: string
+  routineId?: string
+  variants?: Variants
+  efforts?: Variants
   alertTargets?: { botId?: string; messageId?: string }[]
   boardTask?: { sync: 'pending' | 'synced' | 'check'; started: boolean }
   queued?: true
@@ -59,7 +109,9 @@ export type Routine = {
   threadId: string
   title: string
   prompt: string
-  frequency: 'daily' | 'weekdays' | 'weekly' | 'once' | 'selected' | 'webhook' | 'monthly' | 'hourly'
+  frequency: 'daily' | 'weekdays' | 'weekly' | 'once' | 'selected' | 'webhook' | 'monthly' | 'hourly' | 'cron' | 'interval'
+  cron?: string
+  everyMinutes?: number
   monthDay?: number
   intervalHours?: number
   anchorAt?: number
@@ -92,6 +144,15 @@ export type QuestionCard = {
   hints?: Record<number, { description?: string; recommended?: boolean; danger?: boolean }>
 }
 export type Message = {
+  unreadReceipt?: string
+  variant?: string
+  /** Display only, on the final reply of a background routine. */
+  routineResult?: true
+  routineChanges?: { kind: 'created' | 'updated'; title: string; id?: string }[]
+  effort?: string
+  fallbackFrom?: Model
+  selectedVariant?: string
+  modelSource?: string
   handoffFrom?: string
   handoffTo?: string
   /** Two bots talking in private: who asked, and who was asked. */
@@ -106,9 +167,38 @@ export type Message = {
       letters?: string
     }[]
     batch: boolean
+    shapeOnly?: true
     attachment?: string
   }
   botRemoval?: { id: string; name: string }
+  postiz?: {
+    status: 'ready' | 'running' | 'done' | 'dismissed' | 'unknown'
+    items: {
+      action: 'draft' | 'schedule' | 'now' | 'delete'
+      account: string
+      service: string
+      at?: string
+      text: string
+      media: string[]
+      trial?: boolean
+      result?: 'done' | 'failed' | 'unknown'
+      note?: string
+    }[]
+  }
+  // What the bot's tools did for this reply, newest last.
+  // Short messages the bot sent while it was still working on this reply.
+  updates?: string[]
+  updateTimes?: (number | null)[]
+  actions?: { tool: string; kind: 'read' | 'act'; summary: string; ok: boolean }[]
+  actionTotals?: { count: number; failed: number }
+  approval?: {
+    summary: string
+    details: string
+    keys?: string[]
+    status: 'pending' | 'ready' | 'running' | 'done' | 'failed' | 'dismissed' | 'unknown'
+    result?: string
+  }
+  answeredAt?: number
   formerBotName?: string
   appRequest?: string
   connectRequest?: string
@@ -119,7 +209,9 @@ export type Message = {
   progress?: {
     writingId?: string
     doing?: string
-    phase?: 'board' | 'memory' | 'answer' | 'handoff' | 'step' | 'review' | 'image' | 'compare'
+    phase?: 'board' | 'memory' | 'answer' | 'handoff' | 'step' | 'review' | 'image' | 'compare' | 'tool' | 'computer'
+    note?: string
+    computer?: { note?: string; question?: string; kind?: 'confirm' | 'mouse' }
     provider?: Model
     fallback?: boolean
     started: number
@@ -130,6 +222,9 @@ export type Message = {
   }
   steps?: ToolStep[]
   queued?: true
+  // On the owner's message: sent while a bot was working, to join that turn.
+  steer?: 'waiting' | 'seen'
+  steerRunId?: string
   quoteRange?: QuoteRange
   id: string
   threadId: string
@@ -163,9 +258,24 @@ export type Skill = {
   revision: number
   archived: boolean
 }
+export type OwnComputer = {
+  linked: boolean
+  name?: string
+  online?: boolean
+  ready?: boolean
+  busy?: boolean
+  problem?: 'permission' | 'locked' | 'starting'
+}
 export type Snapshot = {
-  owner?: { name: string; photo?: string }
+  sharedReads?: boolean
+  ownComputer?: OwnComputer
+  autonomy?: { approvals: boolean; paused: boolean }
+  owner?: { name: string; photo?: string; version?: string }
+  mainBot?: string
+  sharedPins?: string[]
+  sharedReminders?: string[]
   planUsage?: boolean
+  pendingProviders?: boolean
   profileRevisions?: Record<string, string>
   skills?: Skill[]
   backgroundExports?: boolean
@@ -177,6 +287,7 @@ export type Snapshot = {
   messages: Message[]
   storage?: { state: 'ok' | 'low' | 'critical' | 'unknown'; freeBytes: number | null }
   remote: boolean
+  teamReading?: boolean
   sessionControls?: boolean
   sessionAlerts?: boolean
   browserEnabled?: boolean
@@ -194,6 +305,14 @@ export type Snapshot = {
     {
       reason: string
       ready: boolean
+      variants?: string[]
+      defaultBlocked?: boolean
+      ineligible?: 'credits' | 'limit'
+      defaultVariant?: string
+      modelNames?: Record<string, string>
+      aliases?: Record<string, string>
+      modelListPending?: boolean
+      efforts?: Record<string, string[]>
       quotaHold?: { since: number }
       lastAttempt?: { outcome: string; ended: number }
     }
@@ -219,6 +338,7 @@ export async function request<T>(
   data?: object,
   csrf?: string,
   signal?: AbortSignal,
+  readHeaders?: Record<string, string>,
 ): Promise<T> {
   const response = await fetch(
     path,
@@ -233,7 +353,7 @@ export async function request<T>(
           },
           body: JSON.stringify(data),
         }
-      : { signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } },
+      : { signal, headers: { ...readHeaders, 'X-Requested-With': 'XMLHttpRequest' } },
   ).catch(lost)
   if (response.status === 401) {
     const body = await response.json().catch(() => null)
@@ -271,6 +391,28 @@ export function followSend(from: MessageFocus | undefined, focus: MessageFocus |
   return !__BRANDED__ || (from === focus && (!!focus || following))
 }
 
+// Every read lists all bots, chats and accounts, even when one message changed.
+// Keep the earlier object for each unchanged entry so its part of the screen
+// has nothing to redraw.
+function keep<T>(previous: T, next: T): T {
+  if (previous === next || !previous || !next || typeof previous !== 'object') return next
+  if (Array.isArray(previous) && Array.isArray(next)) {
+    const byId = new Map(previous.map((item) => [item?.id, item]))
+    const items = next.map((item) => keep(byId.get(item?.id), item))
+    return (items.length === previous.length && items.every((item, i) => item === previous[i])
+      ? previous
+      : items) as T
+  }
+  return JSON.stringify(previous) === JSON.stringify(next) ? previous : next
+}
+function settle(previous: Snapshot | undefined, next: Snapshot): Snapshot {
+  if (!previous) return next
+  const result = { ...next }
+  for (const field of ['bots', 'threads', 'routines', 'skills', 'providers', 'profileRevisions'] as const)
+    Object.assign(result, { [field]: keep(previous[field], next[field]) })
+  return result
+}
+
 // A changed exchange replaces its messages as a unit. Keep the order of
 // surviving rows and drop pause markers removed by resume. The first read,
 // a worker restart or a stale cursor always returns a complete snapshot.
@@ -284,6 +426,18 @@ export function mergeSnapshot(
     const providers = { ...next.providers }
     for (const id of models) providers[id] ??= { ready: false, reason: 'Account status unavailable.' }
     next = { ...next, providers }
+  }
+  next = settle(previous, next)
+  // RGOS stores both halves of a private exchange in the recipient’s
+  // chat. Use the worker's explicit routing, never an @ in ordinary text.
+  const direct = new Set(next.threads.filter((thread) => !thread.group).map((thread) => thread.id))
+  if (next.messages.some((m) => !m.between && (m.handoffTo || m.handoffFrom))) {
+    next = { ...next, messages: next.messages.map((m): Message => {
+      if (!m.botId || m.between || !direct.has(m.threadId)) return m
+      if (m.handoffTo) return { ...m, between: [m.botId, m.handoffTo] }
+      if (m.handoffFrom) return { ...m, between: [m.handoffFrom, m.botId] }
+      return m
+    }) }
   }
   if (!next.delta) return next
   if (!previous) throw Error('Missing initial conversation state.')

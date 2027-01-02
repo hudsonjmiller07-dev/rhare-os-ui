@@ -14,6 +14,9 @@ const layers =
 const returns = '.rg-settings-back,.ca-back,.routine-back,.dt-dialog .rb-round[aria-label="Back"]'
 const small = matchMedia('(max-width: 699px)')
 
+// The installed iPhone app. Its only Back is the system's edge swipe.
+const homeScreen = (navigator as Navigator & { standalone?: boolean }).standalone === true
+
 const read = (state: Partial<Place> | null): Place => ({
   step: state?.step ?? 0,
   layer: state?.layer ?? 0,
@@ -47,15 +50,24 @@ function closeTop() {
 function start(steps: Steps) {
   let at = read(history.state)
   let returning: number | undefined
-  let quiet = false
+  // Phone history is a list with one chat above it. Keep the current chat
+  // mounted behind the list, even when the list URL predates a chat switch.
+  let phonePath = ''
+  let pending: { list: boolean; path: string } | undefined
   let timer = 0
   const mark = () => {
     at = read(history.state)
   }
   function sync() {
-    if (quiet || returning !== undefined) return
+    if (pending || returning !== undefined) return
     mark()
     const count = depth()
+    // A closed phone sheet must not leave a second preview of this chat
+    // underneath it. This also clears a sheet lost during a reload.
+    if (!count && at.layer && small.matches && history.state?.phone && phonePath) {
+      phonePlace(history.state.phone === 'list', phonePath)
+      return
+    }
     const { index, last } = steps.current
     // Adding an entry drops everything ahead. Keep Forward where it works, and
     // let Back return to this chat instead.
@@ -76,10 +88,12 @@ function start(steps: Steps) {
     const from = at
     mark()
     const count = depth()
-    if (quiet) {
-      quiet = false
+    if (pending) {
+      const target = pending
+      pending = undefined
+      phonePlace(target.list, target.path)
       later()
-      return false
+      return true
     }
     if (returning !== undefined) {
       const missing = returning - at.step
@@ -95,7 +109,11 @@ function start(steps: Steps) {
         history.go(from.step - at.step)
         return true
       }
-      // The chat list was left for another chat. Do not stop at it again.
+      if (small.matches && history.state?.phone === 'list') {
+        if (phonePath) phonePlace(true, phonePath)
+        return false
+      }
+      // An older build could leave a drawer above a chat.
       if (!at.drawer) return false
       history.go(-at.layer - 1)
       return true
@@ -112,10 +130,38 @@ function start(steps: Steps) {
     } else history.go(count - at.layer - 1)
     return true
   }
-  // Leave the chat list, along with any unused entries above it.
-  function leave() {
-    quiet = true
-    history.go(-at.layer - 1)
+  // A direct link needs a list underneath it. Reloading a marked entry
+  // already has that baseline. A chat chosen from Search must first shed
+  // Search's history entries so it replaces the original chat, not the sheet.
+  function phonePlace(list: boolean, path: string) {
+    phonePath = path
+    if (pending) {
+      pending = { list, path }
+      return
+    }
+    if (!history.state?.phone) {
+      // iOS pictures the screen as each entry is left. Opened straight into a
+      // chat, its picture of the list would show that chat. Without an entry to
+      // go back to, the app's own swipe opens the list instead.
+      const only = !list && homeScreen
+      history.replaceState(only ? { phone: 'chat', step: 0 } : { phone: 'list', step: 0, drawer: path }, '', path)
+      mark()
+    }
+    const distance = at.layer + Number(list && history.state.phone === 'chat' && at.step > 0)
+    if (distance) {
+      pending = { list, path }
+      history.go(-distance)
+      return
+    }
+    if (list) history.replaceState({ phone: 'list', step: 0, drawer: path }, '', path)
+    else if (history.state.phone === 'list') history.pushState({ phone: 'chat', step: 1 }, '', path)
+    else history.replaceState({ phone: 'chat', step: at.step }, '', path)
+    mark()
+    steps.current = { index: at.step, last: list ? steps.current.last : at.step }
+  }
+  function phoneStart(list: boolean, path: string) {
+    phonePath = path
+    if (!history.state?.phone) phonePlace(list, path)
   }
   const observer = new MutationObserver((records) => {
     const touches = (nodes: NodeList) =>
@@ -124,12 +170,13 @@ function start(steps: Steps) {
           node instanceof Element &&
           (node.matches(layers + ',' + returns) || !!node.querySelector(layers + ',' + returns)),
       )
-    if (records.some((r) => r.type === 'attributes' || touches(r.addedNodes))) sync()
+    if (records.some((r) => r.type === 'attributes' || touches(r.addedNodes) || (small.matches && touches(r.removedNodes)))) sync()
   })
   return {
     mark,
     pop,
-    leave,
+    phoneStart,
+    phonePlace,
     open: () => depth() > 0,
     watch() {
       observer.observe(document.body, {

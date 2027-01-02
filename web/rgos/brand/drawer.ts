@@ -6,6 +6,9 @@ const easing = 'cubic-bezier(0.22, 1, 0.36, 1)'
 const still = matchMedia('(prefers-reduced-motion: reduce)')
 const span = () => Math.min(innerWidth * 0.796, 360) // Matches --drawer in shell.css.
 const slid = (x: number) => 'translate3d(' + x + 'px,0,0)'
+// iOS starts its own Back from about here, when there is somewhere to go back to.
+const edge = 30
+const iOS = 'standalone' in navigator
 const layers = 'dialog,[role="dialog"],[role="alertdialog"],[role="menu"]'
 const layerOpen = () =>
   !!document.querySelector('dialog[open],[role="dialog"],[role="alertdialog"],[role="menu"]:not([data-closed])')
@@ -27,6 +30,11 @@ export function useDrawer(
   open: boolean,
   change: (open: boolean) => void,
 ) {
+  const cancelSlide = useRef<(selecting?: boolean) => void>(undefined)
+  // The system took the last touch for its own edge swipe.
+  const taken = useRef(false)
+  // The browser has already animated this change, so it must only be drawn.
+  const drawn = useRef(false)
   const latest = useRef({ open, change })
   const shown = useRef(open)
   const was = useRef(active)
@@ -98,7 +106,8 @@ export function useDrawer(
     heading.current = undefined
     if (before === open || entered) return
     const { page, scrim } = parts()
-    if (!started) {
+    if (drawn.current) settle(open ? span() : 0, open)
+    else if (!started) {
       const moving = playing.current.length ? scrim?.getBoundingClientRect().left : undefined
       settle(released.current ?? moving ?? (before ? span() : 0), open)
     }
@@ -126,6 +135,7 @@ export function useDrawer(
     const el = root.current
     if (!active || !el) return
     let touch: { x: number; y: number; base: number; drag: boolean } | undefined
+    let began = Infinity
     let place = 0
     let speed = 0
     let last = { x: 0, at: 0 }
@@ -155,12 +165,20 @@ export function useDrawer(
       })
     }
     const start = (event: TouchEvent) => {
+      taken.current = false
+      began = event.touches[0].clientX
       if (event.touches.length > 1) {
         if (touch?.drag) finish(isOpen())
         touch = undefined
         return
       }
       const { clientX: x, clientY: y } = event.touches[0]
+      // A native edge traversal is never ours. Keep taps and vertical
+      // scrolling native too: only claim a cancelable horizontal move.
+      if (!isOpen() && x <= 20 && (!event.cancelable || layerOpen() || busy(event.target, el, 1))) {
+        touch = undefined
+        return
+      }
       touch = { x, y, base: 0, drag: false }
     }
     const move = (event: TouchEvent) => {
@@ -170,7 +188,10 @@ export function useDrawer(
       if (!touch.drag) {
         const dx = x - touch.x
         const dy = y - touch.y
-        if (Math.hypot(dx, dy) < 8) return
+        // Let the system claim a slow edge swipe first. Otherwise both move the
+        // chat: ours snaps it back while the system's slides it away.
+        const shared = iOS && !isOpen() && touch.x <= edge && history.state?.step > 0
+        if (Math.hypot(dx, dy) < (shared ? 24 : 8)) return
         const useful = isOpen() ? dx < 0 : dx > 0
         const selecting = getSelection()?.type === 'Range'
         const moving = playing.current.length > 0
@@ -185,14 +206,20 @@ export function useDrawer(
           touch = undefined
           return
         }
+        event.preventDefault()
+        if (!event.defaultPrevented) {
+          touch = undefined
+          return
+        }
         const base = scrim.getBoundingClientRect().left
         stop()
-        touch = { x, y, base, drag: true }
+        // WebKit may coalesce a fast swipe into a single move.
+        touch = { x: touch.x, y, base, drag: true }
         el.dataset.moving = ''
         speed = 0
         last = { x, at: event.timeStamp }
       }
-      event.preventDefault()
+      if (event.cancelable && !event.defaultPrevented) event.preventDefault()
       const width = span()
       place = Math.max(0, Math.min(width, touch.base + x - touch.x))
       const elapsed = event.timeStamp - last.at
@@ -208,12 +235,25 @@ export function useDrawer(
         touch = undefined
         return
       }
+      const point = event.changedTouches[0]
+      if (point) place = Math.max(0, Math.min(span(), touch.base + point.clientX - touch.x))
       if (event.timeStamp - last.at > 90) speed = 0 // Held still before letting go.
       finish(Math.abs(speed) > 0.3 ? speed > 0 : place > span() / 2)
     }
     const cancel = () => {
+      taken.current = iOS && (began <= edge || began >= innerWidth - edge)
       if (touch?.drag) finish(isOpen())
       touch = undefined
+    }
+    cancelSlide.current = (selecting = false) => {
+      if (!touch && heading.current === undefined) return
+      const dragged = touch?.drag
+      touch = undefined
+      forget()
+      if (selecting) {
+        released.current = undefined
+        settle(0, false)
+      } else if (dragged) released.current = place
     }
     el.addEventListener('touchstart', start, { passive: true })
     el.addEventListener('touchmove', move, { passive: false })
@@ -221,6 +261,7 @@ export function useDrawer(
     el.addEventListener('touchcancel', cancel)
     return () => {
       forget()
+      cancelSlide.current = undefined
       el.removeEventListener('touchstart', start)
       el.removeEventListener('touchmove', move)
       el.removeEventListener('touchend', end)
@@ -231,4 +272,13 @@ export function useDrawer(
       }
     }
   }, [active, parts, root, settle, stop])
+  // Called before a Back or Forward is applied. After a system swipe the page is
+  // uncovered already in place. A slide here would show the chat a second time.
+  const follow = useCallback((event: PopStateEvent) => {
+    drawn.current = event.hasUAVisualTransition === true || taken.current
+    taken.current = false
+    // React applies a popstate update before the next task.
+    if (drawn.current) window.setTimeout(() => (drawn.current = false))
+  }, [])
+  return { cancelSlide, follow }
 }

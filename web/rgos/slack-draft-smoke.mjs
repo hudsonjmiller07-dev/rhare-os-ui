@@ -115,6 +115,10 @@ try {
   await page.getByRole('article').first().getByRole('button', { name: 'Message actions' }).press('Enter')
   await expect(page.getByRole('menuitem', { name: 'Draft for Slack' })).toHaveCount(0)
   await page.keyboard.press('Escape')
+  // The closing menu hands focus back to its own button. Opening the next menu
+  // before that would press Enter on the first message again.
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.getByRole('article').first().getByRole('button', { name: 'Message actions' })).toBeFocused()
   await open()
   await expect(review).toBeDisabled()
   for (const invalid of [
